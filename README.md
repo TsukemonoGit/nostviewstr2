@@ -1,0 +1,2 @@
+# nostviewstr2
+(仮)
