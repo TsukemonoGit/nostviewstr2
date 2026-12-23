@@ -1,3 +1,4 @@
+// rx-nostr.ts
 import { createRxNostr, filterByType, noopVerifier, type RetryConfig, type RxNostr, type AcceptableDefaultRelaysConfig, type LazyFilter, createRxBackwardReq, createRxForwardReq } from "rx-nostr";
 import {
     createVerificationServiceClient,
@@ -7,6 +8,7 @@ import workerUrl from "#lib/worker?worker&url";
 import { browser } from "$app/env";
 import { search10002Relays } from "./relays";
 import { eventStore } from "./eventStore";
+import type { Filter, NostrEvent } from "applesauce-core/helpers";
 
 let rxNostr: RxNostr | undefined;
 let verificationClient: VerificationServiceClient | undefined;
@@ -90,8 +92,8 @@ export function fetchBackward(
 
 
 // forward購読。こちらも投げっぱなしで、止めたいときはsubをunsubscribeする。
-// timelineはこっちで購読して、表示はeventStore.timeline(...)の購読で受ける。
-// eventLoaderはtimelineには効かないので、購読の開始は明示的にここでやる。
+// 戻り値の{ req, sub }はデータの受け取り用じゃなく、
+// 購読を止めたりfilterを上書きしたりするためのもの。
 export function subscribeForward(filters: LazyFilter[], relays?: string[]) {
     const req = createRxForwardReq();
     const sub = getRxNostr()
@@ -101,6 +103,24 @@ export function subscribeForward(filters: LazyFilter[], relays?: string[]) {
         });
     req.emit(filters);
     return { req, sub };
+}
+
+
+// timeline購読。リレーへのforward購読と、storeのtimeline購読をまとめたもの。
+// eventLoaderはtimelineには効かないので、購読の開始は明示的にここでやる。
+// eventsは新しい順に並んだリストで、変化のたびに呼ばれる。
+// 戻り値は停止用関数で、リレー購読とstore購読の両方を止める。
+export function subscribeTimeline(
+    filters: Filter[],
+    onEvents: (events: NostrEvent[]) => void,
+    relays?: string[],
+) {
+    const { sub } = subscribeForward(filters, relays);
+    const timelineSub = eventStore.timeline(filters).subscribe(onEvents);
+    return () => {
+        timelineSub.unsubscribe();
+        sub.unsubscribe();
+    };
 }
 
 
