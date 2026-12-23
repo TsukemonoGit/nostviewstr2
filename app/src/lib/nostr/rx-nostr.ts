@@ -1,13 +1,16 @@
-import { createRxNostr, filterByType, noopVerifier, type RetryConfig, type RxNostr, type AcceptableDefaultRelaysConfig } from "rx-nostr";
+import { createRxNostr, filterByType, noopVerifier, type RetryConfig, type RxNostr, type AcceptableDefaultRelaysConfig, type LazyFilter, createRxBackwardReq, createRxForwardReq } from "rx-nostr";
 import {
     createVerificationServiceClient,
     type VerificationServiceClient,
 } from "@rx-nostr/crypto";
 import workerUrl from "#lib/worker?worker&url";
 import { browser } from "$app/env";
+import { search10002Relays } from "./relays";
+import { eventStore } from "./eventStore";
 
 let rxNostr: RxNostr | undefined;
 let verificationClient: VerificationServiceClient | undefined;
+
 
 
 //死んでるリレーに粘らず、再接続も早めに諦める方向
@@ -23,7 +26,7 @@ function getVerifier() {
     if (!verificationClient) {
         verificationClient = createVerificationServiceClient({
             worker: new Worker(workerUrl, { type: "module" }),
-            timeout: 600000,
+            timeout: 600000,    // Workerが混んで検証が滞っても、10分は待ってから諦める設定。
         });
         verificationClient.start();
     }
@@ -47,7 +50,7 @@ export function getRxNostr(): RxNostr {
            //  relayStateMap.set(packet.from, packet.state);
            });
          });
-     
+
          rxNostr
            .createAllMessageObservable()
            .pipe(filterByType("AUTH"))
@@ -64,3 +67,82 @@ export function getRxNostr(): RxNostr {
 export function setDefaultRelays(relays: AcceptableDefaultRelaysConfig) {
     getRxNostr().setDefaultRelays(relays)
 }
+
+
+// backwardフェッチ。reqは発生のたびに作って投げっぱなし。
+// 届いたイベントはeventStoreに入るので、結果はstore側の購読で受ける。
+// relays省略時はデフォルトリレー宛て。
+export function fetchBackward(
+    filters: LazyFilter | LazyFilter[],
+    relays?: string[],
+    onComplete?: () => void,
+) {
+    const req = createRxBackwardReq();
+    getRxNostr()
+        .use(req)
+        .subscribe({
+            next: (packet) => eventStore.add(packet.event, packet.from),
+            complete: onComplete,
+        });
+    req.emit(filters, relays ? { relays } : undefined);
+    req.over(); // これ以上emitしない宣言。全リレーのEOSEかタイムアウトで購読が完了する
+}
+
+
+// forward購読。こちらも投げっぱなしで、止めたいときはsubをunsubscribeする。
+// timelineはこっちで購読して、表示はeventStore.timeline(...)の購読で受ける。
+// eventLoaderはtimelineには効かないので、購読の開始は明示的にここでやる。
+export function subscribeForward(filters: LazyFilter[], relays?: string[]) {
+    const req = createRxForwardReq();
+    const sub = getRxNostr()
+        .use(req, relays ? { on: { relays } } : undefined)
+        .subscribe((packet) => {
+            eventStore.add(packet.event, packet.from);
+        });
+    req.emit(filters);
+    return { req, sub };
+}
+
+
+// eventStoreに無いものを自動で取りに行く仕組み。
+// 効くのは「最終的に1つ」を取るものだけ。
+//   event(id) / replaceable(kind, pubkey) / profile(pubkey) /
+//   contacts(pubkey) / mailboxes(pubkey) など
+// 購読した時点でstoreに無ければ、pointer（何が無かったか）を受け取って呼ばれる。
+// getReplaceableみたいな同期取得では呼ばれない。
+// 取得中の重複防止のため、loadingに入れて完了したら消す。
+// 取れなかった場合は次に購読されたときにまた取りに行く。
+const loading = new Set<string>();
+
+eventStore.eventLoader = (pointer) => {
+    const key =
+        "id" in pointer
+            ? pointer.id
+            : `${pointer.kind}:${pointer.pubkey}:${pointer.identifier ?? ""}`;
+    if (loading.has(key)) return Promise.resolve(undefined);
+    loading.add(key);
+    const done = () => loading.delete(key);
+
+    const filter: LazyFilter =
+        "id" in pointer
+            ? { ids: [pointer.id] }
+            : {
+                kinds: [pointer.kind],
+                authors: [pointer.pubkey],
+                ...(pointer.identifier ? { "#d": [pointer.identifier] } : {}),
+            };
+
+    // 宛先リレー。hintがあればそれ、kind 10002は検索用リレー、それ以外はデフォルトリレー
+    const relays =
+        pointer.relays?.length
+            ? pointer.relays
+            : "kind" in pointer && pointer.kind === 10002
+                ? search10002Relays
+                : undefined;
+
+    fetchBackward(filter, relays, done);
+
+    // 実際のイベントはfetchBackwardの購読経由でstoreに入って購読側に流れるので、
+    // loaderの戻り値で返す必要はない
+    return Promise.resolve(undefined);
+};
