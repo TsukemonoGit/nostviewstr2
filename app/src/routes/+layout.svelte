@@ -3,6 +3,7 @@
 	import DemoLinks from './demo/DemoLinks.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
+	import '#lib/i18n/index.ts';
 
 	let { children }: LayoutProps = $props();
 </script>

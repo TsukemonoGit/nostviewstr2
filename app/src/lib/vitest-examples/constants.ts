@@ -1,0 +1,1 @@
+export const relays=["wss://relay.lumilumi.app"]
