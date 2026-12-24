@@ -6,7 +6,6 @@ import {
 } from "@rx-nostr/crypto";
 import workerUrl from "#lib/worker?worker&url";
 import { browser } from "$app/env";
-import { search10002Relays } from "./relays";
 import { eventStore } from "./eventStore";
 import type { Filter, NostrEvent } from "applesauce-core/helpers";
 
@@ -152,12 +151,10 @@ eventStore.eventLoader = (pointer) => {
                 ...(pointer.identifier ? { "#d": [pointer.identifier] } : {}),
             };
 
-    // 宛先リレー。hintがあればそれ、kind 10002は検索用リレー、それ以外はデフォルトリレー
+    // 宛先リレー。hintがあればそれ、それ以外はデフォルトリレー
     const relays =
         pointer.relays?.length
             ? pointer.relays
-            : "kind" in pointer && pointer.kind === 10002
-                ? search10002Relays
                 : undefined;
 
     fetchBackward(filter, relays, done);
