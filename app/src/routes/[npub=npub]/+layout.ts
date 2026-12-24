@@ -1,3 +1,4 @@
+// [npub=npub]/+layout.ts
 /* Universal loadとServer load
 
 ここが一番大事な区別。
@@ -20,9 +21,9 @@ server loadの戻り値はネットワーク越しに送る必要があるため
 // src/routes/[npub=npub]/+page.ts
 import { error } from '@sveltejs/kit';
 import { nip19 } from 'nostr-tools';
-import type { PageLoad } from './$types';
+import type { LayoutLoad } from './$types';
 
-export const load: PageLoad = ({ params }) => {
+export const load: LayoutLoad  = ({ params }) => {
 	try {
 		const decoded = nip19.decode(params.npub);
 		if (decoded.type === 'npub') {
