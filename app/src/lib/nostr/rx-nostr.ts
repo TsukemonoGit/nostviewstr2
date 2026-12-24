@@ -166,3 +166,39 @@ eventStore.eventLoader = (pointer) => {
     // loaderの戻り値で返す必要はない
     return Promise.resolve(undefined);
 };
+
+
+// kind 10002を購読して、取得できたらdefault relaysを更新する。
+// replaceable()はその時点で知っている最新版だけ流れてくるので、
+// 古い版が後から届いても、こちらでcreated_atを比べる必要はない。
+export function watchRelayList(pubkey: string, relays: string[]) {
+    console.debug("[kind10002] watch開始", { pubkey, hintRelays: relays });
+
+    const sub = eventStore
+        .replaceable({ kind: 10002, pubkey, relays })
+        .subscribe((event) => {
+            if (!event) {
+                console.debug("[kind10002] eventなし", { pubkey });
+                return;
+            }
+
+            console.debug("[kind10002] event取得", {
+                pubkey,
+                id: event.id,
+                created_at: event.created_at,
+                tags: event.tags,
+            });
+
+            setDefaultRelays(event.tags);
+
+            console.debug(
+                "[kind10002] default relays更新",
+                getRxNostr().getDefaultRelays(),
+            );
+        });
+
+    return () => {
+        console.debug("[kind10002] watch終了", { pubkey });
+        sub.unsubscribe();
+    };
+}
