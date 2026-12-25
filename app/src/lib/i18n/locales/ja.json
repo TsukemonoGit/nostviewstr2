@@ -36,7 +36,11 @@
     "delete": "削除",
     "copyValue": "値をコピー",
     "openIn": "○○で開く",
-    "rawJson": "生JSONを見る"
+    "rawJson": "生JSONを見る",
+    "author": "ユーザー",
+    "viewProfile": "プロフィールを見る",
+    "viewLists": "この人のリストを見る",
+    "copyNpub": "npubをコピー"
   },
   "move": {
     "title": "移動",

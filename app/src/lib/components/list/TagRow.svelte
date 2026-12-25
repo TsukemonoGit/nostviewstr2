@@ -8,6 +8,7 @@
 
 	let {
 		selected,
+		tag,
 		moving,
 		onselect,
 		onedit,
@@ -16,6 +17,7 @@
 		children
 	}: {
 		selected: boolean;
+		tag: string[];
 		moving: boolean;
 		onselect: () => void;
 		onedit: () => void;
@@ -45,6 +47,6 @@
 		>
 			✎
 		</button>
-		<CardMenu {onmove} {ondelete} />
+		<CardMenu {tag} {onmove} {ondelete} />
 	</div>
 </div>
