@@ -9,6 +9,7 @@
 	import SelectionBar from '#lib/components/list/SelectionBar.svelte';
 	import TagRow from '#lib/components/list/TagRow.svelte';
 	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
+	import MovePanel from '#lib/components/list/MovePanel.svelte';
 	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
 	import { ListDraft } from '#lib/list/draft.svelte.ts';
 
@@ -25,12 +26,14 @@
 	let tab = $state<'public' | 'private'>('public');
 	let movingUid = $state<number | null>(null);
 	let editingUid = $state<number | null>(null);
+	let movePanelUid = $state<number | null>(null);
 
 	const tags = $derived(
 		tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? [])
 	);
 	// 移動対象が現在のタブに存在するときだけ挿入ラインを有効にする
 	const editing = $derived(tags.find((entry) => entry.uid === editingUid));
+	const moveTarget = $derived(tags.find((entry) => entry.uid === movePanelUid));
 	const moving = $derived(
 		movingUid !== null && tags.some((entry) => entry.uid === movingUid) ? movingUid : null
 	);
@@ -65,9 +68,8 @@
 					<li>
 						<TagRow
 							selected={draft.selected.has(entry.uid)}
-							moving={movingUid === entry.uid}
 							onselect={() => draft?.toggleSelect(entry.uid)}
-							onmove={() => (movingUid = movingUid === entry.uid ? null : entry.uid)}
+							onmove={() => (movePanelUid = entry.uid)}
 							onedit={() => (editingUid = entry.uid)}
 							ondelete={() => {
 								if (movingUid === entry.uid) movingUid = null;
@@ -94,20 +96,26 @@
 		{#if editing}
 			<TagEditPanel
 				entry={editing}
-				side={tab}
-				canMoveToSide={draft.privateTags !== null}
 				onclose={() => (editingUid = null)}
 				onsave={(tag) => {
 					draft?.updateTag(editing.uid, tag);
 					editingUid = null;
 				}}
-				ondelete={() => {
-					draft?.deleteTags([editing.uid]);
-					editingUid = null;
+			/>
+		{/if}
+
+		{#if moveTarget}
+			<MovePanel
+				side={tab}
+				canMoveToSide={draft.privateTags !== null}
+				onclose={() => (movePanelUid = null)}
+				onreorder={() => {
+					movingUid = moveTarget.uid;
+					movePanelUid = null;
 				}}
 				onmovetoside={() => {
-					draft?.moveToSide(editing.uid, tab === 'public' ? 'private' : 'public');
-					editingUid = null;
+					draft?.moveToSide(moveTarget.uid, tab === 'public' ? 'private' : 'public');
+					movePanelUid = null;
 				}}
 			/>
 		{/if}

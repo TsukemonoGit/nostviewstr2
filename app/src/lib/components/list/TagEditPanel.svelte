@@ -9,20 +9,12 @@
 
 	let {
 		entry,
-		side,
-		canMoveToSide,
 		onclose,
 		onsave,
-		ondelete,
-		onmovetoside
 	}: {
 		entry: DraftTag;
-		side: 'public' | 'private';
-		canMoveToSide: boolean;
 		onclose: () => void;
 		onsave: (tag: string[]) => void;
-		ondelete: () => void;
-		onmovetoside: () => void;
 	} = $props();
 
 
@@ -69,9 +61,6 @@
 		{/each}
 	</div>
 
-	{#if !canMoveToSide}
-		<p class="mt-3 text-xs text-neutral-500">{$t('tagEdit.moveUnavailable')}</p>
-	{/if}
 	<div class="mt-4 flex flex-wrap gap-2">
 		<button
 			type="button"
@@ -79,17 +68,6 @@
 			onclick={() => onsave(fields)}
 		>
 			{$t('tagEdit.save')}
-		</button>
-		<button
-			type="button"
-			class="rounded border px-3 py-1 text-sm disabled:opacity-40"
-			disabled={!canMoveToSide}
-			onclick={onmovetoside}
-		>
-			{side === 'public' ? $t('tagEdit.moveToPrivate') : $t('tagEdit.moveToPublic')}
-		</button>
-		<button type="button" class="rounded border px-3 py-1 text-sm text-red-600" onclick={ondelete}>
-			{$t('tagEdit.delete')}
 		</button>
 	</div>
 </div>

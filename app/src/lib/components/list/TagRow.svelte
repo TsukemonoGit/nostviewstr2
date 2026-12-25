@@ -1,22 +1,23 @@
 <!-- src/lib/components/list/TagRow.svelte -->
-<!-- タグ1行（選択チェック＋カード＋操作ボタン）。レイアウト調整はここ -->
+<!-- タグ1行。第一階層は [選択] [✎編集] [⋯] だけ。
+     移動・削除は⋯メニューの中。レイアウト調整はここ -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '@konemono/svelte5-i18n';
+	import CardMenu from '#lib/components/list/CardMenu.svelte';
+
 	let {
 		selected,
-		moving,
 		onselect,
-		onmove,
 		onedit,
+		onmove,
 		ondelete,
 		children
 	}: {
 		selected: boolean;
-		moving: boolean;
 		onselect: () => void;
-		onmove: () => void;
 		onedit: () => void;
+		onmove: () => void;
 		ondelete: () => void;
 		children: Snippet;
 	} = $props();
@@ -34,9 +35,6 @@
 		{@render children()}
 	</div>
 	<div class="flex shrink-0 gap-1">
-		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onmove}>
-			{moving ? '移動中' : '移動'}
-		</button>
 		<button
 			type="button"
 			class="rounded border px-2 py-1 text-xs"
@@ -45,8 +43,6 @@
 		>
 			✎
 		</button>
-		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={ondelete}>
-			削除
-		</button>
+		<CardMenu {onmove} {ondelete} />
 	</div>
 </div>
