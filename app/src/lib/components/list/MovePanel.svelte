@@ -4,8 +4,8 @@
      PCでは右パネル、スマホでは下シート。レイアウト調整はここ -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
-	import { onDestroy, onMount } from 'svelte';
-
+	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	
 	let {
 		side,
 		canMoveToSide,
@@ -22,19 +22,9 @@
 		onmovetoside: () => void;
 	} = $props();
 
-	let panel = $state<HTMLDivElement>();
-	onMount(() => {
-		panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-	});
-	onDestroy(() => returnTo?.focus());
 </script>
 
-<div
-	bind:this={panel}
-	class="fixed inset-x-0 bottom-0 z-10 rounded-t-xl border bg-white p-4 shadow-lg md:inset-x-auto md:top-0 md:right-0 md:bottom-0 md:w-80 md:rounded-none dark:border-neutral-700 dark:bg-neutral-900"
-	role="dialog"
-	aria-label={$t('move.title')}
->
+<SidePanel label={$t('move.title')} {returnTo}>
 	<div class="flex items-center justify-between">
 		<h2 class="font-bold">{$t('move.title')}</h2>
 		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onclose}>
@@ -65,4 +55,4 @@
 			{$t('move.toAnotherList')}
 		</button>
 	</div>
-</div>
+</SidePanel>
