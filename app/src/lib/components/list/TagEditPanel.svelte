@@ -5,6 +5,7 @@
 	import type { DraftTag } from '#lib/list/draft.svelte.ts';
 	import { TAG_FIELD_LABELS } from '#lib/tags/tagFields.ts';
 	import { t } from '@konemono/svelte5-i18n';
+	import { onDestroy, onMount } from 'svelte';
 
 	let {
 		entry,
@@ -36,11 +37,12 @@
 	const labels = $derived(TAG_FIELD_LABELS[fields[0]] ?? []);
 
 	let panel = $state<HTMLDivElement>();
-	$effect(() => {
-		const previous = document.activeElement as HTMLElement | null;
+	let previous: HTMLElement | null = null;
+	onMount(() => {
+		previous = document.activeElement as HTMLElement | null;
 		panel?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus();
-		return () => previous?.focus();
 	});
+	onDestroy(() => previous?.focus());
 </script>
 
 <div
