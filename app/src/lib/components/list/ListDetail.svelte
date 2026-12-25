@@ -8,6 +8,7 @@
 	import PublicPrivateTabs from '#lib/components/list/PublicPrivateTabs.svelte';
 	import SelectionBar from '#lib/components/list/SelectionBar.svelte';
 	import TagRow from '#lib/components/list/TagRow.svelte';
+	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
 	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
 	import { ListDraft } from '#lib/list/draft.svelte.ts';
 
@@ -23,11 +24,13 @@
 
 	let tab = $state<'public' | 'private'>('public');
 	let movingUid = $state<number | null>(null);
+	let editingUid = $state<number | null>(null);
 
 	const tags = $derived(
 		tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? [])
 	);
 	// 移動対象が現在のタブに存在するときだけ挿入ラインを有効にする
+	const editing = $derived(tags.find((entry) => entry.uid === editingUid));
 	const moving = $derived(
 		movingUid !== null && tags.some((entry) => entry.uid === movingUid) ? movingUid : null
 	);
@@ -65,6 +68,7 @@
 							moving={movingUid === entry.uid}
 							onselect={() => draft?.toggleSelect(entry.uid)}
 							onmove={() => (movingUid = movingUid === entry.uid ? null : entry.uid)}
+							onedit={() => (editingUid = entry.uid)}
 							ondelete={() => {
 								if (movingUid === entry.uid) movingUid = null;
 								draft?.deleteTags([entry.uid]);
@@ -85,6 +89,26 @@
 			{#if tags.length === 0}
 				<p class="mt-4 text-sm text-neutral-500">タグがありません。</p>
 			{/if}
+		{/if}
+
+		{#if editing}
+			<TagEditPanel
+				entry={editing}
+				side={tab}
+				onclose={() => (editingUid = null)}
+				onsave={(tag) => {
+					draft?.updateTag(editing.uid, tag);
+					editingUid = null;
+				}}
+				ondelete={() => {
+					draft?.deleteTags([editing.uid]);
+					editingUid = null;
+				}}
+				onmovetoside={() => {
+					draft?.moveToSide(editing.uid, tab === 'public' ? 'private' : 'public');
+					editingUid = null;
+				}}
+			/>
 		{/if}
 
 		{#if draft.selected.size > 0}

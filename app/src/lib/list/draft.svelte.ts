@@ -121,6 +121,14 @@ export class ListDraft {
 		this.#touch();
 	}
 
+	updateTag(uid: number, tag: string[]) {
+		const apply = (tags: DraftTag[]) =>
+			tags.map((t) => (t.uid === uid ? { uid, tag: [...tag] } : t));
+		this.publicTags = apply(this.publicTags);
+		if (this.privateTags) this.privateTags = apply(this.privateTags);
+		this.#touch();
+	}
+
 	setPrivateTags(tags: string[][]) {
 		this.privateTags = toDraftTags(tags);
 	}

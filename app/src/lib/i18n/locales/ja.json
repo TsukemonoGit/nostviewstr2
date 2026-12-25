@@ -1,5 +1,32 @@
 {
   "list": {
     "moveHere": "ここに移動"
+  },
+  "tagEdit": {
+    "title": "タグ編集",
+    "close": "閉じる",
+    "tagName": "タグ名",
+    "save": "保存",
+    "moveToPrivate": "🔒プライベートへ移す",
+    "moveToPublic": "パブリックへ移す",
+    "delete": "削除",
+    "element": "要素{index}"
+  },
+  "tagField": {
+    "pubkey": "pubkey",
+    "relayHint": "relay hint",
+    "petname": "petname",
+    "eventId": "event id",
+    "address": "kind:pubkey:identifier",
+    "hashtag": "hashtag",
+    "word": "word",
+    "relayUrl": "relay URL",
+    "readWrite": "read / write",
+    "groupId": "group id",
+    "relay": "relay",
+    "name": "name",
+    "shortcode": "shortcode",
+    "imageUrl": "image URL",
+    "serverUrl": "server URL"
   }
 }

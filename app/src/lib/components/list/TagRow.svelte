@@ -7,6 +7,7 @@
 		moving,
 		onselect,
 		onmove,
+		onedit,
 		ondelete,
 		children
 	}: {
@@ -14,6 +15,7 @@
 		moving: boolean;
 		onselect: () => void;
 		onmove: () => void;
+		onedit: () => void;
 		ondelete: () => void;
 		children: Snippet;
 	} = $props();
@@ -33,6 +35,9 @@
 	<div class="flex shrink-0 gap-1">
 		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onmove}>
 			{moving ? '移動中' : '移動'}
+		</button>
+		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onedit}>
+			✎
 		</button>
 		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={ondelete}>
 			削除
