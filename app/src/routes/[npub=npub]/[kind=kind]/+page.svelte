@@ -1,6 +1,7 @@
 <!-- src/routes/[npub=npub]/[kind=kind]/+page.svelte -->
 <script lang="ts">
-	import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
+	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
+	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 	import type { PageProps } from './$types';
@@ -28,22 +29,16 @@
 	<p>まだ何も届いてない</p>
 {:else}
 	<p>{$lists$.length}件</p>
-	<ul>
+	<ul class="space-y-2">
 		{#each $lists$ as list (list.id)}
 			{const identifier = $derived(getReplaceableIdentifier(list))}
-			{const title = $derived(getTagValue(list, 'title'))}
 			<li>
-				{#if identifier}
-					<a href="./{data.kind}/{encodeURIComponent(identifier)}">
-						{title ?? identifier}
-					</a>
-					{#if title}
-						<span>({identifier})</span>
-					{/if}
-				{:else}
-					{title ?? `kind ${list.kind}`}
-				{/if}
-				<span>タグ{list.tags.length}件</span>
+				<ListSummaryCard
+					{list}
+					href={identifier
+						? `./${data.kind}/${encodeURIComponent(identifier)}`
+						: undefined}
+				/>
 			</li>
 		{/each}
 	</ul>
