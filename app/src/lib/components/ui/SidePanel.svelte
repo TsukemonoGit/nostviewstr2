@@ -19,9 +19,11 @@
 	let previous: HTMLElement | null = null;
 	onMount(() => {
 		previous = returnTo ?? (document.activeElement as HTMLElement | null);
-		panel
-			?.querySelector<HTMLElement>('input:not(:disabled), button:not(:disabled)')
-			?.focus();
+		// 入力欄を優先する。なければボタン
+		(
+			panel?.querySelector<HTMLElement>('input:not(:disabled)') ??
+			panel?.querySelector<HTMLElement>('button:not(:disabled)')
+		)?.focus();
 	});
 	onDestroy(() => previous?.focus());
 </script>
