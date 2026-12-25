@@ -1,8 +1,9 @@
 // src/lib/list/draft.svelte.ts
 // リスト編集の下書き。画面の形（レイアウト）を知らない状態・操作だけを持つ。
 // 書き込み（署名・送信）はここではやらない。書く場所は publish.ts（未実装）。
-// プライベートタグの復号・暗号化も未実装で、未復号の間は
-// privateTags が null になり、側移動などの操作はできない。
+// プライベートタグの復号・暗号化は private.ts（未実装）。
+// 未復号の間は privateTags が null になり、側移動などの操作はできない。
+// 公開側だけの編集では復号せず、sourceContent をそのまま付け直す。
 import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
 import type { Event as NostrEvent } from 'nostr-tools';
 
@@ -24,6 +25,9 @@ export class ListDraft {
 	readonly kind: number;
 	readonly pubkey: string;
 	readonly identifier: string;
+	// 元イベントのcontent（暗号化済みプライベートタグ）。
+	// プライベート側をいじらない書き込みでは、これをそのまま付け直す
+	readonly sourceContent: string;
 
 	title = $state('');
 	description = $state('');
@@ -41,6 +45,7 @@ export class ListDraft {
 		this.kind = list.kind;
 		this.pubkey = list.pubkey;
 		this.identifier = getReplaceableIdentifier(list) ?? '';
+		this.sourceContent = list.content;
 		this.title = getTagValue(list, 'title') ?? '';
 		this.description = getTagValue(list, 'description') ?? '';
 		this.image = getTagValue(list, 'image') ?? '';
