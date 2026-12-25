@@ -29,5 +29,17 @@
     "shortcode": "shortcode",
     "imageUrl": "image URL",
     "serverUrl": "server URL"
+  },
+  "cardMenu": {
+    "title": "Menu",
+    "move": "Move",
+    "delete": "Delete"
+  },
+  "move": {
+    "title": "Move",
+    "reorder": "Change position in this list",
+    "toAnotherList": "Move to another list (not implemented)",
+    "moving": "Moving",
+    "cancel": "Cancel"
   }
 }

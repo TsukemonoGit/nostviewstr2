@@ -9,8 +9,10 @@
 	import SelectionBar from '#lib/components/list/SelectionBar.svelte';
 	import TagRow from '#lib/components/list/TagRow.svelte';
 	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
+	import MovePanel from '#lib/components/list/MovePanel.svelte';
 	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
 	import { ListDraft } from '#lib/list/draft.svelte.ts';
+	import { t } from '@konemono/svelte5-i18n';
 
 	let { list }: { list: NostrEvent } = $props();
 
@@ -25,12 +27,15 @@
 	let tab = $state<'public' | 'private'>('public');
 	let movingUid = $state<number | null>(null);
 	let editingUid = $state<number | null>(null);
+	let movePanelUid = $state<number | null>(null);
+	let moveReturnTo = $state<HTMLElement | null>(null);
 
 	const tags = $derived(
 		tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? [])
 	);
 	// 移動対象が現在のタブに存在するときだけ挿入ラインを有効にする
 	const editing = $derived(tags.find((entry) => entry.uid === editingUid));
+	const moveTarget = $derived(tags.find((entry) => entry.uid === movePanelUid));
 	const moving = $derived(
 		movingUid !== null && tags.some((entry) => entry.uid === movingUid) ? movingUid : null
 	);
@@ -57,6 +62,14 @@
 		{#if tab === 'private' && draft.privateTags === null}
 			<p class="mt-4 text-sm">プライベートタグがあります。表示するには復号が必要です（未実装）。</p>
 		{:else}
+			{#if moving !== null}
+				<div class="mt-2 flex items-center gap-2 rounded border border-blue-500 p-2 text-sm">
+					<span>{$t('move.moving')}</span>
+					<button type="button" class="rounded border px-2 py-1" onclick={() => (movingUid = null)}>
+						{$t('move.cancel')}
+					</button>
+				</div>
+			{/if}
 			<ul class="mt-2 space-y-2">
 				{#each tags as entry, i (entry.uid)}
 					<li>
@@ -67,8 +80,15 @@
 							selected={draft.selected.has(entry.uid)}
 							moving={movingUid === entry.uid}
 							onselect={() => draft?.toggleSelect(entry.uid)}
-							onmove={() => (movingUid = movingUid === entry.uid ? null : entry.uid)}
-							onedit={() => (editingUid = entry.uid)}
+							onmove={(returnTo) => {
+								editingUid = null;
+								moveReturnTo = returnTo;
+								movePanelUid = entry.uid;
+							}}
+							onedit={() => {
+								movePanelUid = null;
+								editingUid = entry.uid;
+							}}
 							ondelete={() => {
 								if (movingUid === entry.uid) movingUid = null;
 								draft?.deleteTags([entry.uid]);
@@ -94,20 +114,27 @@
 		{#if editing}
 			<TagEditPanel
 				entry={editing}
-				side={tab}
-				canMoveToSide={draft.privateTags !== null}
 				onclose={() => (editingUid = null)}
 				onsave={(tag) => {
 					draft?.updateTag(editing.uid, tag);
 					editingUid = null;
 				}}
-				ondelete={() => {
-					draft?.deleteTags([editing.uid]);
-					editingUid = null;
+			/>
+		{/if}
+
+		{#if moveTarget}
+			<MovePanel
+				side={tab}
+				canMoveToSide={draft.privateTags !== null}
+				returnTo={moveReturnTo}
+				onclose={() => (movePanelUid = null)}
+				onreorder={() => {
+					movingUid = moveTarget.uid;
+					movePanelUid = null;
 				}}
 				onmovetoside={() => {
-					draft?.moveToSide(editing.uid, tab === 'public' ? 'private' : 'public');
-					editingUid = null;
+					draft?.moveToSide(moveTarget.uid, tab === 'public' ? 'private' : 'public');
+					movePanelUid = null;
 				}}
 			/>
 		{/if}
