@@ -19,7 +19,7 @@
 		<button
 			type="button"
 			aria-label={label}
-			class="absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full border bg-white px-2 py-0.5 text-xs leading-none opacity-40 shadow transition-opacity hover:opacity-100 dark:bg-neutral-900"
+			class="absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full border bg-white px-2 py-0.5 text-xs leading-none opacity-40 shadow transition-opacity hover:opacity-100 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100"
 			onclick={oninsert}
 		>
 			{$t('list.moveHere')}
