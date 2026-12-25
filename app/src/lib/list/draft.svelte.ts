@@ -1,6 +1,8 @@
 // src/lib/list/draft.svelte.ts
 // リスト編集の下書き。画面の形（レイアウト）を知らない状態・操作だけを持つ。
-// 書き込み（署名・送信）はここではやらない。
+// 書き込み（署名・送信）はここではやらない（未実装）。
+// プライベートタグの復号・暗号化も未実装で、未復号の間は
+// privateTags が null になり、側移動などの操作はできない。
 import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
 import type { Event as NostrEvent } from 'nostr-tools';
 
