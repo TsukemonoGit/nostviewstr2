@@ -21,6 +21,11 @@
 	const tags = $derived(
 		tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? [])
 	);
+	// 移動対象が現在のタブに存在するときだけ挿入ラインを出す
+	// （下書き作り直し等で対象が消えた場合に、効かないボタンを残さない）
+	const moving = $derived(
+		movingUid !== null && tags.some((entry) => entry.uid === movingUid) ? movingUid : null
+	);
 </script>
 
 {#if draft}
@@ -70,13 +75,13 @@
 		{:else}
 			<ul class="mt-2 space-y-2">
 				{#each tags as entry, i (entry.uid)}
-					{#if movingUid !== null}
+					{#if moving !== null}
 						<li>
 							<button
 								type="button"
 								class="w-full border-t-2 border-dashed border-red-400 py-1 text-xs text-red-500"
 								onclick={() => {
-									draft?.moveTag(movingUid!, tab, i);
+									draft?.moveTag(moving, tab, i);
 									movingUid = null;
 								}}
 							>
@@ -113,13 +118,13 @@
 						</div>
 					</li>
 				{/each}
-				{#if movingUid !== null}
+				{#if moving !== null}
 					<li>
 						<button
 							type="button"
 							class="w-full border-t-2 border-dashed border-red-400 py-1 text-xs text-red-500"
 							onclick={() => {
-								draft?.moveTag(movingUid!, tab, tags.length);
+								draft?.moveTag(moving, tab, tags.length);
 								movingUid = null;
 							}}
 						>
