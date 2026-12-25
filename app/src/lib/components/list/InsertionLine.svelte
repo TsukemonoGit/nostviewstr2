@@ -1,6 +1,6 @@
 <!-- src/lib/components/list/InsertionLine.svelte -->
-<!-- 挿入ラインの見た目だけを持つ部品。レイアウト調整はここをいじる。
-     active（移動中など）のときだけクリックが効く -->
+<!-- Google Colab方式：カード間にホバーすると中央に＋ボタンが現れる。
+     移動中は薄く常時表示。レイアウト調整はここをいじる -->
 <script lang="ts">
 	let {
 		active,
@@ -9,18 +9,23 @@
 	}: { active: boolean; label: string; oninsert: () => void } = $props();
 </script>
 
-<button
-	type="button"
-	disabled={!active}
-	aria-label={label}
-	class="flex w-full items-center opacity-20 transition-opacity hover:opacity-100 {active
-		? ''
-		: 'pointer-events-none'}"
-	onclick={() => {
-		if (active) oninsert();
-	}}
->
-	<span>▶</span>
-	<span class="h-0 flex-1 border-t-2 border-dashed border-red-400"></span>
-	<span>◀</span>
-</button>
+<div class="group relative flex h-3 w-full items-center justify-center">
+	<span
+		class="absolute inset-x-0 top-1/2 border-t border-dashed border-red-400 opacity-0 transition-opacity group-hover:opacity-60 {active
+			? 'opacity-30'
+			: ''}"
+	></span>
+	<button
+		type="button"
+		disabled={!active}
+		aria-label={label}
+		class="relative flex h-5 w-5 items-center justify-center rounded-full border bg-white text-xs leading-none shadow transition-opacity dark:bg-neutral-900 {active
+			? 'opacity-40 hover:opacity-100'
+			: 'opacity-0 group-hover:opacity-100'}"
+		onclick={() => {
+			if (active) oninsert();
+		}}
+	>
+		＋
+	</button>
+</div>
