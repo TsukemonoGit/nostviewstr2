@@ -1,5 +1,33 @@
 {
   "list": {
     "moveHere": "Move here"
+  },
+  "tagEdit": {
+    "title": "Edit tag",
+    "close": "Close",
+    "tagName": "Tag name",
+    "save": "Save",
+    "moveToPrivate": "🔒Move to private",
+    "moveToPublic": "Move to public",
+    "delete": "Delete",
+    "element": "Element {index}",
+    "moveUnavailable": "Cannot move while private tags are not decrypted"
+  },
+  "tagField": {
+    "pubkey": "pubkey",
+    "relayHint": "relay hint",
+    "petname": "petname",
+    "eventId": "event id",
+    "address": "kind:pubkey:identifier",
+    "hashtag": "hashtag",
+    "word": "word",
+    "relayUrl": "relay URL",
+    "readWrite": "read / write",
+    "groupId": "group id",
+    "relay": "relay",
+    "name": "name",
+    "shortcode": "shortcode",
+    "imageUrl": "image URL",
+    "serverUrl": "server URL"
   }
 }
