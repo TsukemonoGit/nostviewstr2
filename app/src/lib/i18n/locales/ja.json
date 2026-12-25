@@ -10,7 +10,8 @@
     "moveToPrivate": "🔒プライベートへ移す",
     "moveToPublic": "パブリックへ移す",
     "delete": "削除",
-    "element": "要素{index}"
+    "element": "要素{index}",
+    "moveUnavailable": "プライベートタグが未復号のため移動できません"
   },
   "tagField": {
     "pubkey": "pubkey",

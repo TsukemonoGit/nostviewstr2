@@ -2,6 +2,7 @@
 <!-- タグ1行（選択チェック＋カード＋操作ボタン）。レイアウト調整はここ -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '@konemono/svelte5-i18n';
 	let {
 		selected,
 		moving,
@@ -36,7 +37,12 @@
 		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onmove}>
 			{moving ? '移動中' : '移動'}
 		</button>
-		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onedit}>
+		<button
+			type="button"
+			class="rounded border px-2 py-1 text-xs"
+			aria-label={$t('tagEdit.title')}
+			onclick={onedit}
+		>
 			✎
 		</button>
 		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={ondelete}>

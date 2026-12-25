@@ -95,6 +95,7 @@
 			<TagEditPanel
 				entry={editing}
 				side={tab}
+				canMoveToSide={draft.privateTags !== null}
 				onclose={() => (editingUid = null)}
 				onsave={(tag) => {
 					draft?.updateTag(editing.uid, tag);

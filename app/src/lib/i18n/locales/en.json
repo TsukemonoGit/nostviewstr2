@@ -10,7 +10,8 @@
     "moveToPrivate": "🔒Move to private",
     "moveToPublic": "Move to public",
     "delete": "Delete",
-    "element": "Element {index}"
+    "element": "Element {index}",
+    "moveUnavailable": "Cannot move while private tags are not decrypted"
   },
   "tagField": {
     "pubkey": "pubkey",
