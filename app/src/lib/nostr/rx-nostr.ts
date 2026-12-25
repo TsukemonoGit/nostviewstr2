@@ -1,5 +1,5 @@
 // rx-nostr.ts
-import { createRxNostr, filterByType, noopVerifier, type RetryConfig, type RxNostr, type AcceptableDefaultRelaysConfig, type LazyFilter, createRxBackwardReq, createRxForwardReq } from "rx-nostr";
+import { createRxNostr, filterByType, noopVerifier, type RetryConfig, type RxNostr, type AcceptableDefaultRelaysConfig, type LazyFilter, createRxBackwardReq, createRxForwardReq, nip07Signer, type EventSigner } from "rx-nostr";
 import {
     createVerificationServiceClient,
     type VerificationServiceClient,
@@ -7,6 +7,7 @@ import {
 import workerUrl from "#lib/worker?worker&url";
 import { browser } from "$app/env";
 import { eventStore } from "./eventStore";
+import { auth } from "./auth.svelte";
 import type { Filter, NostrEvent } from "applesauce-core/helpers";
 
 let rxNostr: RxNostr | undefined;
@@ -35,13 +36,43 @@ function getVerifier() {
 }
 
 
+// ログイン済みになるまで待つ。
+// チャレンジは接続中有効なので、待ってから署名しても間に合う。
+// 例外を投げるとそのチャレンジは消費され、再送されない可能性がある。
+function waitForLogin(): Promise<void> {
+    if (auth.pubkey) return Promise.resolve();
+    return new Promise((resolve) => {
+        const check = setInterval(() => {
+            if (auth.pubkey) {
+                clearInterval(check);
+                resolve();
+            }
+        }, 200);
+    });
+}
+
+// AUTH専用signer。署名自体はnip07Signer（window.nostr）に任せ、
+// ログイン待ちだけを挟む。通常の書き込み用signerとは別。
+const authSigner: EventSigner = {
+    async signEvent(params) {
+        await waitForLogin();
+        return nip07Signer().signEvent(params);
+    },
+    async getPublicKey() {
+        await waitForLogin();
+        return auth.pubkey!;
+    }
+};
+
 // https://penpenpng.github.io/rx-nostr/ja/v3/verifier.html#worker-verifier
 export function getRxNostr(): RxNostr {
     if (!rxNostr) {
         rxNostr = createRxNostr({
             verifier: getVerifier(),
             connectionStrategy: "aggressive",
-            authenticator: "auto",
+            // AUTHチャレンジが来ても、ログインするまで22242を署名しない。
+            // "auto"だと接続直後に署名が走り、読み書き前にログインが始まってしまう。
+            authenticator: { signer: authSigner },
             retry,
             eoseTimeout: 10000,   //フォワードはEOSEで終わらないから影響しない
         });
