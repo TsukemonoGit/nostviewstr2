@@ -36,19 +36,25 @@ function getVerifier() {
 }
 
 
-// ログイン済みになるまで待つ。
-// チャレンジは接続中有効なので、待ってから署名しても間に合う。
-// 例外を投げるとそのチャレンジは消費され、再送されない可能性がある。
+// ログイン待ちは1つだけ共有する。
+// AUTHを受けるたびにタイマーを作ると、未ログインのまま閲覧する利用者に
+// タイマーが溜まり続けるため。
+let loginWait: Promise<void> | undefined;
+
 function waitForLogin(): Promise<void> {
     if (auth.pubkey) return Promise.resolve();
-    return new Promise((resolve) => {
+    // チャレンジは接続中有効なので、待ってから署名しても間に合う。
+    // 例外を投げるとそのチャレンジは消費され、再送されない可能性がある。
+    loginWait ??= new Promise((resolve) => {
         const check = setInterval(() => {
             if (auth.pubkey) {
                 clearInterval(check);
+                loginWait = undefined;
                 resolve();
             }
         }, 200);
     });
+    return loginWait;
 }
 
 // AUTH専用signer。署名自体はnip07Signer（window.nostr）に任せ、
