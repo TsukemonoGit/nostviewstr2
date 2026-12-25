@@ -38,6 +38,8 @@
   "move": {
     "title": "移動",
     "reorder": "同じリスト内で位置を変える",
-    "toAnotherList": "別のリストへ移す（未実装）"
+    "toAnotherList": "別のリストへ移す（未実装）",
+    "moving": "移動中",
+    "cancel": "中止"
   }
 }

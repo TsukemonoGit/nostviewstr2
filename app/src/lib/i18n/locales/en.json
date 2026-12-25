@@ -38,6 +38,8 @@
   "move": {
     "title": "Move",
     "reorder": "Change position in this list",
-    "toAnotherList": "Move to another list (not implemented)"
+    "toAnotherList": "Move to another list (not implemented)",
+    "moving": "Moving",
+    "cancel": "Cancel"
   }
 }

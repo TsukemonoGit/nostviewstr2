@@ -9,24 +9,24 @@
 	let {
 		side,
 		canMoveToSide,
+		returnTo,
 		onclose,
 		onreorder,
 		onmovetoside
 	}: {
 		side: 'public' | 'private';
 		canMoveToSide: boolean;
+		returnTo: HTMLElement | null;
 		onclose: () => void;
 		onreorder: () => void;
 		onmovetoside: () => void;
 	} = $props();
 
 	let panel = $state<HTMLDivElement>();
-	let previous: HTMLElement | null = null;
 	onMount(() => {
-		previous = document.activeElement as HTMLElement | null;
 		panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
 	});
-	onDestroy(() => previous?.focus());
+	onDestroy(() => returnTo?.focus());
 </script>
 
 <div

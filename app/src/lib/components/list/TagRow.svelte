@@ -8,6 +8,7 @@
 
 	let {
 		selected,
+		moving,
 		onselect,
 		onedit,
 		onmove,
@@ -15,15 +16,16 @@
 		children
 	}: {
 		selected: boolean;
+		moving: boolean;
 		onselect: () => void;
 		onedit: () => void;
-		onmove: () => void;
+		onmove: (returnTo: HTMLElement) => void;
 		ondelete: () => void;
 		children: Snippet;
 	} = $props();
 </script>
 
-<div class="flex items-start gap-2">
+<div class="flex items-start gap-2 rounded {moving ? 'outline-2 outline-blue-500' : '' }">
 	<input
 		type="checkbox"
 		class="mt-2"

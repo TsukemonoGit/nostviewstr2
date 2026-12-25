@@ -12,6 +12,7 @@
 	import MovePanel from '#lib/components/list/MovePanel.svelte';
 	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
 	import { ListDraft } from '#lib/list/draft.svelte.ts';
+	import { t } from '@konemono/svelte5-i18n';
 
 	let { list }: { list: NostrEvent } = $props();
 
@@ -27,6 +28,7 @@
 	let movingUid = $state<number | null>(null);
 	let editingUid = $state<number | null>(null);
 	let movePanelUid = $state<number | null>(null);
+	let moveReturnTo = $state<HTMLElement | null>(null);
 
 	const tags = $derived(
 		tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? [])
@@ -60,6 +62,14 @@
 		{#if tab === 'private' && draft.privateTags === null}
 			<p class="mt-4 text-sm">プライベートタグがあります。表示するには復号が必要です（未実装）。</p>
 		{:else}
+			{#if moving !== null}
+				<div class="mt-2 flex items-center gap-2 rounded border border-blue-500 p-2 text-sm">
+					<span>{$t('move.moving')}</span>
+					<button type="button" class="rounded border px-2 py-1" onclick={() => (movingUid = null)}>
+						{$t('move.cancel')}
+					</button>
+				</div>
+			{/if}
 			<ul class="mt-2 space-y-2">
 				{#each tags as entry, i (entry.uid)}
 					<li>
@@ -68,9 +78,17 @@
 					<li>
 						<TagRow
 							selected={draft.selected.has(entry.uid)}
+							moving={movingUid === entry.uid}
 							onselect={() => draft?.toggleSelect(entry.uid)}
-							onmove={() => (movePanelUid = entry.uid)}
-							onedit={() => (editingUid = entry.uid)}
+							onmove={(returnTo) => {
+								editingUid = null;
+								moveReturnTo = returnTo;
+								movePanelUid = entry.uid;
+							}}
+							onedit={() => {
+								movePanelUid = null;
+								editingUid = entry.uid;
+							}}
 							ondelete={() => {
 								if (movingUid === entry.uid) movingUid = null;
 								draft?.deleteTags([entry.uid]);
@@ -108,6 +126,7 @@
 			<MovePanel
 				side={tab}
 				canMoveToSide={draft.privateTags !== null}
+				returnTo={moveReturnTo}
 				onclose={() => (movePanelUid = null)}
 				onreorder={() => {
 					movingUid = moveTarget.uid;
