@@ -7,8 +7,13 @@
 		disabled?: boolean;
 		onclick: (returnTo: HTMLElement) => void;
 	};
+	// セクションごとにグループ分けする。見出しは任意
+	export type MenuSection = {
+		heading?: string;
+		items: MenuItem[];
+	};
 
-	let { label, items }: { label: string; items: MenuItem[] } = $props();
+	let { label, sections }: { label: string; sections: MenuSection[] } = $props();
 
 	let open = $state(false);
 	let button = $state<HTMLButtonElement>();
@@ -68,16 +73,24 @@
 			tabindex="-1"
 			{onkeydown}
 		>
-			{#each items as item (item.label)}
-				<button
-					type="button"
-					class="block w-full rounded px-2 py-1 text-left text-sm hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
-					role="menuitem"
-					disabled={item.disabled}
-					onclick={() => choose(item)}
-				>
-					{item.label}
-				</button>
+			{#each sections as section, si (si)}
+				{#if si > 0}
+					<hr class="my-1 border-neutral-200 dark:border-neutral-700" />
+				{/if}
+				{#if section.heading}
+					<p class="px-2 pt-1 text-xs text-neutral-500">{section.heading}</p>
+				{/if}
+				{#each section.items as item (item.label)}
+					<button
+						type="button"
+						class="block w-full rounded px-2 py-1 text-left text-sm hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
+						role="menuitem"
+						disabled={item.disabled}
+						onclick={() => choose(item)}
+					>
+						{item.label}
+					</button>
+				{/each}
 			{/each}
 		</div>
 	{/if}
