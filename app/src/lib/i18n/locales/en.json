@@ -36,7 +36,11 @@
     "delete": "Delete",
     "copyValue": "Copy value",
     "openIn": "Open in…",
-    "rawJson": "View raw JSON"
+    "rawJson": "View raw JSON",
+    "author": "User",
+    "viewProfile": "View profile",
+    "viewLists": "View this person's lists",
+    "copyNpub": "Copy npub"
   },
   "move": {
     "title": "Move",

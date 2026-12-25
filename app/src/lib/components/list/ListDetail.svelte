@@ -78,6 +78,7 @@
 					<li>
 						<TagRow
 							selected={draft.selected.has(entry.uid)}
+							tag={entry.tag}
 							moving={movingUid === entry.uid}
 							onselect={() => draft?.toggleSelect(entry.uid)}
 							onmove={(returnTo) => {
