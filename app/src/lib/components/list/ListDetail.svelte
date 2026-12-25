@@ -50,7 +50,7 @@
 				role="tab"
 				aria-selected={tab === 'public'}
 				class="rounded-t border px-3 py-1 {tab === 'public' ? 'bg-neutral-100 font-bold dark:bg-neutral-800' : ''}"
-				onclick={() => (tab = 'public')}
+				onclick={() => { tab = 'public'; movingUid = null; }}
 			>
 				パブリック
 			</button>
@@ -59,7 +59,7 @@
 				role="tab"
 				aria-selected={tab === 'private'}
 				class="rounded-t border px-3 py-1 {tab === 'private' ? 'bg-neutral-100 font-bold dark:bg-neutral-800' : ''}"
-				onclick={() => (tab = 'private')}
+				onclick={() => { tab = 'private'; movingUid = null; }}
 			>
 				🔒 プライベート
 			</button>
@@ -106,7 +106,7 @@
 							<button
 								type="button"
 								class="rounded border px-2 py-1 text-xs"
-								onclick={() => draft?.deleteTags([entry.uid])}
+								onclick={() => { if (movingUid === entry.uid) movingUid = null; draft?.deleteTags([entry.uid]); }}
 							>
 								削除
 							</button>
@@ -139,7 +139,7 @@
 				<button
 					type="button"
 					class="rounded border px-2 py-1"
-					onclick={() => draft?.deleteTags(draft.selected)}
+					onclick={() => { if (movingUid !== null && draft?.selected.has(movingUid)) movingUid = null; draft?.deleteTags(draft?.selected ?? []); }}
 				>
 					一括削除
 				</button>
@@ -156,7 +156,7 @@
 				<button
 					type="button"
 					class="rounded border px-2 py-1"
-					onclick={() => (draft = new ListDraft(list))}
+					onclick={() => { movingUid = null; draft = new ListDraft(list); }}
 				>
 					破棄
 				</button>

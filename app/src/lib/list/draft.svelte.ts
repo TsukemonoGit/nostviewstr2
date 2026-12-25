@@ -94,7 +94,9 @@ export class ListDraft {
 			next.splice(insertIndex, 0, entry);
 			this.publicTags = next;
 		} else {
-			const next = [...(this.privateTags ?? [])];
+			// 未復号（null）の間は、元の内容を失うので操作しない
+			if (this.privateTags === null) throw new Error('プライベートタグが未復号です');
+			const next = [...this.privateTags];
 			next.splice(insertIndex, 0, entry);
 			this.privateTags = next;
 		}
@@ -104,6 +106,8 @@ export class ListDraft {
 
 	// パブリック⇄プライベート移動
 	moveToSide(uid: number, toSide: 'public' | 'private') {
+		// 未復号（null）の間は、元の内容を失うので操作しない
+		if (this.privateTags === null) throw new Error('プライベートタグが未復号です');
 		const fromSide = toSide === 'public' ? 'private' : 'public';
 		const from = fromSide === 'public' ? this.publicTags : this.privateTags;
 		if (!from) return;
@@ -113,7 +117,7 @@ export class ListDraft {
 		if (fromSide === 'public') this.publicTags = [...from];
 		else this.privateTags = [...from];
 		if (toSide === 'public') this.publicTags = [...this.publicTags, entry];
-		else this.privateTags = [...(this.privateTags ?? []), entry];
+		else this.privateTags = [...this.privateTags!, entry];
 		this.#touch();
 	}
 
