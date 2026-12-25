@@ -33,7 +33,10 @@
   "cardMenu": {
     "title": "メニュー",
     "move": "移動",
-    "delete": "削除"
+    "delete": "削除",
+    "copyValue": "値をコピー",
+    "openIn": "○○で開く",
+    "rawJson": "生JSONを見る"
   },
   "move": {
     "title": "移動",

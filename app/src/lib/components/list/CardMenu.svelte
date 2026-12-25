@@ -17,6 +17,9 @@
 	label={$t('cardMenu.title')}
 	items={[
 		{ label: $t('cardMenu.move'), onclick: onmove },
-		{ label: $t('cardMenu.delete'), onclick: () => ondelete() }
+		{ label: $t('cardMenu.delete'), onclick: () => ondelete() },
+		{ label: $t('cardMenu.copyValue'), disabled: true, onclick: () => {} },
+		{ label: $t('cardMenu.openIn'), disabled: true, onclick: () => {} },
+		{ label: $t('cardMenu.rawJson'), disabled: true, onclick: () => {} }
 	]}
 />

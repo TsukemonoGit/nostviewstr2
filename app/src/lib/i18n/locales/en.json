@@ -33,7 +33,10 @@
   "cardMenu": {
     "title": "Menu",
     "move": "Move",
-    "delete": "Delete"
+    "delete": "Delete",
+    "copyValue": "Copy value",
+    "openIn": "Open in…",
+    "rawJson": "View raw JSON"
   },
   "move": {
     "title": "Move",
