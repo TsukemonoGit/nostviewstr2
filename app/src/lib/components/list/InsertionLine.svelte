@@ -11,6 +11,7 @@
 
 <button
 	type="button"
+	disabled={!active}
 	aria-label={label}
 	class="flex w-full items-center opacity-20 transition-opacity hover:opacity-100 {active
 		? ''
