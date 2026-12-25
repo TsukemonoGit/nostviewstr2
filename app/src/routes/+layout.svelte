@@ -5,7 +5,15 @@
 	import type { LayoutProps } from './$types';
 	import '#lib/i18n/index.ts';
 
+	import { onMount } from 'svelte';
+	import { initAuth } from '#lib/nostr/auth.svelte.ts';
+
+
 	let { children }: LayoutProps = $props();
+
+	onMount(() => {
+		initAuth();
+	});
 </script>
 
 <svelte:head>
