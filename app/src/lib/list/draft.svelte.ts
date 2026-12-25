@@ -1,0 +1,138 @@
+// src/lib/list/draft.svelte.ts
+// リスト編集の下書き。画面の形（レイアウト）を知らない状態・操作だけを持つ。
+// 書き込み（署名・送信）はここではやらない。
+import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
+import type { Event as NostrEvent } from 'nostr-tools';
+
+export type DraftTag = {
+	uid: number;
+	tag: string[];
+};
+
+let nextUid = 1;
+const toDraftTags = (tags: string[][]): DraftTag[] =>
+	tags.map((tag) => ({ uid: nextUid++, tag: [...tag] }));
+
+// ヘッダー行きのメタ情報タグ。それ以外がリストの中身
+const METADATA_TAGS = new Set(['d', 'title', 'description', 'image']);
+
+export class ListDraft {
+	// 元イベントの識別。別イベントに切り替わったら作り直す
+	readonly sourceId: string;
+	readonly kind: number;
+	readonly pubkey: string;
+	readonly identifier: string;
+
+	title = $state('');
+	description = $state('');
+	image = $state('');
+
+	publicTags = $state<DraftTag[]>([]);
+	// null = まだ復号していない。空配列 = プライベートは空
+	privateTags = $state<DraftTag[] | null>(null);
+
+	selected = $state<Set<number>>(new Set());
+	dirty = $state(false);
+
+	constructor(list: NostrEvent) {
+		this.sourceId = list.id;
+		this.kind = list.kind;
+		this.pubkey = list.pubkey;
+		this.identifier = getReplaceableIdentifier(list) ?? '';
+		this.title = getTagValue(list, 'title') ?? '';
+		this.description = getTagValue(list, 'description') ?? '';
+		this.image = getTagValue(list, 'image') ?? '';
+		this.publicTags = toDraftTags(list.tags.filter((tag) => !METADATA_TAGS.has(tag[0])));
+		// contentが空ならプライベートは空（復号不要）。ある場合は復号するまでnull
+		this.privateTags = list.content ? null : [];
+	}
+
+	#touch() {
+		this.dirty = true;
+	}
+
+	toggleSelect(uid: number) {
+		const next = new Set(this.selected);
+		if (next.has(uid)) next.delete(uid);
+		else next.add(uid);
+		this.selected = next;
+	}
+
+	clearSelection() {
+		this.selected = new Set();
+	}
+
+	deleteTags(uids: Iterable<number>) {
+		const targets = new Set(uids);
+		this.publicTags = this.publicTags.filter((t) => !targets.has(t.uid));
+		if (this.privateTags) {
+			this.privateTags = this.privateTags.filter((t) => !targets.has(t.uid));
+		}
+		this.selected = new Set([...this.selected].filter((uid) => !targets.has(uid)));
+		this.#touch();
+	}
+
+	// 対象を、同じ側（public/private）の指定位置へ差し込む
+	moveTag(uid: number, side: 'public' | 'private', insertIndex: number) {
+		const tags = side === 'public' ? this.publicTags : this.privateTags;
+		if (!tags) return;
+		const from = tags.findIndex((t) => t.uid === uid);
+		if (from === -1) return;
+		const next = [...tags];
+		const [moved] = next.splice(from, 1);
+		const to = from < insertIndex ? insertIndex - 1 : insertIndex;
+		next.splice(to, 0, moved);
+		if (side === 'public') this.publicTags = next;
+		else this.privateTags = next;
+		this.#touch();
+	}
+
+	insertTag(side: 'public' | 'private', insertIndex: number, tag: string[]) {
+		const entry: DraftTag = { uid: nextUid++, tag: [...tag] };
+		if (side === 'public') {
+			const next = [...this.publicTags];
+			next.splice(insertIndex, 0, entry);
+			this.publicTags = next;
+		} else {
+			// 未復号（null）の間は、元の内容を失うので操作しない
+			if (this.privateTags === null) throw new Error('プライベートタグが未復号です');
+			const next = [...this.privateTags];
+			next.splice(insertIndex, 0, entry);
+			this.privateTags = next;
+		}
+		this.#touch();
+		return entry;
+	}
+
+	// パブリック⇄プライベート移動
+	moveToSide(uid: number, toSide: 'public' | 'private') {
+		// 未復号（null）の間は、元の内容を失うので操作しない
+		if (this.privateTags === null) throw new Error('プライベートタグが未復号です');
+		const fromSide = toSide === 'public' ? 'private' : 'public';
+		const from = fromSide === 'public' ? this.publicTags : this.privateTags;
+		if (!from) return;
+		const index = from.findIndex((t) => t.uid === uid);
+		if (index === -1) return;
+		const [entry] = from.splice(index, 1);
+		if (fromSide === 'public') this.publicTags = [...from];
+		else this.privateTags = [...from];
+		if (toSide === 'public') this.publicTags = [...this.publicTags, entry];
+		else this.privateTags = [...this.privateTags!, entry];
+		this.#touch();
+	}
+
+	setPrivateTags(tags: string[][]) {
+		this.privateTags = toDraftTags(tags);
+	}
+
+	// 書き込み用に組み立てるタグ（メタ情報＋パブリック）
+	buildPublicTags(): string[][] {
+		const tags: string[][] = [];
+		if (this.identifier) tags.push(['d', this.identifier]);
+		if (this.title) tags.push(['title', this.title]);
+		if (this.description) tags.push(['description', this.description]);
+		if (this.image) tags.push(['image', this.image]);
+		tags.push(...this.publicTags.map((t) => [...t.tag]));
+		return tags;
+	}
+}
