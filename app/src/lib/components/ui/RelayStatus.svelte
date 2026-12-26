@@ -23,19 +23,48 @@
 	const errorCount = $derived(
 		[...relayStateMap.values()].filter((s) => ERROR_STATES.includes(s)).length
 	);
-	// アイコン色：全部つながってれば緑、エラーがあれば赤、それ以外（接続中など）は黄
+	// アイコン色はlumilumiと同じく、最も多い接続状態の色
 	const iconColor = $derived.by(() => {
 		const urls = [...baseUrls, ...viewerRelays.urls];
-		const states = urls.map((u) => relayStateMap.get(u));
-		if (states.length > 0 && states.every((s) => s === 'connected')) return 'text-green-500';
-		if (states.some((s) => s && ERROR_STATES.includes(s))) return 'text-red-500';
-		return 'text-yellow-500';
+		const counts = new Map<string, number>();
+		for (const u of urls) {
+			const state = relayStateMap.get(u);
+			if (state) counts.set(state, (counts.get(state) ?? 0) + 1);
+		}
+		let overall: string | undefined;
+		let max = 0;
+		for (const [state, count] of counts) {
+			if (count > max) {
+				max = count;
+				overall = state;
+			}
+		}
+		return stateTextColor(overall);
 	});
 
+	// lumilumiのgetColorと同じ対応
+	function stateTextColor(state: string | undefined): string {
+		switch (state) {
+			case 'connecting':
+				return 'text-blue-500';
+			case 'connected':
+				return 'text-green-500';
+			case 'waiting-for-retrying':
+			case 'retrying':
+				return 'text-yellow-500';
+			case 'dormant':
+				return 'text-purple-500';
+			case 'error':
+			case 'rejected':
+			case 'terminated':
+				return 'text-red-500';
+			default:
+				return 'text-gray-500';
+		}
+	}
+
 	function stateColor(state: ConnectionState | undefined): string {
-		if (state === 'connected') return 'bg-green-500';
-		if (state && ERROR_STATES.includes(state)) return 'bg-red-500';
-		return 'bg-yellow-500';
+		return stateTextColor(state).replace('text-', 'bg-');
 	}
 
 	function add() {
