@@ -83,5 +83,14 @@
 		"name": "Title",
 		"description": "Description",
 		"image": "Image URL"
+	},
+	"relayStatus": {
+		"title": "Relay connection status",
+		"userRelays": "List author's relays",
+		"viewerRelays": "Relays added for viewing",
+		"add": "Add",
+		"invalid": "Enter a valid relay URL",
+		"reconnect": "Reconnect",
+		"remove": "Remove"
 	}
 }

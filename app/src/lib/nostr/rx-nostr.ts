@@ -16,7 +16,7 @@ import workerUrl from '#lib/worker?worker&url';
 import { browser } from '$app/env';
 import { eventStore } from './eventStore';
 import { auth } from './auth.svelte';
-import { relayStateMap, viewerRelays } from './relayStatus.svelte';
+import { baseRelayUrls, relayStateMap, viewerRelays } from './relayStatus.svelte';
 import type { Filter, NostrEvent } from 'applesauce-core/helpers';
 
 let rxNostr: RxNostr | undefined;
@@ -104,6 +104,7 @@ let baseRelays: AcceptableDefaultRelaysConfig = [];
 
 export function setDefaultRelays(relays: AcceptableDefaultRelaysConfig) {
 	baseRelays = relays;
+	baseRelayUrls.urls = getBaseRelayUrls();
 	applyRelays();
 }
 
