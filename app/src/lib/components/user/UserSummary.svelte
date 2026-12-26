@@ -10,16 +10,27 @@
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	// eventLoader登録のため
 	import '#lib/nostr/rx-nostr.ts';
-	import Menu, { type MenuSection } from '#lib/components/ui/Menu.svelte';
+	import Menu from '#lib/components/ui/Menu.svelte';
+	import type { MenuSection } from '#lib/components/ui/menu.ts';
+	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 	let {
 		pubkey,
 		relay,
-		children
-	}: { pubkey: string; relay?: string; children?: Snippet } = $props();
+		children,
+		onmenuaction
+	}: {
+		pubkey: string;
+		relay?: string;
+		children?: Snippet;
+		onmenuaction?: (action: TagMenuAction, returnTo: HTMLElement | null) => void;
+	} = $props();
 
+	const relays = $derived(relay ? [relay] : undefined);
 	// kind 0がEventStoreに無ければeventLoaderがbackwardで取りに行く
-	const profile$ = $derived(eventStore.profile({ pubkey, relays: relay ? [relay] : undefined }));
+	const profile$ = $derived(eventStore.profile({ pubkey, relays }));
+	// 生JSON表示用のkind 0イベント
+	const profileEvent$ = $derived(eventStore.replaceable({ kind: 0, pubkey, relays }));
 	const npub = $derived(pubkey ? nip19.npubEncode(pubkey) : '');
 	const name = $derived(getDisplayName($profile$));
 	const picture = $derived(getProfilePicture($profile$));
@@ -28,11 +39,32 @@
 	const sections = $derived<MenuSection[]>([
 		{
 			items: [
-				{ label: $t('cardMenu.viewProfile'), disabled: true, onclick: () => {} },
-				{ label: $t('cardMenu.viewLists'), disabled: true, onclick: () => {} },
-				{ label: $t('cardMenu.copyNpub'), disabled: true, onclick: () => {} },
+				{
+					label: $t('cardMenu.viewProfile'),
+					disabled: !onmenuaction || !$profile$,
+					onclick: (returnTo: HTMLElement) => {
+						if ($profile$) onmenuaction?.({ kind: 'profile', profile: $profile$ }, returnTo);
+					}
+				},
+				{
+					label: $t('cardMenu.viewLists'),
+					disabled: !onmenuaction,
+					onclick: (returnTo: HTMLElement) =>
+						onmenuaction?.({ kind: 'userLists', pubkey }, returnTo)
+				},
+				{
+					label: $t('cardMenu.copyNpub'),
+					disabled: !npub,
+					onclick: () => void navigator.clipboard.writeText(npub)
+				},
 				{ label: $t('cardMenu.openIn'), disabled: true, onclick: () => {} },
-				{ label: $t('cardMenu.rawJson'), disabled: true, onclick: () => {} }
+				{
+					label: $t('cardMenu.rawJson'),
+					disabled: !onmenuaction || !$profileEvent$,
+					onclick: (returnTo: HTMLElement) => {
+						if ($profileEvent$) onmenuaction?.({ kind: 'json', event: $profileEvent$ }, returnTo);
+					}
+				}
 			]
 		}
 	]);

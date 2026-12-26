@@ -1,8 +1,9 @@
 <!-- テスト用: Menu から SidePanel を開くフォーカスの受け渡しを再現するハーネス -->
 <script lang="ts">
 	import { createRawSnippet } from 'svelte';
-	import Menu, { type MenuSection } from './Menu.svelte';
 	import SidePanel from './SidePanel.svelte';
+	import type { MenuSection } from './menu';
+	import Menu from './Menu.svelte';
 
 	let open = $state(false);
 	let returnTo = $state<HTMLElement | null>(null);

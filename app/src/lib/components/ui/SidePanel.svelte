@@ -1,8 +1,9 @@
 <!-- src/lib/components/ui/SidePanel.svelte -->
-<!-- 汎用パネル外側。PCでは右パネル、スマホでは下シート。
-     モーダル表示・フォーカス管理・Escape・外側クリックは Bits UI の Dialog に任せる。中身は呼び出し側 -->
+<!-- 汎用パネル外側。PC（lg以上）では右カラム内の非モーダル表示、それ未満では下シート。
+     フォーカス管理・Escape・外側クリックは Bits UI の Dialog に任せる。中身は呼び出し側 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Dialog } from 'bits-ui';
 
 	let {
@@ -17,6 +18,11 @@
 		children: Snippet;
 	} = $props();
 
+	// Tailwind の xl と同じ値にする
+	const desktop = new MediaQuery('(min-width: 80rem)');
+	// returnTo がない場合の戻し先（PCのみ使用）
+	const opener = document.activeElement as HTMLElement | null;
+
 	let content = $state<HTMLDivElement | null>(null);
 
 	$effect(() => {
@@ -26,10 +32,17 @@
 	});
 
 	function handleCloseAutoFocus(event: Event) {
-		// 呼び出し元が戻し先を指定している場合はトリガーへ戻す
-		if (returnTo?.isConnected) {
+		const active = document.activeElement;
+		// PCでは、パネル外の別要素へ移った後はフォーカスを奪わない
+		if (desktop.current && active !== document.body && !content?.contains(active)) {
 			event.preventDefault();
-			returnTo.focus();
+			return;
+		}
+		// 呼び出し元が戻し先を指定している場合はトリガーへ戻す
+		const target = returnTo ?? (desktop.current ? opener : null);
+		if (target?.isConnected) {
+			event.preventDefault();
+			target.focus();
 		}
 	}
 </script>
@@ -40,12 +53,17 @@
 		if (!open) onclose();
 	}}
 >
-	<Dialog.Portal>
-		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/30" />
+	<Dialog.Portal disabled={desktop.current}>
+		{#if !desktop.current}
+			<Dialog.Overlay class="fixed inset-0 z-40 bg-black/30" />
+		{/if}
 		<Dialog.Content
 			bind:ref={content}
-			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-4 text-on-surface shadow-lg md:inset-x-auto md:top-0 md:right-0 md:bottom-0 md:max-h-none md:w-80 md:rounded-none"
+			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-4 text-on-surface shadow-lg xl:static xl:max-h-[70dvh] xl:rounded-xl xl:shadow-none"
 			aria-label={label}
+			trapFocus={!desktop.current}
+			preventScroll={!desktop.current}
+			interactOutsideBehavior={desktop.current ? 'ignore' : 'close'}
 			onCloseAutoFocus={handleCloseAutoFocus}
 		>
 			{@render children()}

@@ -2,7 +2,8 @@
 <!-- カードの⋯メニューはタグ操作だけ。ユーザー操作はUserSummary側のメニュー -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
-	import Menu, { type MenuSection } from '#lib/components/ui/Menu.svelte';
+	import type { MenuSection } from '../ui/menu';
+	import Menu from '../ui/Menu.svelte';
 
 	let {
 		onmove,

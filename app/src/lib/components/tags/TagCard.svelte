@@ -10,17 +10,26 @@
 	import ServerTagCard from '#lib/components/tags/ServerTagCard.svelte';
 	import TTagCard from '#lib/components/tags/TTagCard.svelte';
 	import WordTagCard from '#lib/components/tags/WordTagCard.svelte';
+	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 	// listKindは'r'タグの解釈（リレーかURLか）などで使う
-	let { tag, listKind }: { tag: string[]; listKind?: number } = $props();
+	let {
+		tag,
+		listKind,
+		onmenuaction
+	}: {
+		tag: string[];
+		listKind?: number;
+		onmenuaction?: (action: TagMenuAction, returnTo: HTMLElement | null) => void;
+	} = $props();
 </script>
 
 {#if tag[0] === 'p'}
-	<PTagCard {tag} />
+	<PTagCard {tag} {onmenuaction} />
 {:else if tag[0] === 'e'}
-	<ETagCard {tag} />
+	<ETagCard {tag} {onmenuaction} />
 {:else if tag[0] === 'a'}
-	<ATagCard {tag} />
+	<ATagCard {tag} {onmenuaction} />
 {:else if tag[0] === 't'}
 	<TTagCard {tag} />
 {:else if tag[0] === 'word'}

@@ -6,16 +6,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import { fade } from 'svelte/transition';
 
-	export type MenuItem = {
-		label: string;
-		disabled?: boolean;
-		onclick: (returnTo: HTMLElement) => void;
-	};
-	// セクションごとにグループ分けする。見出しは任意
-	export type MenuSection = {
-		heading?: string;
-		items: MenuItem[];
-	};
+	import type { MenuItem, MenuSection } from '#lib/components/ui/menu.ts';
 
 	let { label, sections, trigger }: { label: string; sections: MenuSection[]; trigger?: Snippet } =
 		$props();
@@ -75,7 +66,7 @@
 									{/if}
 									{#each section.items as item (item.label)}
 										<DropdownMenu.Item
-											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-container"
+											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-surface-container"
 											disabled={item.disabled}
 											onSelect={() => choose(item)}
 										>

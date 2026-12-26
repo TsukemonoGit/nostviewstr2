@@ -5,9 +5,11 @@
 	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
+	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 	import type { PageProps } from './$types';
+	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 
 	let { data }: PageProps = $props();
 
@@ -23,7 +25,7 @@
 	// identifierごとに最新だけ残し、identifier順に並べる。
 	// identifierが空のもの（10003などreplaceable）も1件として含む
 	const lists = $derived.by(() => {
-		const byIdentifier = new Map<string, NonNullable<typeof $lists$>[number]>();
+		const byIdentifier = new SvelteMap<string, NonNullable<typeof $lists$>[number]>();
 		for (const list of $lists$ ?? []) {
 			const identifier = getReplaceableIdentifier(list) ?? '';
 			const current = byIdentifier.get(identifier);
@@ -35,22 +37,31 @@
 	});
 
 	let selected = $state<string | undefined>(undefined);
-	const selectedList = $derived(
-		lists.find((entry) => entry.identifier === selected)?.list ?? lists[0]?.list
-	);
+	const selectedEntry = $derived(lists.find((entry) => entry.identifier === selected) ?? lists[0]);
+	const selectedList = $derived(selectedEntry?.list);
+
+	const desktop = new MediaQuery('(min-width: 1024px)');
+	let sheetOpen = $state(false);
+	// 表示には使わないので $state にしない
+	let dirty = false;
+
+	function selectList(identifier: string) {
+		if (identifier !== selectedEntry?.identifier) {
+			if (dirty && !window.confirm('未保存の変更を破棄して切り替えますか？')) return;
+			dirty = false;
+			selected = identifier;
+		}
+		sheetOpen = false;
+	}
+
+	function handleDirtyChange(value: boolean) {
+		dirty = value;
+		// 編集中に新しいリストが届いても、表示中のリストが入れ替わらないように固定する
+		if (value) selected = selectedEntry?.identifier;
+	}
 </script>
 
-<h1>kind</h1>
-<p>pubkey: {data.pubkey}</p>
-<p>relays: {data.relays.join(', ')}</p>
-<p>kind: {data.kind}</p>
-
-{#if $lists$ === undefined}
-	<p>読み込み中…</p>
-{:else if lists.length === 0}
-	<p>まだ何も届いてない</p>
-{:else}
-	<!-- レイアウトはとりあえず。選択欄と詳細を分けてあるので後で並べ替えやすい -->
+{#snippet listNav()}
 	<p>{lists.length}件</p>
 	<ul class="space-y-2">
 		{#each lists as { identifier, list } (identifier)}
@@ -59,18 +70,59 @@
 					type="button"
 					class="w-full text-left"
 					aria-pressed={selectedList?.id === list.id}
-					onclick={() => (selected = identifier)}
+					onclick={() => selectList(identifier)}
 				>
 					<ListSummaryCard {list} />
 				</button>
 			</li>
 		{/each}
 	</ul>
+{/snippet}
 
-	{#if selectedList}
-		<!-- リストごとに作り直す。未保存の下書きが前のリストに残らないように -->
-		{#key selectedList.pubkey + selectedList.kind + (getReplaceableIdentifier(selectedList) ?? '')}
-			<ListDetail list={selectedList} />
-		{/key}
+<div class="mx-auto max-w-[82rem] px-4 py-4">
+	<p>pubkey: {data.pubkey}</p>
+	<p>relays: {data.relays.join(', ')}</p>
+	<p>kind: {data.kind}</p>
+
+	{#if $lists$ === undefined}
+		<p>読み込み中…</p>
+	{:else if lists.length === 0}
+		<p>まだ何も届いてない</p>
+	{:else}
+		<div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+			<nav
+				class="hidden lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
+				aria-label="リスト一覧"
+			>
+				{@render listNav()}
+			</nav>
+
+			<div class="min-w-0">
+				{#if lists.length > 1 && selectedList}
+					<button
+						type="button"
+						class="mb-2 w-full text-left lg:hidden"
+						aria-haspopup="dialog"
+						onclick={() => (sheetOpen = true)}
+					>
+						<span class="text-sm text-on-surface-variant">リストを切り替える ▾</span>
+						<ListSummaryCard list={selectedList} />
+					</button>
+				{/if}
+
+				{#if selectedList}
+					<!-- リストごとに作り直す。未保存の下書きが前のリストに残らないように -->
+					{#key selectedList.pubkey + selectedList.kind + (getReplaceableIdentifier(selectedList) ?? '')}
+						<ListDetail list={selectedList} ondirtychange={handleDirtyChange} />
+					{/key}
+				{/if}
+			</div>
+		</div>
+
+		{#if sheetOpen && !desktop.current}
+			<SidePanel label="リスト一覧" onclose={() => (sheetOpen = false)}>
+				{@render listNav()}
+			</SidePanel>
+		{/if}
 	{/if}
-{/if}
+</div>

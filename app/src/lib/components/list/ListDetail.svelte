@@ -1,7 +1,7 @@
 <!-- src/lib/components/list/ListDetail.svelte -->
 <!-- 状態と部品の組み立てだけを持つ。見た目は各部品ファイル側 -->
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { Event as NostrEvent } from 'nostr-tools';
 	import TagCard from '#lib/components/tags/TagCard.svelte';
@@ -13,11 +13,16 @@
 	import TagRow from '#lib/components/list/TagRow.svelte';
 	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
 	import MovePanel from '#lib/components/list/MovePanel.svelte';
+	import ProfilePanel from '#lib/components/list/ProfilePanel.svelte';
+	import UserListsPanel from '#lib/components/list/UserListsPanel.svelte';
+	import JsonPanel from '#lib/components/list/JsonPanel.svelte';
 	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
+	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 	import { ListDraft } from '#lib/list/draft.svelte.ts';
 	import { t } from '@konemono/svelte5-i18n';
 
-	let { list }: { list: NostrEvent } = $props();
+	let { list, ondirtychange }: { list: NostrEvent; ondirtychange?: (dirty: boolean) => void } =
+		$props();
 
 	// 下書き。未保存の変更がある間は、元イベントが更新されても作り直さない
 	let draft = $state<ListDraft>();
@@ -32,11 +37,17 @@
 		}
 	});
 
+	$effect(() => {
+		const dirty = draft?.dirty ?? false;
+		untrack(() => ondirtychange?.(dirty));
+	});
+
 	// 同時に開くパネルは1枚だけにまとめる
 	type Panel =
 		| { kind: 'edit'; uid: number }
 		| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
-		| { kind: 'selection'; returnTo: HTMLElement | null };
+		| { kind: 'selection'; returnTo: HTMLElement | null }
+		| (TagMenuAction & { returnTo: HTMLElement | null });
 
 	let tab = $state<'public' | 'private'>('public');
 	// 並べ替え（差し込み位置を選ぶモード）の対象。単体でも複数でも同じ配列で扱う
@@ -66,6 +77,7 @@
 		return current ? tags.filter((entry) => current.selected.has(entry.uid)) : [];
 	});
 	const selectedCount = $derived(draft?.selected.size ?? 0);
+	const dockVisible = $derived((draft?.dirty ?? false) || selectedCount > 0);
 	const moving = $derived(movingUids !== null && movingUids.length > 0 ? movingUids : null);
 	const movePanel = $derived(
 		panel !== null && panel.kind === 'move' && moveEntries.length > 0 ? panel : null
@@ -189,131 +201,167 @@
 
 {#if draft}
 	<section
-		style:padding-bottom={draft.dirty || selectedCount > 0 ? `${dockHeight + 24}px` : undefined}
+		style:padding-bottom={dockVisible ? `${dockHeight + 24}px` : undefined}
+		style:--dock-height={dockVisible ? `${dockHeight}px` : '0px'}
 	>
-		<ListHeader {draft} {tab} />
+		<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-4">
+			<div class="min-w-0">
+				<ListHeader {draft} {tab} />
 
-		<PublicPrivateTabs {tab} onchange={changeTab} />
+				<PublicPrivateTabs {tab} onchange={changeTab} />
 
-		{#if tab === 'private' && draft.privateTags === null}
-			<p class="mt-4 text-sm text-on-surface-variant">
-				プライベートタグがあります。表示するには復号が必要です（未実装）。
-			</p>
-		{:else}
-			{#if moving}
-				<div
-					class="mt-2 flex items-center gap-2 rounded border border-primary bg-surface p-2 text-sm"
-				>
-					<span>
-						{moving.length > 1
-							? $t('move.movingCount', { count: moving.length })
-							: $t('move.moving')}
-					</span>
-					<button
-						type="button"
-						class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container"
-						onclick={() => (movingUids = null)}
-					>
-						{$t('move.cancel')}
-					</button>
-				</div>
-			{/if}
-			<ul class="mt-2 space-y-2">
-				{#each tags as entry, i (entry.uid)}
-					<li>
-						<InsertionLine
-							active={moving !== null}
-							label="ここに差し込む"
-							oninsert={() => insertAt(i)}
-						/>
-					</li>
-					<li
-						{@attach rowAttachment(entry.uid)}
-						tabindex="-1"
-						class="rounded focus:outline-none {highlightUid === entry.uid
-							? 'outline-2 outline-offset-2 outline-primary'
-							: ''}"
-					>
-						<TagRow
-							selected={draft.selected.has(entry.uid)}
-							tag={entry.tag}
-							moving={moving?.includes(entry.uid) ?? false}
-							onselect={() => draft?.toggleSelect(entry.uid)}
-							onmove={(returnTo: HTMLElement) => {
-								panel = { kind: 'move', uids: [entry.uid], returnTo };
-							}}
-							onedit={() => {
-								panel = { kind: 'edit', uid: entry.uid };
-							}}
-							ondelete={() => deleteEntry(entry.uid)}
+				{#if tab === 'private' && draft.privateTags === null}
+					<p class="mt-4 text-sm text-on-surface-variant">
+						プライベートタグがあります。表示するには復号が必要です（未実装）。
+					</p>
+				{:else}
+					{#if moving}
+						<div
+							class="mt-2 flex items-center gap-2 rounded border border-primary bg-surface p-2 text-sm"
 						>
-							<TagCard tag={entry.tag} listKind={draft.kind} />
-						</TagRow>
-					</li>
-				{/each}
-				<li>
-					<InsertionLine
-						active={moving !== null}
-						label="末尾に差し込む"
-						oninsert={() => insertAt(tags.length)}
-					/>
-				</li>
-			</ul>
-			{#if tags.length === 0}
-				<p class="mt-4 text-sm text-on-surface-variant">タグがありません。</p>
-			{/if}
-		{/if}
+							<span>
+								{moving.length > 1
+									? $t('move.movingCount', { count: moving.length })
+									: $t('move.moving')}
+							</span>
+							<button
+								type="button"
+								class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container"
+								onclick={() => (movingUids = null)}
+							>
+								{$t('move.cancel')}
+							</button>
+						</div>
+					{/if}
+					<ul class="mt-2 space-y-2">
+						{#each tags as entry, i (entry.uid)}
+							<li>
+								<InsertionLine
+									active={moving !== null}
+									label="ここに差し込む"
+									oninsert={() => insertAt(i)}
+								/>
+							</li>
+							<li
+								{@attach rowAttachment(entry.uid)}
+								tabindex="-1"
+								class="rounded focus:outline-none {highlightUid === entry.uid
+									? 'outline-2 outline-offset-2 outline-primary'
+									: ''}"
+							>
+								<TagRow
+									selected={draft.selected.has(entry.uid)}
+									tag={entry.tag}
+									moving={moving?.includes(entry.uid) ?? false}
+									onselect={() => draft?.toggleSelect(entry.uid)}
+									onmove={(returnTo: HTMLElement) => {
+										panel = { kind: 'move', uids: [entry.uid], returnTo };
+									}}
+									onedit={() => {
+										panel = { kind: 'edit', uid: entry.uid };
+									}}
+									ondelete={() => deleteEntry(entry.uid)}
+								>
+									<TagCard
+										tag={entry.tag}
+										listKind={draft.kind}
+										onmenuaction={(action: TagMenuAction, returnTo: HTMLElement | null) => {
+											panel = { ...action, returnTo };
+										}}
+									/>
+								</TagRow>
+							</li>
+						{/each}
+						<li>
+							<InsertionLine
+								active={moving !== null}
+								label="末尾に差し込む"
+								oninsert={() => insertAt(tags.length)}
+							/>
+						</li>
+					</ul>
+					{#if tags.length === 0}
+						<p class="mt-4 text-sm text-on-surface-variant">タグがありません。</p>
+					{/if}
+				{/if}
+			</div>
 
-		{#if editingEntry}
-			<TagEditPanel
-				entry={editingEntry}
-				onclose={() => (panel = null)}
-				onsave={(tag: string[]) => {
-					draft?.updateTag(editingEntry.uid, tag);
-					panel = null;
-				}}
-			/>
-		{/if}
+			<!-- PCの右カラム。パネルが閉じていても幅を確保する -->
+			<div class="xl:sticky xl:top-4">
+				{#key panel}
+					{#if editingEntry}
+						<TagEditPanel
+							entry={editingEntry}
+							onclose={() => (panel = null)}
+							onsave={(tag: string[]) => {
+								draft?.updateTag(editingEntry.uid, tag);
+								panel = null;
+							}}
+						/>
+					{/if}
 
-		{#if movePanel}
-			<MovePanel
-				side={tab}
-				count={moveEntries.length}
-				canMoveToSide={draft.privateTags !== null}
-				returnTo={movePanel.returnTo}
-				onclose={() => (panel = null)}
-				onreorder={startReorder}
-				onmovetoside={moveToOtherSide}
-			/>
-		{/if}
+					{#if movePanel}
+						<MovePanel
+							side={tab}
+							count={moveEntries.length}
+							canMoveToSide={draft.privateTags !== null}
+							returnTo={movePanel.returnTo}
+							onclose={() => (panel = null)}
+							onreorder={startReorder}
+							onmovetoside={moveToOtherSide}
+						/>
+					{/if}
 
-		{#if selectionPanel}
-			<SelectionPanel
-				entries={selectedEntries}
-				listKind={draft.kind}
-				returnTo={selectionPanel.returnTo}
-				onclose={() => (panel = null)}
-				ondeselect={(uid: number) => draft?.toggleSelect(uid)}
-				onjump={(uid: number) => void jumpTo(uid)}
-				onmove={() => {
-					panel = {
-						kind: 'move',
-						uids: selectedEntries.map((entry) => entry.uid),
-						returnTo: selectionPanel.returnTo
-					};
-				}}
-				ondelete={() => {
-					deleteSelected();
-					panel = null;
-				}}
-			/>
-		{/if}
+					{#if selectionPanel}
+						<SelectionPanel
+							entries={selectedEntries}
+							listKind={draft.kind}
+							returnTo={selectionPanel.returnTo}
+							onclose={() => (panel = null)}
+							ondeselect={(uid: number) => draft?.toggleSelect(uid)}
+							onjump={(uid: number) => void jumpTo(uid)}
+							onmove={() => {
+								panel = {
+									kind: 'move',
+									uids: selectedEntries.map((entry) => entry.uid),
+									returnTo: selectionPanel.returnTo
+								};
+							}}
+							ondelete={() => {
+								deleteSelected();
+								panel = null;
+							}}
+						/>
+					{/if}
+
+					{#if panel?.kind === 'profile'}
+						<ProfilePanel
+							profile={panel.profile}
+							returnTo={panel.returnTo}
+							onclose={() => (panel = null)}
+						/>
+					{:else if panel?.kind === 'userLists'}
+						<UserListsPanel
+							pubkey={panel.pubkey}
+							returnTo={panel.returnTo}
+							onclose={() => (panel = null)}
+						/>
+					{:else if panel?.kind === 'json'}
+						<JsonPanel
+							event={panel.event}
+							returnTo={panel.returnTo}
+							onclose={() => (panel = null)}
+						/>
+					{/if}
+				{/key}
+			</div>
+		</div>
 
 		<p class="sr-only" aria-live="polite">
 			{highlightedIndex >= 0 ? $t('selectionPanel.jumped', { index: highlightedIndex + 1 }) : ''}
 		</p>
 
-		{#if draft.dirty || selectedCount > 0}
+		{#if dockVisible}
 			<!-- リストの長さに関係なく同じ位置に出るよう画面下に固定する。
 			     最終行が隠れないよう、section 側にこのドックの高さ分の余白を確保する -->
 			<div
