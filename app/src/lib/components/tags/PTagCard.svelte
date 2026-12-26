@@ -1,6 +1,6 @@
 <!-- src/lib/components/tags/PTagCard.svelte -->
 <script lang="ts">
-	import UserSummary from '#lib/components/UserSummary.svelte';
+	import UserSummary from '#lib/components/user/UserSummary.svelte';
 	import { nip19 } from 'nostr-tools';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	// eventLoader登録のため

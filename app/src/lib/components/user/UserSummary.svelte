@@ -1,4 +1,4 @@
-<!-- src/lib/components/UserSummary.svelte -->
+<!-- src/lib/components/user/UserSummary.svelte -->
 <!-- アイコン＋名前＋nip05/npubの行。pubkeyを渡すだけでkind 0を取得して表示する。
      pタグカード、eタグカードの作者表示、リストヘッダーの作者表示で共通に使う想定 -->
 <script lang="ts">
