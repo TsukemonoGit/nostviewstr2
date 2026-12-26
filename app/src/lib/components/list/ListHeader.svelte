@@ -42,8 +42,9 @@
 	<button
 		type="button"
 		class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+		aria-label={$t('listEdit.edit')}
 		onclick={onedit}
 	>
-		{$t('listEdit.edit')}
+		✎
 	</button>
 </header>
