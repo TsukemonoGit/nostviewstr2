@@ -1,6 +1,5 @@
 <!-- src/lib/components/list/SelectionPanel.svelte -->
-<!-- 選択中タグの一覧。閲覧・個別解除・リストへのジャンプだけを持つ。
-     移動や削除の実行は下の選択バーに任せる -->
+<!-- 選択中タグの一覧＋実行（移動・削除）。選択の調整（すべて選択・個別解除・ジャンプ）もここに集約 -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
 	import type { DraftTag } from '#lib/list/draft.svelte.ts';
@@ -13,7 +12,10 @@
 		returnTo = null,
 		onclose,
 		ondeselect,
-		onjump
+		onjump,
+		onselectall,
+		onmove,
+		ondelete
 	}: {
 		entries: DraftTag[];
 		listKind: number;
@@ -21,6 +23,9 @@
 		onclose: () => void;
 		ondeselect: (uid: number) => void;
 		onjump: (uid: number) => void;
+		onselectall: () => void;
+		onmove: () => void;
+		ondelete: () => void;
 	} = $props();
 </script>
 
@@ -41,8 +46,18 @@
 		</button>
 	</div>
 
+	<div class="mt-3 flex justify-end">
+		<button
+			type="button"
+			class="rounded px-2 py-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+			onclick={onselectall}
+		>
+			{$t('selection.selectAll')}
+		</button>
+	</div>
+
 	<!-- 個別解除はメインリストと同じチェックボックスで表す。✕ は削除と紛らわしいので使わない -->
-	<ul class="mt-3 space-y-3">
+	<ul class="mt-1 space-y-3">
 		{#each entries as entry (entry.uid)}
 			<li class="flex items-start gap-2">
 				<input
@@ -67,4 +82,24 @@
 			</li>
 		{/each}
 	</ul>
+
+	<div class="mt-4 border-t border-outline-variant pt-3">
+		<p class="text-sm text-on-surface-variant">{$t('selectionPanel.actions')}</p>
+		<div class="mt-2 flex gap-2">
+			<button
+				type="button"
+				class="flex-1 rounded bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+				onclick={onmove}
+			>
+				{$t('selection.move')}
+			</button>
+			<button
+				type="button"
+				class="flex-1 rounded border border-outline-variant px-3 py-2 text-sm text-error hover:bg-error-container hover:text-on-error-container"
+				onclick={ondelete}
+			>
+				{$t('selection.delete')}
+			</button>
+		</div>
+	</div>
 </SidePanel>

@@ -61,12 +61,14 @@
 		"selectAll": "Select all",
 		"move": "Move",
 		"delete": "Delete",
-		"more": "More actions"
+		"more": "More actions",
+		"execute": "Execute"
 	},
 	"selectionPanel": {
 		"title": "Selected tags",
 		"jump": "Show in list",
 		"remove": "Deselect",
+		"actions": "What would you like to do with these tags?",
 		"jumped": "Moved to item {index}"
 	},
 	"unsaved": {

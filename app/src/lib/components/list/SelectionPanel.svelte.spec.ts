@@ -19,7 +19,10 @@ function props() {
 		listKind: 30000,
 		onclose: vi.fn(),
 		ondeselect: vi.fn(),
-		onjump: vi.fn()
+		onjump: vi.fn(),
+		onselectall: vi.fn(),
+		onmove: vi.fn(),
+		ondelete: vi.fn()
 	};
 }
 
@@ -54,5 +57,21 @@ describe('SelectionPanel.svelte', () => {
 
 		await page.getByRole('button', { name: '閉じる' }).click();
 		expect(p.onclose).toHaveBeenCalledOnce();
+	});
+
+	it('パネルからすべて選択・移動・削除を実行できる', async () => {
+		const p = props();
+		await render(SelectionPanel, p);
+
+		await expect.element(page.getByText('これらのタグをどうしますか？')).toBeVisible();
+
+		await page.getByRole('button', { name: 'すべて選択' }).click();
+		expect(p.onselectall).toHaveBeenCalledOnce();
+
+		await page.getByRole('button', { name: '移動' }).click();
+		expect(p.onmove).toHaveBeenCalledOnce();
+
+		await page.getByRole('button', { name: '削除' }).click();
+		expect(p.ondelete).toHaveBeenCalledOnce();
 	});
 });

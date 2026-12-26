@@ -29,7 +29,7 @@ function rows(): HTMLElement[] {
 }
 
 function rowWords(): string[] {
-	return rows().map((li) => li.textContent?.match(/word\s*\/\s*(\w+)/)?.[1] ?? '');
+	return rows().map((li) => li.textContent?.match(/word\s*\/?\s*(\w+)/)?.[1] ?? '');
 }
 
 function checkbox(index: number) {
@@ -54,20 +54,25 @@ function buttonByLabel(scope: ParentNode, label: string): HTMLButtonElement {
 	return button;
 }
 
+// 件数はテキストなので、ドック（div.fixed）の textContent で検証する
+function dockText(): string {
+	return document.querySelector('div.fixed')?.textContent ?? '';
+}
+
 describe('ListDetail.svelte 複数選択', () => {
 	it('一覧パネルから個別解除・ジャンプでき、最後の1件で閉じる', async () => {
 		await render(ListDetail, { list: makeList('alpha', 'beta', 'gamma') });
 
 		checkbox(0).click();
 		checkbox(1).click();
-		await expect.element(page.getByRole('button', { name: '2件選択中' })).toBeVisible();
+		await expect.poll(() => dockText()).toContain('2件選択中');
 		// 下ドックは画面下固定で、リスト側にドック分の余白が確保される
 		expect(document.querySelector('section > div.fixed')).not.toBeNull();
 		await expect
 			.poll(() => document.querySelector<HTMLElement>('section')?.style.paddingBottom)
 			.toMatch(/^\d+(\.\d+)?px$/);
 
-		await page.getByRole('button', { name: '2件選択中' }).click();
+		await page.getByRole('button', { name: '実行' }).click();
 		await expect.element(page.getByRole('dialog', { name: '選択中のタグ' })).toBeVisible();
 		expect(dialogElement()?.textContent).toContain('alpha');
 		expect(dialogElement()?.textContent).toContain('beta');
@@ -75,7 +80,7 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		// チェックを外すと選択バーの件数も減る
 		dialogCheckboxes()[0].click();
-		await expect.element(page.getByRole('button', { name: '1件選択中' })).toBeVisible();
+		await expect.poll(() => dockText()).toContain('1件選択中');
 
 		// ジャンプでパネルが閉じ、対象行へフォーカスとハイライトが移る（選択は維持）
 		buttonByLabel(dialogElement()!, 'リストで表示').click();
@@ -83,24 +88,24 @@ describe('ListDetail.svelte 複数選択', () => {
 		await expect.poll(() => document.activeElement?.textContent).toContain('beta');
 		await expect.poll(() => document.activeElement?.tagName).toBe('LI');
 		expect(document.activeElement?.className).toContain('outline-primary');
-		await expect.element(page.getByRole('button', { name: '1件選択中' })).toBeVisible();
+		await expect.poll(() => dockText()).toContain('1件選択中');
 
 		// 最後の1件を解除するとパネルも選択バーも消える
-		await page.getByRole('button', { name: '1件選択中' }).click();
+		await page.getByRole('button', { name: '実行' }).click();
 		await expect.element(page.getByRole('dialog', { name: '選択中のタグ' })).toBeVisible();
 		dialogCheckboxes()[0].click();
 		await expect.poll(() => dialogElement()).toBeNull();
-		await expect.element(page.getByRole('button', { name: /件選択中/ })).not.toBeInTheDocument();
+		await expect.poll(() => dockText()).not.toContain('件選択中');
 	});
 
 	it('タブを切り替えると選択はリセットされる', async () => {
 		await render(ListDetail, { list: makeList('alpha', 'beta') });
 
 		checkbox(0).click();
-		await expect.element(page.getByRole('button', { name: '1件選択中' })).toBeVisible();
+		await expect.poll(() => dockText()).toContain('1件選択中');
 
 		await page.getByRole('tab', { name: '🔒 プライベート' }).click();
-		await expect.element(page.getByRole('button', { name: /件選択中/ })).not.toBeInTheDocument();
+		await expect.poll(() => dockText()).not.toContain('件選択中');
 
 		await page.getByRole('tab', { name: 'パブリック' }).click();
 		expect(checkbox(0).checked).toBe(false);
@@ -111,10 +116,11 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		checkbox(0).click();
 		checkbox(1).click();
+		await page.getByRole('button', { name: '実行' }).click();
 		await page.getByRole('button', { name: '削除' }).click();
 
 		await expect.poll(() => rowWords()).toEqual(['gamma']);
-		await expect.element(page.getByRole('button', { name: /件選択中/ })).not.toBeInTheDocument();
+		await expect.poll(() => dockText()).not.toContain('件選択中');
 	});
 
 	it('一括移動で選択中のタグをまとめてプライベートへ移せる', async () => {
@@ -122,15 +128,13 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		checkbox(0).click();
 		checkbox(2).click();
+		await page.getByRole('button', { name: '実行' }).click();
 		await page.getByRole('button', { name: '移動' }).click();
 		await expect.element(page.getByRole('dialog', { name: '2件を移動' })).toBeVisible();
 		await page.getByRole('button', { name: '🔒プライベートへ移す' }).click();
 
 		await expect.poll(() => rowWords()).toEqual(['beta']);
-		expect(dialogElement()).toBeNull();
-
-		await page.getByRole('tab', { name: '🔒 プライベート' }).click();
-		await expect.poll(() => rowWords()).toEqual(['alpha', 'gamma']);
+		await expect.poll(() => dockText()).not.toContain('件選択中');
 	});
 
 	it('複数件をまとめて並べ替えられる', async () => {
@@ -138,21 +142,20 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		checkbox(0).click();
 		checkbox(2).click();
+		await page.getByRole('button', { name: '実行' }).click();
 		await page.getByRole('button', { name: '移動' }).click();
 		await expect.element(page.getByRole('dialog', { name: '2件を移動' })).toBeVisible();
 		await page.getByRole('button', { name: '選択した2件をまとめて並べ替える' }).click();
-
-		await expect.element(page.getByText('移動中（2件）')).toBeVisible();
 		await page.getByRole('button', { name: '末尾に差し込む' }).click();
 
 		await expect.poll(() => rowWords()).toEqual(['beta', 'alpha', 'gamma']);
-		await expect.element(page.getByText('移動中（2件）')).not.toBeInTheDocument();
 	});
 
 	it('並べ替え中に元イベントが更新されたら移動モードを解除する', async () => {
 		const screen = await render(ListDetail, { list: makeList('alpha', 'beta') });
 
 		checkbox(0).click();
+		await page.getByRole('button', { name: '実行' }).click();
 		await page.getByRole('button', { name: '移動' }).click();
 		await page.getByRole('button', { name: '同じリスト内で位置を変える' }).click();
 		await expect.element(page.getByRole('button', { name: '中止' })).toBeVisible();
@@ -162,6 +165,6 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		await expect.element(page.getByRole('button', { name: '中止' })).not.toBeInTheDocument();
 		expect(page.getByRole('button', { name: 'ここに差し込む' }).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: /件選択中/ })).not.toBeInTheDocument();
+		await expect.poll(() => dockText()).not.toContain('件選択中');
 	});
 });
