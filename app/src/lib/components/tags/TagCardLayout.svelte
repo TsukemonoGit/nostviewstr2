@@ -8,8 +8,18 @@
 	let {
 		header,
 		children,
-		detail
-	}: { header: Snippet; children?: Snippet; detail?: Snippet } = $props();
+		detail,
+		mainClass = 'text-body',
+		detailClass = 'text-body'
+	}: {
+		header: Snippet;
+		children?: Snippet;
+		detail?: Snippet;
+		// 本文（children）の文字まわり。デフォルトはtext-body、呼び出し側で上書きできる
+		mainClass?: string;
+		// 展開エリア（detail）の文字まわり。同上
+		detailClass?: string;
+	} = $props();
 
 	let expanded = $state(false);
 </script>
@@ -29,13 +39,13 @@
 	</div>
 
 	{#if children}
-		<div class="mt-2 text-sm text-body">
+		<div class="mt-2 text-sm {mainClass}">
 			{@render children()}
 		</div>
 	{/if}
 
 	{#if expanded && detail}
-		<div class="mt-3 space-y-1 text-sm text-body">
+		<div class="mt-3 space-y-1 text-sm {detailClass}">
 			{@render detail()}
 		</div>
 	{/if}
