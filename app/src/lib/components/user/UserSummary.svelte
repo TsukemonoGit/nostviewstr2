@@ -38,7 +38,7 @@
 	]);
 </script>
 
-<Menu label={$t('cardMenu.author')} {sections}>
+<Menu label={`${$t('cardMenu.author')}: ${name ?? npub}`} {sections}>
 	{#snippet trigger()}
 		<span class="flex items-center gap-3">
 			{#if picture}
