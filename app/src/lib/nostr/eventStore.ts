@@ -1,5 +1,5 @@
 // eventStore.ts
-import { EventStore } from "applesauce-core";
+import { EventStore } from 'applesauce-core';
 
 // eventStoreは手元にあるリレーみたいなもの。
 // 入れる側は届いたイベントを1個ずつaddするだけでよくて、

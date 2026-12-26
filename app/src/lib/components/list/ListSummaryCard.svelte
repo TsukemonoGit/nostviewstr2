@@ -19,6 +19,7 @@
 		<div class="min-w-0 flex-1">
 			<p class="truncate font-semibold">
 				{#if href}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- 呼び出し側でルートに基づいて組み立てたhrefを受け取る -->
 					<a {href} class="hover:underline">{title || identifier || `kind ${list.kind}`}</a>
 				{:else}
 					{title || identifier || `kind ${list.kind}`}

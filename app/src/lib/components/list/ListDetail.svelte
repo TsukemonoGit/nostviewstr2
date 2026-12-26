@@ -51,7 +51,7 @@
 
 		<PublicPrivateTabs
 			{tab}
-			onchange={(next) => {
+			onchange={(next: 'public' | 'private') => {
 				tab = next;
 				movingUid = null;
 			}}
@@ -91,7 +91,7 @@
 							tag={entry.tag}
 							moving={movingUid === entry.uid}
 							onselect={() => draft?.toggleSelect(entry.uid)}
-							onmove={(returnTo) => {
+							onmove={(returnTo: HTMLElement) => {
 								editingUid = null;
 								moveReturnTo = returnTo;
 								movePanelUid = entry.uid;
@@ -126,7 +126,7 @@
 			<TagEditPanel
 				entry={editing}
 				onclose={() => (editingUid = null)}
-				onsave={(tag) => {
+				onsave={(tag: string[]) => {
 					draft?.updateTag(editing.uid, tag);
 					editingUid = null;
 				}}

@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<SidePanel label={$t('move.title')} {returnTo}>
+<SidePanel label={$t('move.title')} {returnTo} {onclose}>
 	<div class="flex items-center justify-between">
 		<h2 class="font-bold">{$t('move.title')}</h2>
 		<button

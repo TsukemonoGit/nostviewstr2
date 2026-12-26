@@ -23,7 +23,7 @@ import { error } from '@sveltejs/kit';
 import { nip19 } from 'nostr-tools';
 import type { LayoutLoad } from './$types';
 
-export const load: LayoutLoad  = ({ params }) => {
+export const load: LayoutLoad = ({ params }) => {
 	try {
 		const decoded = nip19.decode(params.npub);
 		if (decoded.type === 'npub') {

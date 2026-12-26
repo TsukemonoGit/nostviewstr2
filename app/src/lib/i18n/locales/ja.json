@@ -1,52 +1,52 @@
 {
-  "list": {
-    "moveHere": "ここに移動"
-  },
-  "tagEdit": {
-    "title": "タグ編集",
-    "close": "閉じる",
-    "tagName": "タグ名",
-    "save": "保存",
-    "moveToPrivate": "🔒プライベートへ移す",
-    "moveToPublic": "パブリックへ移す",
-    "delete": "削除",
-    "element": "要素{index}",
-    "moveUnavailable": "プライベートタグが未復号のため移動できません"
-  },
-  "tagField": {
-    "pubkey": "pubkey",
-    "relayHint": "relay hint",
-    "petname": "petname",
-    "eventId": "event id",
-    "address": "kind:pubkey:identifier",
-    "hashtag": "hashtag",
-    "word": "word",
-    "relayUrl": "relay URL",
-    "readWrite": "read / write",
-    "groupId": "group id",
-    "relay": "relay",
-    "name": "name",
-    "shortcode": "shortcode",
-    "imageUrl": "image URL",
-    "serverUrl": "server URL"
-  },
-  "cardMenu": {
-    "title": "メニュー",
-    "move": "移動",
-    "delete": "削除",
-    "copyValue": "値をコピー",
-    "openIn": "○○で開く",
-    "rawJson": "生JSONを見る",
-    "author": "ユーザー",
-    "viewProfile": "プロフィールを見る",
-    "viewLists": "この人のリストを見る",
-    "copyNpub": "npubをコピー"
-  },
-  "move": {
-    "title": "移動",
-    "reorder": "同じリスト内で位置を変える",
-    "toAnotherList": "別のリストへ移す（未実装）",
-    "moving": "移動中",
-    "cancel": "中止"
-  }
+	"list": {
+		"moveHere": "ここに移動"
+	},
+	"tagEdit": {
+		"title": "タグ編集",
+		"close": "閉じる",
+		"tagName": "タグ名",
+		"save": "保存",
+		"moveToPrivate": "🔒プライベートへ移す",
+		"moveToPublic": "パブリックへ移す",
+		"delete": "削除",
+		"element": "要素{index}",
+		"moveUnavailable": "プライベートタグが未復号のため移動できません"
+	},
+	"tagField": {
+		"pubkey": "pubkey",
+		"relayHint": "relay hint",
+		"petname": "petname",
+		"eventId": "event id",
+		"address": "kind:pubkey:identifier",
+		"hashtag": "hashtag",
+		"word": "word",
+		"relayUrl": "relay URL",
+		"readWrite": "read / write",
+		"groupId": "group id",
+		"relay": "relay",
+		"name": "name",
+		"shortcode": "shortcode",
+		"imageUrl": "image URL",
+		"serverUrl": "server URL"
+	},
+	"cardMenu": {
+		"title": "メニュー",
+		"move": "移動",
+		"delete": "削除",
+		"copyValue": "値をコピー",
+		"openIn": "○○で開く",
+		"rawJson": "生JSONを見る",
+		"author": "ユーザー",
+		"viewProfile": "プロフィールを見る",
+		"viewLists": "この人のリストを見る",
+		"copyNpub": "npubをコピー"
+	},
+	"move": {
+		"title": "移動",
+		"reorder": "同じリスト内で位置を変える",
+		"toAnotherList": "別のリストへ移す（未実装）",
+		"moving": "移動中",
+		"cancel": "中止"
+	}
 }

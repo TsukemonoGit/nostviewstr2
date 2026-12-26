@@ -1,20 +1,19 @@
 <!-- app/src/routes/[npub=npub]/+layout.svelte -->
 <script lang="ts">
 	import { eventStore } from '#lib/nostr/eventStore.ts';
-//  import { search10002Relays } from '#lib/nostr/relays.ts';
+	//  import { search10002Relays } from '#lib/nostr/relays.ts';
 	import { getRxNostr, watchRelayList } from '#lib/nostr/rx-nostr.ts';
 	import { testRelays } from '#lib/vitest-examples/constants.ts';
-		import type { LayoutProps } from './$types';
+	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	$effect(() => watchRelayList(data.pubkey, testRelays));
 
-    const relayList$ = $derived(
-		eventStore.replaceable({ kind: 10002, pubkey: data.pubkey, relays: testRelays }),
+	const relayList$ = $derived(
+		eventStore.replaceable({ kind: 10002, pubkey: data.pubkey, relays: testRelays })
 	);
 </script>
-
 
 <section style="border: 1px solid #999; padding: 0.5rem; margin: 0.5rem 0;">
 	<h2>kind 10002購読状況（デバッグ）</h2>
@@ -48,6 +47,5 @@
 		</ul>
 	{/if}
 </section>
-
 
 {@render children()}

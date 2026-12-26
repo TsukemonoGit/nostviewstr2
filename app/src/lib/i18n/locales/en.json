@@ -1,52 +1,52 @@
 {
-  "list": {
-    "moveHere": "Move here"
-  },
-  "tagEdit": {
-    "title": "Edit tag",
-    "close": "Close",
-    "tagName": "Tag name",
-    "save": "Save",
-    "moveToPrivate": "🔒Move to private",
-    "moveToPublic": "Move to public",
-    "delete": "Delete",
-    "element": "Element {index}",
-    "moveUnavailable": "Cannot move while private tags are not decrypted"
-  },
-  "tagField": {
-    "pubkey": "pubkey",
-    "relayHint": "relay hint",
-    "petname": "petname",
-    "eventId": "event id",
-    "address": "kind:pubkey:identifier",
-    "hashtag": "hashtag",
-    "word": "word",
-    "relayUrl": "relay URL",
-    "readWrite": "read / write",
-    "groupId": "group id",
-    "relay": "relay",
-    "name": "name",
-    "shortcode": "shortcode",
-    "imageUrl": "image URL",
-    "serverUrl": "server URL"
-  },
-  "cardMenu": {
-    "title": "Menu",
-    "move": "Move",
-    "delete": "Delete",
-    "copyValue": "Copy value",
-    "openIn": "Open in…",
-    "rawJson": "View raw JSON",
-    "author": "User",
-    "viewProfile": "View profile",
-    "viewLists": "View this person's lists",
-    "copyNpub": "Copy npub"
-  },
-  "move": {
-    "title": "Move",
-    "reorder": "Change position in this list",
-    "toAnotherList": "Move to another list (not implemented)",
-    "moving": "Moving",
-    "cancel": "Cancel"
-  }
+	"list": {
+		"moveHere": "Move here"
+	},
+	"tagEdit": {
+		"title": "Edit tag",
+		"close": "Close",
+		"tagName": "Tag name",
+		"save": "Save",
+		"moveToPrivate": "🔒Move to private",
+		"moveToPublic": "Move to public",
+		"delete": "Delete",
+		"element": "Element {index}",
+		"moveUnavailable": "Cannot move while private tags are not decrypted"
+	},
+	"tagField": {
+		"pubkey": "pubkey",
+		"relayHint": "relay hint",
+		"petname": "petname",
+		"eventId": "event id",
+		"address": "kind:pubkey:identifier",
+		"hashtag": "hashtag",
+		"word": "word",
+		"relayUrl": "relay URL",
+		"readWrite": "read / write",
+		"groupId": "group id",
+		"relay": "relay",
+		"name": "name",
+		"shortcode": "shortcode",
+		"imageUrl": "image URL",
+		"serverUrl": "server URL"
+	},
+	"cardMenu": {
+		"title": "Menu",
+		"move": "Move",
+		"delete": "Delete",
+		"copyValue": "Copy value",
+		"openIn": "Open in…",
+		"rawJson": "View raw JSON",
+		"author": "User",
+		"viewProfile": "View profile",
+		"viewLists": "View this person's lists",
+		"copyNpub": "Copy npub"
+	},
+	"move": {
+		"title": "Move",
+		"reorder": "Change position in this list",
+		"toAnotherList": "Move to another list (not implemented)",
+		"moving": "Moving",
+		"cancel": "Cancel"
+	}
 }
