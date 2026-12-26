@@ -16,6 +16,7 @@ import workerUrl from '#lib/worker?worker&url';
 import { browser } from '$app/env';
 import { eventStore } from './eventStore';
 import { auth } from './auth.svelte';
+import { relayStateMap, viewerRelays } from './relayStatus.svelte';
 import type { Filter, NostrEvent } from 'applesauce-core/helpers';
 
 let rxNostr: RxNostr | undefined;
@@ -88,27 +89,35 @@ export function getRxNostr(): RxNostr {
 			eoseTimeout: 10000 //フォワードはEOSEで終わらないから影響しない
 		});
 
-		/*  rxNostr.createConnectionStateObservable().subscribe((packet) => {
-           untrack(() => {
-           //  relayStateMap.set(packet.from, packet.state);
-           });
-         });
+		rxNostr.createConnectionStateObservable().subscribe((packet) => {
+			relayStateMap.set(packet.from, packet.state);
+		});
+		// 10002取得前でも閲覧用追加リレーにはつないでおく
+		applyRelays();
 
-         rxNostr
-           .createAllMessageObservable()
-           .pipe(filterByType("AUTH"))
-           .subscribe((e) => {
-             // console.log(e.type, e.from, e.message);
-             // if (!authRelay.get().includes(e.from)) {
-             //   authRelay.update((v) => [...v, e.from]);
-             // }
-           }); */
 	}
 	return rxNostr;
 }
 
+// 10002由来のリレー。閲覧用追加リレーと合算して渡すため保持する
+let baseRelays: AcceptableDefaultRelaysConfig = [];
+
 export function setDefaultRelays(relays: AcceptableDefaultRelaysConfig) {
-	getRxNostr().setDefaultRelays(relays);
+	baseRelays = relays;
+	applyRelays();
+}
+
+// 閲覧用追加リレーが変わったときに呼ぶ
+export function applyRelays() {
+	const base = Array.isArray(baseRelays) ? baseRelays : [];
+	getRxNostr().setDefaultRelays([
+		...base,
+		...viewerRelays.urls.map((url) => ({ url, read: true, write: false }))
+	]);
+}
+
+export function reconnectRelay(url: string) {
+	getRxNostr().reconnect(url);
 }
 
 // backwardフェッチ。reqは発生のたびに作って投げっぱなし。
@@ -225,4 +234,12 @@ export function watchRelayList(pubkey: string, relays: string[]) {
 		console.debug('[kind10002] watch終了', { pubkey });
 		sub.unsubscribe();
 	};
+}
+
+// パネル表示用：10002由来リレーのURL一覧
+export function getBaseRelayUrls(): string[] {
+	if (!Array.isArray(baseRelays)) return [];
+	return baseRelays.flatMap((r) =>
+		typeof r === 'string' ? [r] : Array.isArray(r) ? (r[1] ? [r[1]] : []) : [r.url]
+	);
 }
