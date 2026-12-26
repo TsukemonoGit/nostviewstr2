@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Menu from './Menu.svelte';
+import MenuPanelHarness from './MenuPanelHarness.svelte';
 
 describe('Menu.svelte', () => {
 	it('下に余白がないときは上に開く', async () => {
@@ -55,5 +56,21 @@ describe('Menu.svelte', () => {
 		expect(onclick).toHaveBeenCalledOnce();
 		expect(onclick).toHaveBeenCalledWith(triggerElement);
 		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+	});
+
+	it('メニューから開いたパネルへフォーカスを移し、閉じるとメニューへ戻す', async () => {
+		await render(MenuPanelHarness);
+
+		const trigger = page.getByRole('button', { name: '操作メニュー' });
+		await trigger.click();
+		await page.getByRole('menuitem', { name: 'パネルを開く' }).click();
+
+		const dialog = page.getByRole('dialog', { name: 'テストパネル' });
+		await expect.element(dialog).toBeVisible();
+		await expect.element(page.getByLabelText('パネル内の入力欄')).toHaveFocus();
+
+		await userEvent.keyboard('{Escape}');
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(trigger).toHaveFocus();
 	});
 });
