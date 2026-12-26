@@ -11,7 +11,7 @@
 		"tagName": "Tag name",
 		"apply": "Apply",
 		"applyNote": "(Reflected in draft)",
-		"moveToPrivate": "🔒Move to private",
+		"moveToPrivate": "Move to private",
 		"moveToPublic": "Move to public",
 		"delete": "Delete",
 		"element": "Element {index}",

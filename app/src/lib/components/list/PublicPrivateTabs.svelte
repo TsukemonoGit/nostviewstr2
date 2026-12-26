@@ -1,5 +1,6 @@
 <!-- src/lib/components/list/PublicPrivateTabs.svelte -->
 <script lang="ts">
+	import { Lock } from '@lucide/svelte';
 	let {
 		tab,
 		onchange
@@ -27,6 +28,6 @@
 			: 'bg-surface text-on-surface-variant hover:bg-surface-container'}"
 		onclick={() => onchange('private')}
 	>
-		🔒 プライベート
+		<span class="inline-flex items-center gap-1"><Lock size={14} />プライベート</span>
 	</button>
 </div>
