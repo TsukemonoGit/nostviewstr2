@@ -32,21 +32,21 @@ function makeList(content = ''): NostrEvent {
 describe('ListHeader.svelte', () => {
 	it('公開タブでは公開タグ数を表示する', async () => {
 		const draft = new ListDraft(makeList());
-		await render(ListHeader, { draft, tab: 'public' });
+		await render(ListHeader, { draft, tab: 'public', onedit: () => {} });
 
 		await expect.element(page.getByText('タグ2件')).toBeVisible();
 	});
 
 	it('非公開タブで復号済み（空含む）なら非公開タグ数を表示する', async () => {
 		const draft = new ListDraft(makeList());
-		await render(ListHeader, { draft, tab: 'private' });
+		await render(ListHeader, { draft, tab: 'private', onedit: () => {} });
 
 		await expect.element(page.getByText('タグ0件')).toBeVisible();
 	});
 
 	it('非公開タグが未復号なら？件と理由を出す', async () => {
 		const draft = new ListDraft(makeList('encrypted'));
-		await render(ListHeader, { draft, tab: 'private' });
+		await render(ListHeader, { draft, tab: 'private', onedit: () => {} });
 
 		await expect.element(page.getByText('タグ？件')).toBeVisible();
 		const count = document.querySelector('header [title]');

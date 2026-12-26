@@ -76,5 +76,12 @@
 		"message": "未保存の変更があります",
 		"write": "書き込み（未実装）",
 		"discard": "破棄"
+	},
+	"listEdit": {
+		"title": "リスト情報の編集",
+		"edit": "リスト情報を編集",
+		"name": "タイトル",
+		"description": "説明",
+		"image": "画像URL"
 	}
 }

@@ -60,6 +60,19 @@ export class ListDraft {
 		this.privateTags = list.content ? null : [];
 	}
 
+	updateMetadata(meta: { title: string; description: string; image: string }) {
+		if (
+			this.title === meta.title &&
+			this.description === meta.description &&
+			this.image === meta.image
+		)
+			return;
+		this.title = meta.title;
+		this.description = meta.description;
+		this.image = meta.image;
+		this.#touch();
+	}
+
 	#touch() {
 		this.dirty = true;
 	}
