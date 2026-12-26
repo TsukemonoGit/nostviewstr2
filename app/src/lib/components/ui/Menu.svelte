@@ -4,6 +4,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { DropdownMenu } from 'bits-ui';
+	import { fade } from 'svelte/transition';
 
 	export type MenuItem = {
 		label: string;
@@ -16,11 +17,8 @@
 		items: MenuItem[];
 	};
 
-	let {
-		label,
-		sections,
-		trigger
-	}: { label: string; sections: MenuSection[]; trigger?: Snippet } = $props();
+	let { label, sections, trigger }: { label: string; sections: MenuSection[]; trigger?: Snippet } =
+		$props();
 
 	let button = $state<HTMLButtonElement | null>(null);
 
@@ -50,34 +48,46 @@
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Portal>
 		<DropdownMenu.Content
+			forceMount
 			side="bottom"
-			align="end"
+			align={trigger ? 'start' : 'end'}
 			sideOffset={4}
 			collisionPadding={8}
-			class="z-50 w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
 			onCloseAutoFocus={handleCloseAutoFocus}
 		>
-			{#each sections as section, si (si)}
-				{#if si > 0}
-					<DropdownMenu.Separator class="my-1 border-t border-outline-variant" />
-				{/if}
-				<DropdownMenu.Group>
-					{#if section.heading}
-						<DropdownMenu.GroupHeading class="px-2 pt-1 text-xs text-on-surface-variant">
-							{section.heading}
-						</DropdownMenu.GroupHeading>
-					{/if}
-					{#each section.items as item (item.label)}
-						<DropdownMenu.Item
-							class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-container"
-							disabled={item.disabled}
-							onSelect={() => choose(item)}
+			{#snippet child({ wrapperProps, props, open })}
+				{#if open}
+					<div {...wrapperProps}>
+						<div
+							{...props}
+							transition:fade={{ duration: 120 }}
+							class="z-50 w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
 						>
-							{item.label}
-						</DropdownMenu.Item>
-					{/each}
-				</DropdownMenu.Group>
-			{/each}
+							{#each sections as section, si (si)}
+								{#if si > 0}
+									<DropdownMenu.Separator class="my-1 border-t border-outline-variant" />
+								{/if}
+								<DropdownMenu.Group>
+									{#if section.heading}
+										<DropdownMenu.GroupHeading class="px-2 pt-1 text-xs text-on-surface-variant">
+											{section.heading}
+										</DropdownMenu.GroupHeading>
+									{/if}
+									{#each section.items as item (item.label)}
+										<DropdownMenu.Item
+											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-container"
+											disabled={item.disabled}
+											onSelect={() => choose(item)}
+										>
+											{item.label}
+										</DropdownMenu.Item>
+									{/each}
+								</DropdownMenu.Group>
+							{/each}
+						</div>
+					</div>
+				{/if}
+			{/snippet}
 		</DropdownMenu.Content>
 	</DropdownMenu.Portal>
 </DropdownMenu.Root>
