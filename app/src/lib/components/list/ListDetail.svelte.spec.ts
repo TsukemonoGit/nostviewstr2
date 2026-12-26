@@ -135,6 +135,10 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		await expect.poll(() => rowWords()).toEqual(['beta']);
 		await expect.poll(() => dockText()).not.toContain('件選択中');
+
+		// 移動先の確認: 削除ではなくプライベート側に順番どおり残っていること
+		await page.getByRole('tab', { name: '🔒 プライベート' }).click();
+		await expect.poll(() => rowWords()).toEqual(['alpha', 'gamma']);
 	});
 
 	it('複数件をまとめて並べ替えられる', async () => {
