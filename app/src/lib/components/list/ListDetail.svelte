@@ -24,6 +24,11 @@
 	$effect(() => {
 		if (!draft || (draft.sourceId !== list.id && !draft.dirty)) {
 			draft = new ListDraft(list);
+			// 古い uid を参照する表示状態は下書きと一緒に無効になるのでリセットする
+			movingUids = null;
+			panel = null;
+			highlightUid = null;
+			clearHighlightTimer();
 		}
 	});
 

@@ -148,4 +148,20 @@ describe('ListDetail.svelte 複数選択', () => {
 		await expect.poll(() => rowWords()).toEqual(['beta', 'alpha', 'gamma']);
 		await expect.element(page.getByText('移動中（2件）')).not.toBeInTheDocument();
 	});
+
+	it('並べ替え中に元イベントが更新されたら移動モードを解除する', async () => {
+		const screen = await render(ListDetail, { list: makeList('alpha', 'beta') });
+
+		checkbox(0).click();
+		await page.getByRole('button', { name: '移動' }).click();
+		await page.getByRole('button', { name: '同じリスト内で位置を変える' }).click();
+		await expect.element(page.getByRole('button', { name: '中止' })).toBeVisible();
+
+		// 未 dirty のまま新しい id のイベントが届くと下書きが作り直される
+		await screen.rerender({ list: { ...makeList('alpha', 'beta'), id: 'list-2' } });
+
+		await expect.element(page.getByRole('button', { name: '中止' })).not.toBeInTheDocument();
+		expect(page.getByRole('button', { name: 'ここに差し込む' }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('button', { name: /件選択中/ })).not.toBeInTheDocument();
+	});
 });
