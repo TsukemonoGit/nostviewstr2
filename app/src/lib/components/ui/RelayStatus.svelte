@@ -25,7 +25,7 @@
 	);
 	// アイコン色はlumilumiと同じく、最も多い接続状態の色
 	const iconColor = $derived.by(() => {
-		const urls = [...baseUrls, ...viewerRelays.urls];
+		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
 		const counts = new Map<string, number>();
 		for (const u of urls) {
 			const state = relayStateMap.get(u);
@@ -64,7 +64,23 @@
 	}
 
 	function stateColor(state: ConnectionState | undefined): string {
-		return stateTextColor(state).replace('text-', 'bg-');
+		switch (state) {
+			case 'connecting':
+				return 'bg-blue-500';
+			case 'connected':
+				return 'bg-green-500';
+			case 'waiting-for-retrying':
+			case 'retrying':
+				return 'bg-yellow-500';
+			case 'dormant':
+				return 'bg-purple-500';
+			case 'error':
+			case 'rejected':
+			case 'terminated':
+				return 'bg-red-500';
+			default:
+				return 'bg-gray-500';
+		}
 	}
 
 	function add() {
