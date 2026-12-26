@@ -1,6 +1,9 @@
 {
 	"list": {
-		"moveHere": "ここに移動"
+		"moveHere": "ここに移動",
+		"tagCount": "タグ{count}件",
+		"tagCountUnknown": "タグ？件",
+		"tagCountUnknownHint": "プライベートタグは未復号のため件数が分かりません"
 	},
 	"tagEdit": {
 		"title": "タグ編集",
@@ -44,9 +47,31 @@
 	},
 	"move": {
 		"title": "移動",
+		"titleCount": "{count}件を移動",
 		"reorder": "同じリスト内で位置を変える",
+		"reorderMulti": "選択した{count}件をまとめて並べ替える",
 		"toAnotherList": "別のリストへ移す（未実装）",
 		"moving": "移動中",
+		"movingCount": "移動中（{count}件）",
 		"cancel": "中止"
+	},
+	"selection": {
+		"count": "{count}件選択中",
+		"clearAll": "選択をすべて外す",
+		"selectAll": "すべて選択",
+		"move": "移動",
+		"delete": "削除",
+		"more": "その他の操作"
+	},
+	"selectionPanel": {
+		"title": "選択中のタグ",
+		"jump": "リストで表示",
+		"remove": "選択を外す",
+		"jumped": "{index}件目に移動しました"
+	},
+	"unsaved": {
+		"message": "未保存の変更があります",
+		"write": "書き込み（未実装）",
+		"discard": "破棄"
 	}
 }

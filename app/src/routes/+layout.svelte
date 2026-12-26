@@ -1,6 +1,5 @@
 <script lang="ts">
 	import './layout.css';
-	import DemoLinks from './demo/DemoLinks.svelte';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
@@ -22,4 +21,3 @@
 
 {@render children()}
 <ThemeToggle />
-<DemoLinks />

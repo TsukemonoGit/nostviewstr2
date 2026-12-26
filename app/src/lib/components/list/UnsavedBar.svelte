@@ -1,24 +1,27 @@
 <!-- src/lib/components/list/UnsavedBar.svelte -->
+<!-- 未保存の変更があるときだけ下ドックに出すバー。レイアウト調整はここ -->
 <script lang="ts">
+	import { t } from '@konemono/svelte5-i18n';
+
 	let { ondiscard }: { ondiscard: () => void } = $props();
 </script>
 
 <div
-	class="mt-4 flex items-center gap-2 rounded border border-outline-variant bg-surface p-2 text-sm"
+	class="flex flex-wrap items-center gap-2 border-t border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface"
 >
-	<span>未保存の変更があります</span>
+	<span class="flex-1">{$t('unsaved.message')}</span>
 	<button
 		type="button"
 		class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container"
 		disabled
 	>
-		書き込み（未実装）
+		{$t('unsaved.write')}
 	</button>
 	<button
 		type="button"
 		class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container"
 		onclick={ondiscard}
 	>
-		破棄
+		{$t('unsaved.discard')}
 	</button>
 </div>
