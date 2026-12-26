@@ -76,5 +76,12 @@
 		"message": "You have unsaved changes",
 		"write": "Write (not implemented)",
 		"discard": "Discard"
+	},
+	"listEdit": {
+		"title": "Edit list info",
+		"edit": "Edit list info",
+		"name": "Title",
+		"description": "Description",
+		"image": "Image URL"
 	}
 }

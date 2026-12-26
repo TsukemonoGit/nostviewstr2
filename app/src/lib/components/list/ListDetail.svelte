@@ -12,6 +12,7 @@
 	import SelectionPanel from '#lib/components/list/SelectionPanel.svelte';
 	import TagRow from '#lib/components/list/TagRow.svelte';
 	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
+	import ListHeaderEditPanel from '#lib/components/list/ListHeaderEditPanel.svelte';
 	import MovePanel from '#lib/components/list/MovePanel.svelte';
 	import ProfilePanel from '#lib/components/list/ProfilePanel.svelte';
 	import UserListsPanel from '#lib/components/list/UserListsPanel.svelte';
@@ -45,6 +46,7 @@
 	// 同時に開くパネルは1枚だけにまとめる
 	type Panel =
 		| { kind: 'edit'; uid: number }
+		| { kind: 'listEdit' }
 		| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 		| { kind: 'selection'; returnTo: HTMLElement | null }
 		| (TagMenuAction & { returnTo: HTMLElement | null });
@@ -206,7 +208,7 @@
 	>
 		<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-4">
 			<div class="min-w-0">
-				<ListHeader {draft} {tab} />
+				<ListHeader {draft} {tab} onedit={() => (panel = { kind: 'listEdit' })} />
 
 				<PublicPrivateTabs {tab} onchange={changeTab} />
 
@@ -289,6 +291,10 @@
 			<!-- PCの右カラム。パネルが閉じていても幅を確保する -->
 			<div class="xl:sticky xl:top-4">
 				{#key panel}
+					{#if panel?.kind === 'listEdit'}
+						<ListHeaderEditPanel {draft} onclose={() => (panel = null)} />
+					{/if}
+
 					{#if editingEntry}
 						<TagEditPanel
 							entry={editingEntry}
