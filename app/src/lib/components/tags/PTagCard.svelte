@@ -5,8 +5,15 @@
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	// eventLoader登録のため
 	import '#lib/nostr/rx-nostr.ts';
+	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
-	let { tag }: { tag: string[] } = $props();
+	let {
+		tag,
+		onmenuaction
+	}: {
+		tag: string[];
+		onmenuaction?: (action: TagMenuAction, returnTo: HTMLElement | null) => void;
+	} = $props();
 
 	const pubkey = $derived(tag[1] ?? '');
 	const relay = $derived(tag[2] || undefined);
@@ -21,7 +28,7 @@
 
 <article class="rounded-lg border border-outline-variant bg-surface p-3">
 	<div class="flex items-center gap-3">
-		<UserSummary {pubkey} {relay}>
+		<UserSummary {pubkey} {relay} {onmenuaction}>
 			{#if petname}<span class="ml-2 text-xs font-normal text-on-surface-variant">
 					{petname}
 				</span>{/if}

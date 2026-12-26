@@ -4,8 +4,15 @@
 	// eventLoader登録のため
 	import '#lib/nostr/rx-nostr.ts';
 	import UserSummary from '#lib/components/user/UserSummary.svelte';
+	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
-	let { tag }: { tag: string[] } = $props();
+	let {
+		tag,
+		onmenuaction
+	}: {
+		tag: string[];
+		onmenuaction?: (action: TagMenuAction, returnTo: HTMLElement | null) => void;
+	} = $props();
 
 	const id = $derived(tag[1] ?? '');
 	const relay = $derived(tag[2] || undefined);
@@ -19,7 +26,7 @@
 <article class="rounded-lg border border-outline-variant bg-surface p-3">
 	{#if $event$}
 		<div class="flex items-center gap-3">
-			<UserSummary pubkey={$event$.pubkey} {relay} />
+			<UserSummary pubkey={$event$.pubkey} {relay} {onmenuaction} />
 			<button
 				type="button"
 				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
@@ -31,10 +38,10 @@
 
 		<!-- kindごとの表示。対応してないkindはとりあえずcontentをそのまま出す -->
 		{#if $event$.kind === 1}
-			<p class="mt-2 text-sm whitespace-pre-wrap break-all">{$event$.content}</p>
+			<p class="mt-2 text-sm break-all whitespace-pre-wrap">{$event$.content}</p>
 		{:else}
 			<p class="mt-2 text-xs text-on-surface-variant">kind {$event$.kind}</p>
-			<p class="mt-1 text-sm whitespace-pre-wrap break-all">{$event$.content}</p>
+			<p class="mt-1 text-sm break-all whitespace-pre-wrap">{$event$.content}</p>
 		{/if}
 
 		{#if expanded}
