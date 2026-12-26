@@ -13,7 +13,6 @@
 		onclose,
 		ondeselect,
 		onjump,
-		onselectall,
 		onmove,
 		ondelete
 	}: {
@@ -23,14 +22,13 @@
 		onclose: () => void;
 		ondeselect: (uid: number) => void;
 		onjump: (uid: number) => void;
-		onselectall: () => void;
 		onmove: () => void;
 		ondelete: () => void;
 	} = $props();
 </script>
 
 <SidePanel label={$t('selectionPanel.title')} {returnTo} {onclose}>
-	<div class="flex items-center justify-between gap-2">
+	<div class="mb-2 flex items-center justify-between gap-4">
 		<h2 class="font-bold">
 			{$t('selectionPanel.title')}
 			<span class="ml-1 text-sm font-normal text-on-surface-variant">
@@ -43,16 +41,6 @@
 			onclick={onclose}
 		>
 			{$t('tagEdit.close')}
-		</button>
-	</div>
-
-	<div class="mt-3 flex justify-end">
-		<button
-			type="button"
-			class="rounded px-2 py-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-			onclick={onselectall}
-		>
-			{$t('selection.selectAll')}
 		</button>
 	</div>
 

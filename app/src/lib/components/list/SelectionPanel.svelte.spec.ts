@@ -59,14 +59,11 @@ describe('SelectionPanel.svelte', () => {
 		expect(p.onclose).toHaveBeenCalledOnce();
 	});
 
-	it('パネルからすべて選択・移動・削除を実行できる', async () => {
+	it('パネルから・移動・削除を実行できる', async () => {
 		const p = props();
 		await render(SelectionPanel, p);
 
 		await expect.element(page.getByText('これらのタグをどうしますか？')).toBeVisible();
-
-		await page.getByRole('button', { name: 'すべて選択' }).click();
-		expect(p.onselectall).toHaveBeenCalledOnce();
 
 		await page.getByRole('button', { name: '移動' }).click();
 		expect(p.onmove).toHaveBeenCalledOnce();
