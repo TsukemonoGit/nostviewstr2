@@ -1,6 +1,7 @@
 <!-- src/lib/components/list/ListHeader.svelte -->
 <!-- リストのヘッダー表示。レイアウト調整はここ -->
 <script lang="ts">
+	import { Pencil } from '@lucide/svelte';
 	import { t } from '@konemono/svelte5-i18n';
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
 
@@ -45,6 +46,6 @@
 		aria-label={$t('listEdit.edit')}
 		onclick={onedit}
 	>
-		✎
+		<Pencil size={14} />
 	</button>
 </header>

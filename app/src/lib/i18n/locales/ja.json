@@ -11,7 +11,7 @@
 		"tagName": "タグ名",
 		"apply": "適用",
 		"applyNote": "(下書きに反映）",
-		"moveToPrivate": "🔒プライベートへ移す",
+		"moveToPrivate": "プライベートへ移す",
 		"moveToPublic": "パブリックへ移す",
 		"delete": "削除",
 		"element": "要素{index}",

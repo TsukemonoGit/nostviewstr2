@@ -1,5 +1,6 @@
 <!-- src/lib/components/tags/PTagCard.svelte -->
 <script lang="ts">
+	import { Zap } from '@lucide/svelte';
 	import UserSummary from '#lib/components/user/UserSummary.svelte';
 	import TagCardLayout from '#lib/components/tags/TagCardLayout.svelte';
 	import { nip19 } from 'nostr-tools';
@@ -43,7 +44,7 @@
 				</a>
 			</p>
 		{/if}
-		{#if $profile$?.lud16}<p>⚡ {$profile$.lud16}</p>{/if}
+		{#if $profile$?.lud16}<p>{$profile$.lud16}</p>{/if}
 		<p class="text-xs break-all text-on-surface-variant">npub: {npub}</p>
 		<p class="text-xs break-all text-on-surface-variant">pubkey: {pubkey}</p>
 		{#if relay}<p class="text-xs break-all text-on-surface-variant">relay: {relay}</p>{/if}

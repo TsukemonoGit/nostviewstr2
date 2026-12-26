@@ -4,6 +4,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '@konemono/svelte5-i18n';
+	import { Pencil } from '@lucide/svelte';
 	import CardMenu from '#lib/components/list/CardMenu.svelte';
 
 	let {
@@ -39,7 +40,7 @@
 			aria-label={$t('tagEdit.title')}
 			onclick={onedit}
 		>
-			✎
+			<Pencil size={14} />
 		</button>
 		<CardMenu {onmove} {ondelete} />
 	</div>

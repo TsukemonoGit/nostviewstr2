@@ -2,6 +2,7 @@
 <!-- kindページはその場でリストを切り替えて表示する。
      identifierページは共有用URLで、ここからの移動先ではない（旧版と同じ） -->
 <script lang="ts">
+	import { ChevronDown } from '@lucide/svelte';
 	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
@@ -105,7 +106,7 @@
 						aria-haspopup="dialog"
 						onclick={() => (sheetOpen = true)}
 					>
-						<span class="text-sm text-on-surface-variant">リストを切り替える ▾</span>
+						<span class="inline-flex items-center gap-1 text-sm text-on-surface-variant">リストを切り替える<ChevronDown size={14} /></span>
 						<ListSummaryCard list={selectedList} />
 					</button>
 				{/if}

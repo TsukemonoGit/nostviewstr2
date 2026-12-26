@@ -3,6 +3,7 @@
      開閉・配置（下に入らなければ上へ反転）・キー操作・フォーカス管理は Bits UI の DropdownMenu に任せる -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { Ellipsis } from '@lucide/svelte';
 	import { DropdownMenu } from 'bits-ui';
 	import { fade } from 'svelte/transition';
 
@@ -35,7 +36,7 @@
 			: 'rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container'}
 		aria-label={label}
 	>
-		{#if trigger}{@render trigger()}{:else}⋯{/if}
+		{#if trigger}{@render trigger()}{:else}<Ellipsis size={16} />{/if}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Portal>
 		<DropdownMenu.Content
