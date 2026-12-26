@@ -398,3 +398,10 @@ html.dark {
 		color: var(--on-background);
 	}
 }
+
+/* 本文・about・説明文：改行を保持し、長い文字列だけ折る */
+@utility text-body {
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	word-break: break-word;
+}

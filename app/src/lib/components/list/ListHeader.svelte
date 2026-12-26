@@ -21,7 +21,7 @@
 			{draft.title || draft.identifier || `kind ${draft.kind}`}
 		</h2>
 		{#if draft.description}
-			<p class="text-sm whitespace-pre-wrap">{draft.description}</p>
+			<p class="text-sm text-body">{draft.description}</p>
 		{/if}
 		<p class="text-xs text-on-surface-variant">
 			kind {draft.kind}
