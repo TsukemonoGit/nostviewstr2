@@ -295,6 +295,18 @@
 				onclose={() => (panel = null)}
 				ondeselect={(uid: number) => draft?.toggleSelect(uid)}
 				onjump={(uid: number) => void jumpTo(uid)}
+				onselectall={selectAll}
+				onmove={() => {
+					panel = {
+						kind: 'move',
+						uids: selectedEntries.map((entry) => entry.uid),
+						returnTo: selectionPanel.returnTo
+					};
+				}}
+				ondelete={() => {
+					deleteSelected();
+					panel = null;
+				}}
 			/>
 		{/if}
 
@@ -315,17 +327,9 @@
 				{#if selectedCount > 0}
 					<SelectionBar
 						count={selectedCount}
-						onopen={(returnTo: HTMLElement) => (panel = { kind: 'selection', returnTo })}
-						onmove={(returnTo: HTMLElement) => {
-							panel = {
-								kind: 'move',
-								uids: selectedEntries.map((entry) => entry.uid),
-								returnTo
-							};
-						}}
-						ondelete={deleteSelected}
 						onselectall={selectAll}
 						onclearall={() => draft?.clearSelection()}
+						onexecute={(returnTo: HTMLElement) => (panel = { kind: 'selection', returnTo })}
 					/>
 				{/if}
 			</div>

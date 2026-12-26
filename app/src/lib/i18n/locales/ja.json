@@ -61,13 +61,15 @@
 		"selectAll": "すべて選択",
 		"move": "移動",
 		"delete": "削除",
+		"execute": "実行",
 		"more": "その他の操作"
 	},
 	"selectionPanel": {
 		"title": "選択中のタグ",
 		"jump": "リストで表示",
 		"remove": "選択を外す",
-		"jumped": "{index}件目に移動しました"
+		"jumped": "{index}件目に移動しました",
+		"actions": "これらのタグをどうしますか？"
 	},
 	"unsaved": {
 		"message": "未保存の変更があります",

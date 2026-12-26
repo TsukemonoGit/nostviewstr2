@@ -13,53 +13,40 @@ beforeAll(async () => {
 function props() {
 	return {
 		count: 2,
-		onopen: vi.fn(),
-		onmove: vi.fn(),
-		ondelete: vi.fn(),
 		onselectall: vi.fn(),
-		onclearall: vi.fn()
+		onclearall: vi.fn(),
+		onexecute: vi.fn()
 	};
 }
 
 describe('SelectionBar.svelte', () => {
-	it('件数ボタンから一覧パネルを開くコールバックに押した要素を渡す', async () => {
+	it('件数はテキストで表示し、実行系の直接ボタンは置かない', async () => {
 		const p = props();
 		await render(SelectionBar, p);
 
-		const countButton = page.getByRole('button', { name: '2件選択中' });
-		await expect.element(countButton).toBeVisible();
-		await countButton.click();
-
-		expect(p.onopen).toHaveBeenCalledOnce();
-		expect(p.onopen.mock.calls[0][0]).toBe(countButton.element());
+		await expect.element(page.getByText('2件選択中')).toBeVisible();
+		expect(page.getByRole('button', { name: '移動' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: '削除' }).elements()).toHaveLength(0);
 	});
 
-	it('移動・削除・✕はそれぞれのコールバックを呼ぶ', async () => {
+	it('すべて選択と選択をすべて外すはバーから直接実行できる', async () => {
 		const p = props();
 		await render(SelectionBar, p);
 
-		const moveButton = page.getByRole('button', { name: '移動' });
-		await moveButton.click();
-		expect(p.onmove).toHaveBeenCalledOnce();
-		expect(p.onmove.mock.calls[0][0]).toBe(moveButton.element());
-
-		await page.getByRole('button', { name: '削除' }).click();
-		expect(p.ondelete).toHaveBeenCalledOnce();
+		await page.getByRole('button', { name: 'すべて選択' }).click();
+		expect(p.onselectall).toHaveBeenCalledOnce();
 
 		await page.getByRole('button', { name: '選択をすべて外す' }).click();
 		expect(p.onclearall).toHaveBeenCalledOnce();
 	});
 
-	it('⋯メニューからすべて選択と選択をすべて外すを実行できる', async () => {
+	it('実行は押した要素をコールバックに渡す', async () => {
 		const p = props();
 		await render(SelectionBar, p);
 
-		await page.getByRole('button', { name: 'その他の操作' }).click();
-		await page.getByRole('menuitem', { name: 'すべて選択' }).click();
-		expect(p.onselectall).toHaveBeenCalledOnce();
-
-		await page.getByRole('button', { name: 'その他の操作' }).click();
-		await page.getByRole('menuitem', { name: '選択をすべて外す' }).click();
-		expect(p.onclearall).toHaveBeenCalledOnce();
+		const executeButton = page.getByRole('button', { name: '実行' });
+		await executeButton.click();
+		expect(p.onexecute).toHaveBeenCalledOnce();
+		expect(p.onexecute.mock.calls[0][0]).toBe(executeButton.element());
 	});
 });
