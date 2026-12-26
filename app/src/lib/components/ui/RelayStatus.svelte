@@ -12,11 +12,10 @@
 	} from '#lib/nostr/relayStatus.svelte.ts';
 	import { applyRelays, reconnectRelay } from '#lib/nostr/rx-nostr.ts';
 	import { t } from '@konemono/svelte5-i18n';
-	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import Popover from '#lib/components/ui/Popover.svelte';
 
 	const ERROR_STATES: ConnectionState[] = ['error', 'rejected', 'terminated'];
 
-	let open = $state(false);
 	let input = $state('');
 	let invalid = $state(false);
 
@@ -47,29 +46,17 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="fixed top-3 right-28 z-50 flex items-end gap-0.5 rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs text-on-surface shadow-sm hover:bg-surface-container"
-	aria-label={$t('relayStatus.title')}
-	onclick={() => (open = true)}
->
-	<RadioTower size={16} />
-	{#if viewerRelays.urls.length > 0}<Plus size={12} />{/if}
-	{#if errorCount > 0}<span class="font-bold text-red-500">{errorCount}</span>{/if}
-</button>
-
-{#if open}
-	<SidePanel label={$t('relayStatus.title')} onclose={() => (open = false)}>
-		<div class="flex items-center justify-between">
-			<h2 class="font-bold">{$t('relayStatus.title')}</h2>
-			<button
-				type="button"
-				class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-				onclick={() => (open = false)}
-			>
-				{$t('tagEdit.close')}
-			</button>
-		</div>
+<div class="fixed top-3 right-28 z-50">
+	<Popover
+		label={$t('relayStatus.title')}
+		triggerClass="flex items-end gap-0.5 rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs text-on-surface shadow-sm hover:bg-surface-container"
+	>
+		{#snippet trigger()}
+			<RadioTower size={16} />
+			{#if viewerRelays.urls.length > 0}<Plus size={12} />{/if}
+			{#if errorCount > 0}<span class="font-bold text-red-500">{errorCount}</span>{/if}
+		{/snippet}
+		<h2 class="font-bold">{$t('relayStatus.title')}</h2>
 
 		<h3 class="mt-3 text-xs font-bold text-on-surface-variant">{$t('relayStatus.userRelays')}</h3>
 		<ul class="mt-1 space-y-1">
@@ -124,5 +111,5 @@
 		{#if invalid}
 			<p class="mt-1 text-xs text-red-500">{$t('relayStatus.invalid')}</p>
 		{/if}
-	</SidePanel>
-{/if}
+	</Popover>
+</div>
