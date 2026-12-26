@@ -1,7 +1,6 @@
 <!-- src/lib/components/tags/PTagCard.svelte -->
 <script lang="ts">
-	import { getDisplayName, getProfilePicture } from 'applesauce-core/helpers';
-	import { resolve } from '$app/paths';
+	import UserSummary from '#lib/components/UserSummary.svelte';
 	import { nip19 } from 'nostr-tools';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	// eventLoader登録のため
@@ -16,36 +15,17 @@
 	// kind 0がEventStoreに無ければeventLoaderがbackwardで取りに行く
 	const profile$ = $derived(eventStore.profile({ pubkey, relays: relay ? [relay] : undefined }));
 	const npub = $derived(pubkey ? nip19.npubEncode(pubkey) : '');
-	const name = $derived(getDisplayName($profile$));
-	const picture = $derived(getProfilePicture($profile$));
 
 	let expanded = $state(false);
 </script>
 
 <article class="rounded-lg border border-outline-variant bg-surface p-3">
 	<div class="flex items-center gap-3">
-		{#if picture}
-			<img src={picture} alt="" class="h-10 w-10 shrink-0 rounded-full object-cover" />
-		{:else}
-			<div
-				class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant"
-			>
-				?
-			</div>
-		{/if}
-		<div class="min-w-0 flex-1">
-			<p class="truncate font-semibold">
-				<a href={resolve('/[npub=npub]', { npub })} class="hover:underline">
-					{name ?? '（プロフィール未取得）'}
-				</a>
-				{#if petname}<span class="ml-2 text-xs font-normal text-on-surface-variant">
-						{petname}
-					</span>{/if}
-			</p>
-			<p class="truncate text-xs text-on-surface-variant">
-				{$profile$?.nip05 ?? `${npub.slice(0, 16)}…`}
-			</p>
-		</div>
+		<UserSummary {pubkey} {relay}>
+			{#if petname}<span class="ml-2 text-xs font-normal text-on-surface-variant">
+					{petname}
+				</span>{/if}
+		</UserSummary>
 		<button
 			type="button"
 			class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
