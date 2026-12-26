@@ -2,6 +2,7 @@
 <!-- 汎用⋯メニュー。項目は呼び出し側が渡す。
      開閉・配置（下に入らなければ上へ反転）・キー操作・フォーカス管理は Bits UI の DropdownMenu に任せる -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { DropdownMenu } from 'bits-ui';
 
 	export type MenuItem = {
@@ -15,7 +16,11 @@
 		items: MenuItem[];
 	};
 
-	let { label, sections }: { label: string; sections: MenuSection[] } = $props();
+	let {
+		label,
+		sections,
+		trigger
+	}: { label: string; sections: MenuSection[]; trigger?: Snippet } = $props();
 
 	let button = $state<HTMLButtonElement | null>(null);
 
@@ -36,10 +41,12 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
 		bind:ref={button}
-		class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
+		class={trigger
+			? 'min-w-0 flex-1 text-left'
+			: 'rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container'}
 		aria-label={label}
 	>
-		⋯
+		{#if trigger}{@render trigger()}{:else}⋯{/if}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Portal>
 		<DropdownMenu.Content

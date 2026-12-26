@@ -41,6 +41,6 @@
 		>
 			✎
 		</button>
-		<CardMenu {tag} {onmove} {ondelete} />
+		<CardMenu {onmove} {ondelete} />
 	</div>
 </div>
