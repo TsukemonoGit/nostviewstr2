@@ -4,6 +4,19 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// 初回描画前にテーマを反映してちらつきを防ぐ。
+			// localStorage に保存された手動設定 > OS設定 の順で参照する
+			try {
+				const stored = localStorage.getItem('theme');
+				const dark =
+					stored === 'dark' ||
+					(stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.classList.toggle('dark', dark);
+			} catch {
+				// ストレージが使えない環境では既定のライトテーマのまま
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
