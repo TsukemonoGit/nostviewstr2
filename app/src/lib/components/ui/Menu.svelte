@@ -75,7 +75,7 @@
 									{/if}
 									{#each section.items as item (item.label)}
 										<DropdownMenu.Item
-											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-container"
+											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-surface-container"
 											disabled={item.disabled}
 											onSelect={() => choose(item)}
 										>

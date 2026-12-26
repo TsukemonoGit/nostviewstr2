@@ -8,6 +8,7 @@
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 	import type { PageProps } from './$types';
+	import { SvelteMap } from 'svelte/reactivity';
 
 	let { data }: PageProps = $props();
 
@@ -23,7 +24,7 @@
 	// identifierごとに最新だけ残し、identifier順に並べる。
 	// identifierが空のもの（10003などreplaceable）も1件として含む
 	const lists = $derived.by(() => {
-		const byIdentifier = new Map<string, NonNullable<typeof $lists$>[number]>();
+		const byIdentifier = new SvelteMap<string, NonNullable<typeof $lists$>[number]>();
 		for (const list of $lists$ ?? []) {
 			const identifier = getReplaceableIdentifier(list) ?? '';
 			const current = byIdentifier.get(identifier);

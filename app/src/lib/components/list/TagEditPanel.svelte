@@ -61,12 +61,18 @@
 	</div>
 
 	<div class="mt-4 flex flex-wrap gap-2">
-		<button
-			type="button"
-			class="rounded bg-primary px-3 py-1 text-sm text-on-primary hover:bg-primary-hover"
-			onclick={() => onsave(fields)}
-		>
-			{$t('tagEdit.save')}
-		</button>
+		<div class="flex flex-col gap-1">
+			<button
+				type="button"
+				class="rounded bg-primary px-3 py-1 text-sm text-on-primary hover:bg-primary-hover"
+				onclick={() => onsave(fields)}
+			>
+				{$t('tagEdit.apply')}
+			</button>
+			<!-- 誤解を防ぐための簡潔な注釈 -->
+			<span class="text-xs text-on-surface-variant">
+				{$t('tagEdit.applyNote')}
+			</span>
+		</div>
 	</div>
 </SidePanel>
