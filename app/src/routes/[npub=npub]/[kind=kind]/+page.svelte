@@ -68,6 +68,9 @@
 	</ul>
 
 	{#if selectedList}
-		<ListDetail list={selectedList} />
+		<!-- リストごとに作り直す。未保存の下書きが前のリストに残らないように -->
+		{#key selectedList.pubkey + selectedList.kind + (getReplaceableIdentifier(selectedList) ?? '')}
+			<ListDetail list={selectedList} />
+		{/key}
 	{/if}
 {/if}
