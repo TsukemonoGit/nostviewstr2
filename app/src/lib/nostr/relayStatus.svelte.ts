@@ -7,6 +7,8 @@ export const relayStateMap = new SvelteMap<string, ConnectionState>();
 
 const STORAGE_KEY = 'nostviewstr2:viewerRelays';
 
+export const baseRelayUrls = $state<{ urls: string[] }>({ urls: [] });
+
 export const viewerRelays = $state<{ urls: string[] }>({ urls: load() });
 
 function load(): string[] {
@@ -21,7 +23,13 @@ function load(): string[] {
 
 export function addViewerRelay(url: string): boolean {
 	const normalized = url.trim();
-	if (!/^wss?:\/\//.test(normalized) || viewerRelays.urls.includes(normalized)) return false;
+	try {
+		const u = new URL(normalized);
+		if ((u.protocol !== 'wss:' && u.protocol !== 'ws:') || !u.hostname) return false;
+	} catch {
+		return false;
+	}
+	if (viewerRelays.urls.includes(normalized)) return false;
 	viewerRelays.urls = [...viewerRelays.urls, normalized];
 	save();
 	return true;
