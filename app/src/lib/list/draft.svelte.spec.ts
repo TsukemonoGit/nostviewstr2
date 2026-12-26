@@ -59,6 +59,31 @@ describe('ListDraft', () => {
 		expect(draft.dirty).toBe(true);
 	});
 
+	it('updateMetadata は同じ値では dirty にしない', () => {
+		const draft = new ListDraft(
+			makeList([
+				['d', 'mylist'],
+				['title', '題'],
+				['description', '説明'],
+				['image', 'https://example.com/a.png']
+			])
+		);
+		draft.updateMetadata({
+			title: '題',
+			description: '説明',
+			image: 'https://example.com/a.png'
+		});
+		expect(draft.dirty).toBe(false);
+	});
+
+	it('updateMetadata は変更と空欄化を反映して dirty にする', () => {
+		const draft = new ListDraft(makeList([['d', 'mylist'], ['title', '題']]));
+		draft.updateMetadata({ title: '', description: '新しい説明', image: '' });
+		expect(draft.title).toBe('');
+		expect(draft.description).toBe('新しい説明');
+		expect(draft.dirty).toBe(true);
+	});
+
 	it('selectTags / deselectTags / clearSelection で選択を操作できる', () => {
 		const draft = makeDraft('one', 'two', 'three');
 		const [one, two, three] = draft.publicTags.map((t) => t.uid);
