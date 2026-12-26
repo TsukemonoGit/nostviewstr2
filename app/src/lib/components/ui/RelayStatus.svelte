@@ -23,6 +23,14 @@
 	const errorCount = $derived(
 		[...relayStateMap.values()].filter((s) => ERROR_STATES.includes(s)).length
 	);
+	// アイコン色：全部つながってれば緑、エラーがあれば赤、それ以外（接続中など）は黄
+	const iconColor = $derived.by(() => {
+		const urls = [...baseUrls, ...viewerRelays.urls];
+		const states = urls.map((u) => relayStateMap.get(u));
+		if (states.length > 0 && states.every((s) => s === 'connected')) return 'text-green-500';
+		if (states.some((s) => s && ERROR_STATES.includes(s))) return 'text-red-500';
+		return 'text-yellow-500';
+	});
 
 	function stateColor(state: ConnectionState | undefined): string {
 		if (state === 'connected') return 'bg-green-500';
@@ -52,7 +60,7 @@
 		triggerClass="flex items-end gap-0.5 rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs text-on-surface shadow-sm hover:bg-surface-container"
 	>
 		{#snippet trigger()}
-			<RadioTower size={16} />
+			<RadioTower size={16} class={iconColor} />
 			{#if viewerRelays.urls.length > 0}<Plus size={12} />{/if}
 			{#if errorCount > 0}<span class="font-bold text-red-500">{errorCount}</span>{/if}
 		{/snippet}
