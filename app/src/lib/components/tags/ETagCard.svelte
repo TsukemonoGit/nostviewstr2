@@ -31,10 +31,10 @@
 
 		<!-- kindごとの表示。対応してないkindはとりあえずcontentをそのまま出す -->
 		{#if $event$.kind === 1}
-			<p class="mt-2 text-sm whitespace-pre-wrap">{$event$.content}</p>
+			<p class="mt-2 text-sm whitespace-pre-wrap break-all">{$event$.content}</p>
 		{:else}
 			<p class="mt-2 text-xs text-on-surface-variant">kind {$event$.kind}</p>
-			<p class="mt-1 text-sm whitespace-pre-wrap">{$event$.content}</p>
+			<p class="mt-1 text-sm whitespace-pre-wrap break-all">{$event$.content}</p>
 		{/if}
 
 		{#if expanded}
@@ -45,7 +45,22 @@
 			</div>
 		{/if}
 	{:else}
-		<p class="text-sm text-on-surface-variant">（イベント未取得）</p>
-		<p class="truncate text-xs text-on-surface-variant">{id}</p>
+		<div class="flex items-center gap-3">
+			<p class="min-w-0 flex-1 truncate text-sm text-on-surface-variant">（イベント未取得）{id}</p>
+			<button
+				type="button"
+				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
+				onclick={() => (expanded = !expanded)}
+			>
+				{expanded ? '閉じる' : '開く'}
+			</button>
+		</div>
+		{#if expanded}
+			<div class="mt-3 space-y-1 text-sm">
+				<p class="text-xs break-all text-on-surface-variant">id: {id}</p>
+				{#if relay}<p class="text-xs break-all text-on-surface-variant">relay: {relay}</p>{/if}
+				<p class="text-xs break-all text-on-surface-variant"><code>{tag.join(' / ')}</code></p>
+			</div>
+		{/if}
 	{/if}
 </article>
