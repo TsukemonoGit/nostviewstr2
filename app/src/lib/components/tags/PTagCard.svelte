@@ -44,7 +44,7 @@
 				</a>
 			</p>
 		{/if}
-		{#if $profile$?.lud16}<p>{$profile$.lud16}</p>{/if}
+		{#if $profile$?.lud16}<p class="flex items-center gap-1"><Zap size={14} />{$profile$.lud16}</p>{/if}
 		<p class="text-xs break-all text-on-surface-variant">npub: {npub}</p>
 		<p class="text-xs break-all text-on-surface-variant">pubkey: {pubkey}</p>
 		{#if relay}<p class="text-xs break-all text-on-surface-variant">relay: {relay}</p>{/if}
