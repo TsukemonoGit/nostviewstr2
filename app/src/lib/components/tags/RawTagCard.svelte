@@ -3,6 +3,6 @@
 	let { tag }: { tag: string[] } = $props();
 </script>
 
-<code class="block break-all rounded bg-neutral-100 px-2 py-1 text-sm dark:bg-neutral-900">
+<code class="block rounded bg-surface-container px-2 py-1 text-sm break-all text-on-surface">
 	{tag.join(' / ')}
 </code>

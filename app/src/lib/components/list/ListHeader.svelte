@@ -14,9 +14,9 @@
 			{draft.title || draft.identifier || `kind ${draft.kind}`}
 		</h2>
 		{#if draft.description}
-			<p class="whitespace-pre-wrap text-sm">{draft.description}</p>
+			<p class="text-sm whitespace-pre-wrap">{draft.description}</p>
 		{/if}
-		<p class="text-xs text-neutral-500">
+		<p class="text-xs text-on-surface-variant">
 			kind {draft.kind}
 			{#if draft.identifier}· identifier: {draft.identifier}{/if}
 			· タグ{draft.publicTags.length}件

@@ -11,7 +11,7 @@
 	const picture = $derived(getTagValue(list, 'image'));
 </script>
 
-<article class="rounded-lg border border-neutral-300 p-3 dark:border-neutral-700">
+<article class="rounded-lg border border-outline-variant bg-surface p-3">
 	<div class="flex items-start gap-3">
 		{#if picture}
 			<img src={picture} alt="" class="h-12 w-12 shrink-0 rounded object-cover" />
@@ -25,10 +25,11 @@
 				{/if}
 			</p>
 			{#if description}
-				<p class="line-clamp-2 text-sm text-neutral-500">{description}</p>
+				<p class="line-clamp-2 text-sm text-on-surface-variant">{description}</p>
 			{/if}
-			<p class="truncate text-xs text-neutral-500">
-				{#if identifier}identifier: {identifier} · {/if}
+			<p class="truncate text-xs text-on-surface-variant">
+				{#if identifier}identifier: {identifier} ·
+				{/if}
 				タグ{list.tags.length}件 ·
 				{new Date(list.created_at * 1000).toLocaleString('ja-JP')}
 			</p>

@@ -27,21 +27,15 @@
 	} = $props();
 </script>
 
-<div class="flex items-start gap-2 rounded {moving ? 'outline-2 outline-blue-500' : '' }">
-	<input
-		type="checkbox"
-		class="mt-2"
-		checked={selected}
-		onchange={onselect}
-		aria-label="選択"
-	/>
+<div class="flex items-start gap-2 rounded {moving ? 'outline-2 outline-primary' : ''}">
+	<input type="checkbox" class="mt-2" checked={selected} onchange={onselect} aria-label="選択" />
 	<div class="min-w-0 flex-1">
 		{@render children()}
 	</div>
 	<div class="flex shrink-0 gap-1">
 		<button
 			type="button"
-			class="rounded border px-2 py-1 text-xs"
+			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
 			aria-label={$t('tagEdit.title')}
 			onclick={onedit}
 		>

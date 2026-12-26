@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import DemoLinks from './demo/DemoLinks.svelte';
+	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 	import '#lib/i18n/index.ts';
@@ -8,11 +9,10 @@
 	import { onMount } from 'svelte';
 	import { initAuth } from '#lib/nostr/auth.svelte.ts';
 
-
 	let { children }: LayoutProps = $props();
 
-	onMount(() => {
-		initAuth();
+	onMount(async () => {
+		await initAuth();
 	});
 </script>
 
@@ -21,4 +21,5 @@
 </svelte:head>
 
 {@render children()}
+<ThemeToggle />
 <DemoLinks />

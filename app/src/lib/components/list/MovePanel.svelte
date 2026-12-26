@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
-	
+
 	let {
 		side,
 		canMoveToSide,
@@ -21,35 +21,42 @@
 		onreorder: () => void;
 		onmovetoside: () => void;
 	} = $props();
-
 </script>
 
 <SidePanel label={$t('move.title')} {returnTo}>
 	<div class="flex items-center justify-between">
 		<h2 class="font-bold">{$t('move.title')}</h2>
-		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onclose}>
+		<button
+			type="button"
+			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+			onclick={onclose}
+		>
 			{$t('tagEdit.close')}
 		</button>
 	</div>
 
 	<div class="mt-3 space-y-2">
-		<button type="button" class="block w-full rounded border px-3 py-2 text-left text-sm" onclick={onreorder}>
+		<button
+			type="button"
+			class="block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-left text-sm hover:bg-surface-container"
+			onclick={onreorder}
+		>
 			{$t('move.reorder')}
 		</button>
 		<button
 			type="button"
-			class="block w-full rounded border px-3 py-2 text-left text-sm disabled:opacity-40"
+			class="block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-left text-sm hover:bg-surface-container disabled:opacity-40"
 			disabled={!canMoveToSide}
 			onclick={onmovetoside}
 		>
 			{side === 'public' ? $t('tagEdit.moveToPrivate') : $t('tagEdit.moveToPublic')}
 		</button>
 		{#if !canMoveToSide}
-			<p class="text-xs text-neutral-500">{$t('tagEdit.moveUnavailable')}</p>
+			<p class="text-xs text-on-surface-variant">{$t('tagEdit.moveUnavailable')}</p>
 		{/if}
 		<button
 			type="button"
-			class="block w-full rounded border px-3 py-2 text-left text-sm disabled:opacity-40"
+			class="block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-left text-sm hover:bg-surface-container disabled:opacity-40"
 			disabled
 		>
 			{$t('move.toAnotherList')}

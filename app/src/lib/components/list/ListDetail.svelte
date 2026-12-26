@@ -30,9 +30,7 @@
 	let movePanelUid = $state<number | null>(null);
 	let moveReturnTo = $state<HTMLElement | null>(null);
 
-	const tags = $derived(
-		tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? [])
-	);
+	const tags = $derived(tab === 'public' ? (draft?.publicTags ?? []) : (draft?.privateTags ?? []));
 	// 移動対象が現在のタブに存在するときだけ挿入ラインを有効にする
 	const editing = $derived(tags.find((entry) => entry.uid === editingUid));
 	const moveTarget = $derived(tags.find((entry) => entry.uid === movePanelUid));
@@ -60,12 +58,20 @@
 		/>
 
 		{#if tab === 'private' && draft.privateTags === null}
-			<p class="mt-4 text-sm">プライベートタグがあります。表示するには復号が必要です（未実装）。</p>
+			<p class="mt-4 text-sm text-on-surface-variant">
+				プライベートタグがあります。表示するには復号が必要です（未実装）。
+			</p>
 		{:else}
 			{#if moving !== null}
-				<div class="mt-2 flex items-center gap-2 rounded border border-blue-500 p-2 text-sm">
+				<div
+					class="mt-2 flex items-center gap-2 rounded border border-primary bg-surface p-2 text-sm"
+				>
 					<span>{$t('move.moving')}</span>
-					<button type="button" class="rounded border px-2 py-1" onclick={() => (movingUid = null)}>
+					<button
+						type="button"
+						class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container"
+						onclick={() => (movingUid = null)}
+					>
 						{$t('move.cancel')}
 					</button>
 				</div>
@@ -73,7 +79,11 @@
 			<ul class="mt-2 space-y-2">
 				{#each tags as entry, i (entry.uid)}
 					<li>
-						<InsertionLine active={moving !== null} label="ここに差し込む" oninsert={() => insertAt(i)} />
+						<InsertionLine
+							active={moving !== null}
+							label="ここに差し込む"
+							oninsert={() => insertAt(i)}
+						/>
 					</li>
 					<li>
 						<TagRow
@@ -108,7 +118,7 @@
 				</li>
 			</ul>
 			{#if tags.length === 0}
-				<p class="mt-4 text-sm text-neutral-500">タグがありません。</p>
+				<p class="mt-4 text-sm text-on-surface-variant">タグがありません。</p>
 			{/if}
 		{/if}
 

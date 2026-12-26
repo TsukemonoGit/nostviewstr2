@@ -6,42 +6,53 @@
 	import { TAG_FIELD_LABELS } from '#lib/tags/tagFields.ts';
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
-	
+
 	let {
 		entry,
 		onclose,
-		onsave,
+		onsave
 	}: {
 		entry: DraftTag;
 		onclose: () => void;
 		onsave: (tag: string[]) => void;
 	} = $props();
 
-
 	// 編集用コピー。保存を押すまで下書きには触らない
 	let fields = $state<string[]>([]);
 	$effect(() => {
 		// 定義された項目数まで空欄で埋める。任意の要素は追加できない
 		const count = (TAG_FIELD_LABELS[entry.tag[0]]?.length ?? entry.tag.length - 1) + 1;
-		fields = Array.from({ length: Math.max(count, entry.tag.length) }, (_, i) => entry.tag[i] ?? '');
+		fields = Array.from(
+			{ length: Math.max(count, entry.tag.length) },
+			(_, i) => entry.tag[i] ?? ''
+		);
 	});
 
 	const labels = $derived(TAG_FIELD_LABELS[fields[0]] ?? []);
-
 </script>
 
 <SidePanel label={$t('tagEdit.title')}>
 	<div class="flex items-center justify-between">
 		<h2 class="font-bold">{$t('tagEdit.title')}（{entry.tag[0]}）</h2>
-		<button type="button" class="rounded border px-2 py-1 text-xs" onclick={onclose}>{$t('tagEdit.close')}</button>
+		<button
+			type="button"
+			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+			onclick={onclose}
+		>
+			{$t('tagEdit.close')}
+		</button>
 	</div>
 
 	<div class="mt-3 space-y-2">
 		{#each fields as field, i (i)}
 			<label class="block text-xs">
-				{i === 0 ? $t('tagEdit.tagName') : labels[i - 1] ? $t(labels[i - 1]) : $t('tagEdit.element', { index: i })}
+				{i === 0
+					? $t('tagEdit.tagName')
+					: labels[i - 1]
+						? $t(labels[i - 1])
+						: $t('tagEdit.element', { index: i })}
 				<input
-					class="mt-0.5 w-full rounded border px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-800"
+					class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
 					bind:value={fields[i]}
 					disabled={i === 0}
 				/>
@@ -52,7 +63,7 @@
 	<div class="mt-4 flex flex-wrap gap-2">
 		<button
 			type="button"
-			class="rounded bg-neutral-900 px-3 py-1 text-sm text-white dark:bg-neutral-100 dark:text-neutral-900"
+			class="rounded bg-primary px-3 py-1 text-sm text-on-primary hover:bg-primary-hover"
 			onclick={() => onsave(fields)}
 		>
 			{$t('tagEdit.save')}

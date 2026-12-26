@@ -57,7 +57,7 @@
 	<button
 		bind:this={button}
 		type="button"
-		class="rounded border px-2 py-1 text-xs"
+		class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
 		aria-label={label}
 		aria-haspopup="menu"
 		aria-expanded={open}
@@ -68,22 +68,22 @@
 	{#if open}
 		<div
 			bind:this={menu}
-			class="absolute top-full right-0 z-10 mt-1 w-40 rounded border bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+			class="absolute top-full right-0 z-10 mt-1 w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
 			role="menu"
 			tabindex="-1"
 			{onkeydown}
 		>
 			{#each sections as section, si (si)}
 				{#if si > 0}
-					<hr class="my-1 border-neutral-200 dark:border-neutral-700" />
+					<hr class="my-1 border-outline-variant" />
 				{/if}
 				{#if section.heading}
-					<p class="px-2 pt-1 text-xs text-neutral-500">{section.heading}</p>
+					<p class="px-2 pt-1 text-xs text-on-surface-variant">{section.heading}</p>
 				{/if}
 				{#each section.items as item (item.label)}
 					<button
 						type="button"
-						class="block w-full rounded px-2 py-1 text-left text-sm hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
+						class="block w-full rounded px-2 py-1 text-left text-sm hover:bg-surface-container disabled:opacity-40"
 						role="menuitem"
 						disabled={item.disabled}
 						onclick={() => choose(item)}
