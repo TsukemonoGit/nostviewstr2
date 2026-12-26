@@ -1,7 +1,9 @@
 <!-- src/lib/components/list/ListSummaryCard.svelte -->
 <script lang="ts">
 	import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
+	import { t } from '@konemono/svelte5-i18n';
 	import type { Event as NostrEvent } from 'nostr-tools';
+	import { isMetadataTag } from '#lib/list/draft.svelte.ts';
 
 	let { list, href }: { list: NostrEvent; href?: string } = $props();
 
@@ -9,6 +11,8 @@
 	const title = $derived(getTagValue(list, 'title'));
 	const description = $derived(getTagValue(list, 'description'));
 	const picture = $derived(getTagValue(list, 'image'));
+	// ヘッダー行きのメタ情報タグは数えない（詳細画面の件数と揃える）
+	const tagCount = $derived(list.tags.filter((tag) => !isMetadataTag(tag[0])).length);
 </script>
 
 <article class="rounded-lg border border-outline-variant bg-surface p-3">
@@ -31,7 +35,7 @@
 			<p class="truncate text-xs text-on-surface-variant">
 				{#if identifier}identifier: {identifier} ·
 				{/if}
-				タグ{list.tags.length}件 ·
+				{$t('list.tagCount', { count: tagCount })} ·
 				{new Date(list.created_at * 1000).toLocaleString('ja-JP')}
 			</p>
 		</div>

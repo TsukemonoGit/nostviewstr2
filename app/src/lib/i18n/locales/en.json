@@ -1,6 +1,9 @@
 {
 	"list": {
-		"moveHere": "Move here"
+		"moveHere": "Move here",
+		"tagCount": "Tags: {count}",
+		"tagCountUnknown": "Tags: ?",
+		"tagCountUnknownHint": "Private tags are not decrypted, so the count is unknown"
 	},
 	"tagEdit": {
 		"title": "Edit tag",
@@ -44,9 +47,31 @@
 	},
 	"move": {
 		"title": "Move",
+		"titleCount": "Move {count} tags",
 		"reorder": "Change position in this list",
+		"reorderMulti": "Reorder the {count} selected tags together",
 		"toAnotherList": "Move to another list (not implemented)",
 		"moving": "Moving",
+		"movingCount": "Moving ({count})",
 		"cancel": "Cancel"
+	},
+	"selection": {
+		"count": "{count} selected",
+		"clearAll": "Deselect all",
+		"selectAll": "Select all",
+		"move": "Move",
+		"delete": "Delete",
+		"more": "More actions"
+	},
+	"selectionPanel": {
+		"title": "Selected tags",
+		"jump": "Show in list",
+		"remove": "Deselect",
+		"jumped": "Moved to item {index}"
+	},
+	"unsaved": {
+		"message": "You have unsaved changes",
+		"write": "Write (not implemented)",
+		"discard": "Discard"
 	}
 }

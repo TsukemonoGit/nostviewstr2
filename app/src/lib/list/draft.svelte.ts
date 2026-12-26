@@ -20,6 +20,11 @@ const toDraftTags = (tags: string[][]): DraftTag[] =>
 // ヘッダー行きのメタ情報タグ。それ以外がリストの中身
 const METADATA_TAGS = new Set(['d', 'title', 'description', 'image']);
 
+// リストのメタ情報タグかどうか。集計側からも同じ判定を使えるように公開する
+export function isMetadataTag(tagName: string): boolean {
+	return METADATA_TAGS.has(tagName);
+}
+
 export class ListDraft {
 	// 元イベントの識別。別イベントに切り替わったら作り直す
 	readonly sourceId: string;
@@ -50,7 +55,7 @@ export class ListDraft {
 		this.title = getTagValue(list, 'title') ?? '';
 		this.description = getTagValue(list, 'description') ?? '';
 		this.image = getTagValue(list, 'image') ?? '';
-		this.publicTags = toDraftTags(list.tags.filter((tag) => !METADATA_TAGS.has(tag[0])));
+		this.publicTags = toDraftTags(list.tags.filter((tag) => !isMetadataTag(tag[0])));
 		// contentが空ならプライベートは空（復号不要）。ある場合は復号するまでnull
 		this.privateTags = list.content ? null : [];
 	}
@@ -66,6 +71,17 @@ export class ListDraft {
 		this.selected = next;
 	}
 
+	selectTags(uids: Iterable<number>) {
+		const next = new SvelteSet(this.selected);
+		for (const uid of uids) next.add(uid);
+		this.selected = next;
+	}
+
+	deselectTags(uids: Iterable<number>) {
+		const targets = new SvelteSet(uids);
+		this.selected = new SvelteSet([...this.selected].filter((uid) => !targets.has(uid)));
+	}
+
 	clearSelection() {
 		this.selected = new SvelteSet();
 	}
@@ -76,20 +92,30 @@ export class ListDraft {
 		if (this.privateTags) {
 			this.privateTags = this.privateTags.filter((t) => !targets.has(t.uid));
 		}
-		this.selected = new SvelteSet([...this.selected].filter((uid) => !targets.has(uid)));
+		this.deselectTags(targets);
 		this.#touch();
 	}
 
 	// 対象を、同じ側（public/private）の指定位置へ差し込む
 	moveTag(uid: number, side: 'public' | 'private', insertIndex: number) {
+		this.moveTags([uid], side, insertIndex);
+	}
+
+	// 複数タグをひとかたまりとして同じ側の指定位置へ差し込む。
+	// 元のリスト順を保ち、insertIndex は元のリスト基準の差し込み位置
+	moveTags(uids: Iterable<number>, side: 'public' | 'private', insertIndex: number) {
 		const tags = side === 'public' ? this.publicTags : this.privateTags;
 		if (!tags) return;
-		const from = tags.findIndex((t) => t.uid === uid);
-		if (from === -1) return;
-		const next = [...tags];
-		const [moved] = next.splice(from, 1);
-		const to = from < insertIndex ? insertIndex - 1 : insertIndex;
-		next.splice(to, 0, moved);
+		const targets = new SvelteSet(uids);
+		const group = tags.filter((t) => targets.has(t.uid));
+		if (group.length === 0) return;
+		const rest = tags.filter((t) => !targets.has(t.uid));
+		// 差し込み位置より前に残る対象外の件数が、詰め直したあとの挿入先
+		const to = tags.slice(0, insertIndex).filter((t) => !targets.has(t.uid)).length;
+		const next = [...rest];
+		next.splice(to, 0, ...group);
+		// 位置が変わらない場合は不要な dirty にしない
+		if (next.length === tags.length && next.every((t, i) => t.uid === tags[i].uid)) return;
 		if (side === 'public') this.publicTags = next;
 		else this.privateTags = next;
 		this.#touch();

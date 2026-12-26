@@ -1,8 +1,15 @@
 <!-- src/lib/components/list/ListHeader.svelte -->
 <!-- リストのヘッダー表示。レイアウト調整はここ -->
 <script lang="ts">
+	import { t } from '@konemono/svelte5-i18n';
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
-	let { draft }: { draft: ListDraft } = $props();
+
+	let { draft, tab }: { draft: ListDraft; tab: 'public' | 'private' } = $props();
+
+	// 表示中のタブのタグ数。未復号（null）は0件ではなく「？件」にする
+	const tagCount = $derived(
+		tab === 'public' ? draft.publicTags.length : (draft.privateTags?.length ?? null)
+	);
 </script>
 
 <header class="flex items-start gap-3">
@@ -19,7 +26,13 @@
 		<p class="text-xs text-on-surface-variant">
 			kind {draft.kind}
 			{#if draft.identifier}· identifier: {draft.identifier}{/if}
-			· タグ{draft.publicTags.length}件
+			·
+			{#if tagCount === null}
+				<span title={$t('list.tagCountUnknownHint')}>{$t('list.tagCountUnknown')}</span>
+				<span class="sr-only">{$t('list.tagCountUnknownHint')}</span>
+			{:else}
+				<span>{$t('list.tagCount', { count: tagCount })}</span>
+			{/if}
 		</p>
 	</div>
 </header>
