@@ -31,7 +31,7 @@
 	const labels = $derived(TAG_FIELD_LABELS[fields[0]] ?? []);
 </script>
 
-<SidePanel label={$t('tagEdit.title')}>
+<SidePanel label={$t('tagEdit.title')} {onclose}>
 	<div class="flex items-center justify-between">
 		<h2 class="font-bold">{$t('tagEdit.title')}（{entry.tag[0]}）</h2>
 		<button
@@ -44,7 +44,7 @@
 	</div>
 
 	<div class="mt-3 space-y-2">
-		{#each fields as field, i (i)}
+		{#each [...fields.keys()] as i (i)}
 			<label class="block text-xs">
 				{i === 0
 					? $t('tagEdit.tagName')

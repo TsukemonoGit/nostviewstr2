@@ -1,6 +1,7 @@
 <!-- src/lib/components/tags/PTagCard.svelte -->
 <script lang="ts">
 	import { getDisplayName, getProfilePicture } from 'applesauce-core/helpers';
+	import { resolve } from '$app/paths';
 	import { nip19 } from 'nostr-tools';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	// eventLoader登録のため
@@ -34,7 +35,9 @@
 		{/if}
 		<div class="min-w-0 flex-1">
 			<p class="truncate font-semibold">
-				<a href="/{npub}" class="hover:underline">{name ?? '（プロフィール未取得）'}</a>
+				<a href={resolve('/[npub=npub]', { npub })} class="hover:underline">
+					{name ?? '（プロフィール未取得）'}
+				</a>
 				{#if petname}<span class="ml-2 text-xs font-normal text-on-surface-variant">
 						{petname}
 					</span>{/if}
@@ -57,6 +60,7 @@
 			{#if $profile$?.about}<p class="whitespace-pre-wrap">{$profile$.about}</p>{/if}
 			{#if $profile$?.website}
 				<p>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- 外部URLはresolve対象外 -->
 					<a href={$profile$.website} class="break-all text-primary underline">
 						{$profile$.website}
 					</a>

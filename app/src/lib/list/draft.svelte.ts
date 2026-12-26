@@ -5,6 +5,7 @@
 // 未復号の間は privateTags が null になり、側移動などの操作はできない。
 // 公開側だけの編集では復号せず、sourceContent をそのまま付け直す。
 import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
+import { SvelteSet } from 'svelte/reactivity';
 import type { Event as NostrEvent } from 'nostr-tools';
 
 export type DraftTag = {
@@ -37,7 +38,7 @@ export class ListDraft {
 	// null = まだ復号していない。空配列 = プライベートは空
 	privateTags = $state<DraftTag[] | null>(null);
 
-	selected = $state<Set<number>>(new Set());
+	selected = $state<SvelteSet<number>>(new SvelteSet());
 	dirty = $state(false);
 
 	constructor(list: NostrEvent) {
@@ -59,23 +60,23 @@ export class ListDraft {
 	}
 
 	toggleSelect(uid: number) {
-		const next = new Set(this.selected);
+		const next = new SvelteSet(this.selected);
 		if (next.has(uid)) next.delete(uid);
 		else next.add(uid);
 		this.selected = next;
 	}
 
 	clearSelection() {
-		this.selected = new Set();
+		this.selected = new SvelteSet();
 	}
 
 	deleteTags(uids: Iterable<number>) {
-		const targets = new Set(uids);
+		const targets = new SvelteSet(uids);
 		this.publicTags = this.publicTags.filter((t) => !targets.has(t.uid));
 		if (this.privateTags) {
 			this.privateTags = this.privateTags.filter((t) => !targets.has(t.uid));
 		}
-		this.selected = new Set([...this.selected].filter((uid) => !targets.has(uid)));
+		this.selected = new SvelteSet([...this.selected].filter((uid) => !targets.has(uid)));
 		this.#touch();
 	}
 
@@ -124,7 +125,7 @@ export class ListDraft {
 		if (fromSide === 'public') this.publicTags = [...from];
 		else this.privateTags = [...from];
 		if (toSide === 'public') this.publicTags = [...this.publicTags, entry];
-		else this.privateTags = [...this.privateTags!, entry];
+		else this.privateTags = [...this.privateTags, entry];
 		this.#touch();
 	}
 

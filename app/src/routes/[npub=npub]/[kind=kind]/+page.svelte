@@ -35,9 +35,7 @@
 			<li>
 				<ListSummaryCard
 					{list}
-					href={identifier
-						? `./${data.kind}/${encodeURIComponent(identifier)}`
-						: undefined}
+					href={identifier ? `./${data.kind}/${encodeURIComponent(identifier)}` : undefined}
 				/>
 			</li>
 		{/each}
