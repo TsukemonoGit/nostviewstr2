@@ -295,7 +295,6 @@
 				onclose={() => (panel = null)}
 				ondeselect={(uid: number) => draft?.toggleSelect(uid)}
 				onjump={(uid: number) => void jumpTo(uid)}
-				onselectall={selectAll}
 				onmove={() => {
 					panel = {
 						kind: 'move',
