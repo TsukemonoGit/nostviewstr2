@@ -83,5 +83,14 @@
 		"name": "タイトル",
 		"description": "説明",
 		"image": "画像URL"
+	},
+	"relayStatus": {
+		"title": "リレー接続状況",
+		"userRelays": "リストのユーザーのリレー",
+		"viewerRelays": "閲覧用に追加したリレー",
+		"add": "追加",
+		"invalid": "有効なリレーURLを入力してください",
+		"reconnect": "再接続",
+		"remove": "削除"
 	}
 }
