@@ -4,6 +4,7 @@
 // 下書きの中身は ListDraft に任せ、ここでは「どちらのタブか」「どのパネルを開くか」
 // 「並べ替え対象はどれか」といった画面の進行だけを持つ。
 import type { Event as NostrEvent } from 'nostr-tools';
+import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
@@ -99,8 +100,10 @@ export class ListEditor {
 	// 削除・移動した uid を並べ替え対象から外し、空になったらモードを終える
 	removeFromMoving(uids: Iterable<number>) {
 		if (!this.movingUids) return;
-		const targets = [...uids];
-		const rest = this.movingUids.filter((uid) => !targets.includes(uid));
+		// 件数が多いと総当たり検索が重くなるため、ハッシュ判定の SvelteSet を使う
+		// （ローカルな一時集合だが、lint の方針に合わせて素の Set は避ける）
+		const targets = new SvelteSet(uids);
+		const rest = this.movingUids.filter((uid) => !targets.has(uid));
 		this.movingUids = rest.length > 0 ? rest : null;
 	}
 
