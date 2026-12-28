@@ -94,6 +94,19 @@ describe('ListDetail.svelte 複数選択', () => {
 		await expect.poll(() => dockText()).not.toContain('件選択中');
 	});
 
+	it('タブを切り替えるとジャンプのハイライトが消える', async () => {
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+
+		checkbox(0).click();
+		await page.getByRole('button', { name: '実行' }).click();
+		buttonByLabel(dialogElement()!, 'リストで表示').click();
+		await expect.poll(() => document.activeElement?.className).toContain('outline-primary');
+
+		await page.getByRole('tab', { name: 'プライベート' }).click();
+		await page.getByRole('tab', { name: 'パブリック' }).click();
+		await expect.poll(() => document.querySelector('li.outline-primary')).toBeNull();
+	});
+
 	it('タブを切り替えると選択はリセットされる', async () => {
 		await render(ListDetail, { list: makeList('alpha', 'beta') });
 
