@@ -1,7 +1,7 @@
 <!-- src/lib/components/ui/RelayStatus.svelte -->
 <!-- リレー接続状況ボタン＋パネル。閲覧用追加リレー（read専用）の追加・削除もここ -->
 <script lang="ts">
-	import { Plus, RadioTower, RefreshCcw, Trash2 } from '@lucide/svelte';
+	import { Circle, Plus, RadioTower, RefreshCcw, Trash2 } from '@lucide/svelte';
 	import type { ConnectionState } from 'rx-nostr';
 	import {
 		baseRelayUrls,
@@ -20,9 +20,14 @@
 	let invalid = $state(false);
 
 	const baseUrls = $derived(baseRelayUrls.urls);
-	const errorCount = $derived(
-		[...relayStateMap.values()].filter((s) => ERROR_STATES.includes(s)).length
-	);
+	// 今表示してるリレー（10002由来＋閲覧用）だけ数える。過去に接続した分は含めない
+	const errorCount = $derived.by(() => {
+		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
+		return urls.filter((u) => {
+			const state = relayStateMap.get(u);
+			return state && ERROR_STATES.includes(state);
+		}).length;
+	});
 	// アイコン色はlumilumiと同じく、最も多い接続状態の色
 	const iconColor = $derived.by(() => {
 		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
@@ -107,7 +112,7 @@
 		{#snippet trigger()}
 			<RadioTower size={16} class={iconColor} />
 			{#if viewerRelays.urls.length > 0}<Plus size={12} />{/if}
-			{#if errorCount > 0}<span class="font-bold text-red-500">{errorCount}</span>{/if}
+			<div class="text-xs font-bold text-red-500">{errorCount !== 0 ? errorCount : ''}</div>
 		{/snippet}
 		<h2 class="font-bold">{$t('relayStatus.title')}</h2>
 
@@ -116,7 +121,12 @@
 			{#each baseUrls as url (url)}
 				{let state = $derived(relayStateMap.get(url))}
 				<li class="flex items-center gap-2 text-sm break-all">
-					<span class="h-2 w-2 shrink-0 rounded-full {stateColor(state)}" title={state}></span>
+					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
+						{#snippet trigger()}
+							<Circle size={20} class="{stateTextColor(state)} min-w-[20px] fill-current" />
+						{/snippet}
+						{state}
+					</Popover>
 					<span class="min-w-0 flex-1">{url}</span>
 					{#if state === 'error'}
 						<button type="button" aria-label={$t('relayStatus.reconnect')} onclick={() => reconnectRelay(url)}>
@@ -132,7 +142,12 @@
 			{#each viewerRelays.urls as url (url)}
 				{let state = $derived(relayStateMap.get(url))}
 				<li class="flex items-center gap-2 text-sm break-all">
-					<span class="h-2 w-2 shrink-0 rounded-full {stateColor(state)}" title={state}></span>
+					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
+						{#snippet trigger()}
+							<Circle size={20} class="{stateTextColor(state)} min-w-[20px] fill-current" />
+						{/snippet}
+						{state}
+					</Popover>
 					<span class="min-w-0 flex-1">{url}</span>
 					{#if state === 'error'}
 						<button type="button" aria-label={$t('relayStatus.reconnect')} onclick={() => reconnectRelay(url)}>
