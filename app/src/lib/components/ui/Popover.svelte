@@ -9,11 +9,13 @@
 	let {
 		label,
 		triggerClass = '',
+		contentClass = 'w-80 p-4',
 		trigger,
 		children
 	}: {
 		label: string;
 		triggerClass?: string;
+		contentClass?: string;
 		trigger: Snippet;
 		children: Snippet;
 	} = $props();
@@ -31,7 +33,7 @@
 						<div
 							{...props}
 							transition:fade={{ duration: 120 }}
-							class="z-50 max-h-[70dvh] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-4 text-on-surface shadow-lg"
+							class="z-50 max-h-[70dvh] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-outline-variant bg-surface text-on-surface shadow-lg {contentClass}"
 							aria-label={label}
 						>
 							{@render children()}
