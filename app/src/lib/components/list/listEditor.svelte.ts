@@ -1,0 +1,230 @@
+// src/lib/components/list/listEditor.svelte.ts
+// ListDetail の画面状態と操作。スクロールやフォーカス操作自体は扱わない
+// （パネルを閉じた後にフォーカスを戻す要素の参照だけは panel に持つ）。
+// 下書きの中身は ListDraft に任せ、ここでは「どちらのタブか」「どのパネルを開くか」
+// 「並べ替え対象はどれか」といった画面の進行だけを持つ。
+import type { Event as NostrEvent } from 'nostr-tools';
+import { SvelteSet } from 'svelte/reactivity';
+import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
+import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
+
+export type ListSide = 'public' | 'private';
+
+// 右カラムに出すパネル。同時に開くのは1枚だけ
+export type DetailPanel =
+	| { kind: 'edit'; uid: number }
+	| { kind: 'listEdit' }
+	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
+	| { kind: 'selection'; returnTo: HTMLElement | null }
+	| (TagMenuAction & { returnTo: HTMLElement | null });
+
+export class ListEditor {
+	// 下書き。未保存の変更がある間は、元イベントが更新されても作り直さない
+	draft = $state<ListDraft>()!;
+	tab = $state<ListSide>('public');
+	// 並べ替え（差し込み位置を選ぶモード）の対象。単体でも複数でも同じ配列で扱う
+	movingUids = $state<number[] | null>(null);
+	panel = $state<DetailPanel | null>(null);
+
+	// 最後に受け取った元イベント。破棄して作り直すときの元になる
+	#source: NostrEvent;
+
+	constructor(list: NostrEvent) {
+		this.#source = list;
+		this.draft = new ListDraft(list);
+	}
+
+	// 元イベントの更新を反映する。未保存の変更がある間は作り直さない
+	syncSource(list: NostrEvent) {
+		this.#source = list;
+		if (this.draft.sourceId !== list.id && !this.draft.dirty) {
+			this.draft = new ListDraft(list);
+			// 古い uid を参照する表示状態は下書きと一緒に無効になるのでリセットする
+			this.resetTransientState();
+		}
+	}
+
+	// 表示中のタブのタグ一覧
+	get tags(): DraftTag[] {
+		return this.tab === 'public' ? this.draft.publicTags : (this.draft.privateTags ?? []);
+	}
+
+	// 編集中パネルの対象。対象が消えていれば undefined になる
+	get editingEntry(): DraftTag | undefined {
+		const current = this.panel;
+		return current?.kind === 'edit'
+			? this.tags.find((entry) => entry.uid === current.uid)
+			: undefined;
+	}
+
+	// 移動パネルの対象（選択中のタブにあるものだけ）
+	get moveEntries(): DraftTag[] {
+		const current = this.panel;
+		return current?.kind === 'move'
+			? this.tags.filter((entry) => current.uids.includes(entry.uid))
+			: [];
+	}
+
+	// 選択パネルの対象（選択中のタブにあるものだけ）
+	get selectedEntries(): DraftTag[] {
+		return this.tags.filter((entry) => this.draft.selected.has(entry.uid));
+	}
+
+	get selectedCount(): number {
+		return this.draft.selected.size;
+	}
+
+	// 並べ替えモードの対象。空配列はモードではない扱い
+	get moving(): number[] | null {
+		return this.movingUids !== null && this.movingUids.length > 0 ? this.movingUids : null;
+	}
+
+	// 対象が空なら移動パネルは表示しない
+	get movePanel(): Extract<DetailPanel, { kind: 'move' }> | null {
+		const current = this.panel;
+		return current?.kind === 'move' && this.moveEntries.length > 0 ? current : null;
+	}
+
+	// 選択が空なら選択パネルは表示しない
+	get selectionPanel(): Extract<DetailPanel, { kind: 'selection' }> | null {
+		const current = this.panel;
+		return current?.kind === 'selection' && this.selectedEntries.length > 0 ? current : null;
+	}
+
+	// 移動モード・パネルは uid を参照するため、下書きやタブの切り替えでまとめて閉じる
+	resetTransientState() {
+		this.movingUids = null;
+		this.panel = null;
+	}
+
+	// 削除・移動した uid を並べ替え対象から外し、空になったらモードを終える
+	removeFromMoving(uids: Iterable<number>) {
+		if (!this.movingUids) return;
+		// 件数が多いと総当たり検索が重くなるため、ハッシュ判定の SvelteSet を使う
+		// （ローカルな一時集合だが、lint の方針に合わせて素の Set は避ける）
+		const targets = new SvelteSet(uids);
+		const rest = this.movingUids.filter((uid) => !targets.has(uid));
+		this.movingUids = rest.length > 0 ? rest : null;
+	}
+
+	changeTab(next: ListSide) {
+		if (next === this.tab) return;
+		this.tab = next;
+		// 選択はタブをまたがない。移動モードやパネルもタブ切り替えで閉じる
+		this.resetTransientState();
+		this.draft.clearSelection();
+	}
+
+	insertAt(index: number) {
+		if (!this.moving) return;
+		this.draft.moveTags(this.moving, this.tab, index);
+		this.movingUids = null;
+	}
+
+	cancelMove() {
+		this.movingUids = null;
+	}
+
+	selectAll() {
+		this.draft.selectTags(this.tags.map((entry) => entry.uid));
+	}
+
+	clearSelection() {
+		this.draft.clearSelection();
+	}
+
+	toggleSelect(uid: number) {
+		this.draft.toggleSelect(uid);
+	}
+
+	deleteEntry(uid: number) {
+		this.removeFromMoving([uid]);
+		this.draft.deleteTags([uid]);
+	}
+
+	deleteSelected() {
+		this.removeFromMoving(this.draft.selected);
+		this.draft.deleteTags([...this.draft.selected]);
+	}
+
+	// 選択パネルの削除操作。削除したらパネルも閉じる
+	deleteSelectedAndClose() {
+		this.deleteSelected();
+		this.panel = null;
+	}
+
+	// 最後の1件を解除したら選択パネルも閉じる（選択0件では開いている意味がない）
+	closeEmptySelectionPanel() {
+		if (this.panel?.kind === 'selection' && this.selectedCount === 0) {
+			this.panel = null;
+		}
+	}
+
+	startReorder() {
+		if (this.moveEntries.length === 0) return;
+		this.movingUids = this.moveEntries.map((entry) => entry.uid);
+		this.panel = null;
+	}
+
+	// 移動パネルから反対側（public/private）の末尾へ移す
+	moveToOtherSide() {
+		const entries = this.moveEntries;
+		if (entries.length === 0) return;
+		const toSide = this.tab === 'public' ? 'private' : 'public';
+		const uids = entries.map((entry) => entry.uid);
+		for (const uid of uids) this.draft.moveToSide(uid, toSide);
+		this.draft.deselectTags(uids);
+		this.removeFromMoving(uids);
+		this.panel = null;
+	}
+
+	// 編集パネルの適用。下書きへ反映してパネルを閉じる
+	saveEditingTag(tag: string[]) {
+		const entry = this.editingEntry;
+		if (!entry) return;
+		this.draft.updateTag(entry.uid, tag);
+		this.panel = null;
+	}
+
+	// 選択パネルから移動パネルへ。選択中の uid をまとめて並べ替え・側移動の対象にする
+	openMoveFromSelection() {
+		const current = this.selectionPanel;
+		if (!current) return;
+		this.panel = {
+			kind: 'move',
+			uids: this.selectedEntries.map((entry) => entry.uid),
+			returnTo: current.returnTo
+		};
+	}
+
+	openListEdit() {
+		this.panel = { kind: 'listEdit' };
+	}
+
+	openEdit(uid: number) {
+		this.panel = { kind: 'edit', uid };
+	}
+
+	openMove(uids: number[], returnTo: HTMLElement | null) {
+		this.panel = { kind: 'move', uids, returnTo };
+	}
+
+	openSelection(returnTo: HTMLElement | null) {
+		this.panel = { kind: 'selection', returnTo };
+	}
+
+	// タグカードのメニューから開くパネル（プロフィール・リスト一覧・生JSON）
+	openAction(action: TagMenuAction, returnTo: HTMLElement | null) {
+		this.panel = { ...action, returnTo };
+	}
+
+	closePanel() {
+		this.panel = null;
+	}
+
+	// 未保存の変更をすべて捨てて、最後に受け取った元イベントから作り直す
+	discard() {
+		this.resetTransientState();
+		this.draft = new ListDraft(this.#source);
+	}
+}

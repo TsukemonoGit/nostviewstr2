@@ -1,0 +1,90 @@
+<!-- src/lib/components/list/ListPanelHost.svelte -->
+<!-- 右カラムのパネル切り替え。開いているパネルは常に1枚だけ -->
+<script lang="ts">
+	import ListHeaderEditPanel from '#lib/components/list/ListHeaderEditPanel.svelte';
+	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
+	import MovePanel from '#lib/components/list/MovePanel.svelte';
+	import SelectionPanel from '#lib/components/list/SelectionPanel.svelte';
+	import ProfilePanel from '#lib/components/list/ProfilePanel.svelte';
+	import UserListsPanel from '#lib/components/list/UserListsPanel.svelte';
+	import JsonPanel from '#lib/components/list/JsonPanel.svelte';
+	import type { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
+
+	let {
+		editor,
+		onjump
+	}: {
+		editor: ListEditor;
+		// 選択パネルから一覧の該当行へフォーカスを移す
+		onjump: (uid: number) => void;
+	} = $props();
+
+	// テンプレートで繰り返し参照するので、ここでまとめて購読する
+	const panel = $derived(editor.panel);
+	const editingEntry = $derived(editor.editingEntry);
+	const moveEntries = $derived(editor.moveEntries);
+	const movePanel = $derived(editor.movePanel);
+	const selectedEntries = $derived(editor.selectedEntries);
+	const selectionPanel = $derived(editor.selectionPanel);
+</script>
+
+<!-- PCの右カラム。パネルが閉じていても幅を確保する -->
+<div class="xl:sticky xl:top-4">
+	{#key panel}
+		{#if panel?.kind === 'listEdit'}
+			<ListHeaderEditPanel draft={editor.draft} onclose={() => editor.closePanel()} />
+		{/if}
+
+		{#if editingEntry}
+			<TagEditPanel
+				entry={editingEntry}
+				onclose={() => editor.closePanel()}
+				onsave={(tag: string[]) => editor.saveEditingTag(tag)}
+			/>
+		{/if}
+
+		{#if movePanel}
+			<MovePanel
+				side={editor.tab}
+				count={moveEntries.length}
+				canMoveToSide={editor.draft.privateTags !== null}
+				returnTo={movePanel.returnTo}
+				onclose={() => editor.closePanel()}
+				onreorder={() => editor.startReorder()}
+				onmovetoside={() => editor.moveToOtherSide()}
+			/>
+		{/if}
+
+		{#if selectionPanel}
+			<SelectionPanel
+				entries={selectedEntries}
+				returnTo={selectionPanel.returnTo}
+				onclose={() => editor.closePanel()}
+				ondeselect={(uid: number) => editor.toggleSelect(uid)}
+				onjump={(uid: number) => onjump(uid)}
+				onmove={() => editor.openMoveFromSelection()}
+				ondelete={() => editor.deleteSelectedAndClose()}
+			/>
+		{/if}
+
+		{#if panel?.kind === 'profile'}
+			<ProfilePanel
+				profile={panel.profile}
+				returnTo={panel.returnTo}
+				onclose={() => editor.closePanel()}
+			/>
+		{:else if panel?.kind === 'userLists'}
+			<UserListsPanel
+				pubkey={panel.pubkey}
+				returnTo={panel.returnTo}
+				onclose={() => editor.closePanel()}
+			/>
+		{:else if panel?.kind === 'json'}
+			<JsonPanel
+				event={panel.event}
+				returnTo={panel.returnTo}
+				onclose={() => editor.closePanel()}
+			/>
+		{/if}
+	{/key}
+</div>
