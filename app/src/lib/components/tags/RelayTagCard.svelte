@@ -1,7 +1,7 @@
 <!-- src/lib/components/tags/RelayTagCard.svelte -->
 <!-- atode -->
 <script lang="ts">
-	let { tag, listKind }: { tag: string[]; listKind?: number } = $props();
+	let { tag }: { tag: string[] } = $props();
 </script>
 
 <div>

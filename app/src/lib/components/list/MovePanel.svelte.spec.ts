@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { registerLocale, setLocale } from '@konemono/svelte5-i18n';
-import ja from '#lib/i18n/locales/ja.json';
+import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import MovePanel from './MovePanel.svelte';
 
-beforeAll(async () => {
-	registerLocale('ja', ja);
-	await setLocale('ja');
-});
+setupJaLocale();
 
 function props(count: number, canMoveToSide = true) {
 	return {
@@ -35,7 +31,7 @@ describe('MovePanel.svelte', () => {
 		await page.getByRole('button', { name: '同じリスト内で位置を変える' }).click();
 		expect(p.onreorder).toHaveBeenCalledOnce();
 
-		await page.getByRole('button', { name: '🔒プライベートへ移す' }).click();
+		await page.getByRole('button', { name: 'プライベートへ移す' }).click();
 		expect(p.onmovetoside).toHaveBeenCalledOnce();
 	});
 
@@ -47,7 +43,7 @@ describe('MovePanel.svelte', () => {
 		await expect
 			.element(page.getByRole('button', { name: '選択した3件をまとめて並べ替える' }))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: '🔒プライベートへ移す' })).toBeDisabled();
+		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeDisabled();
 		await expect
 			.element(page.getByText('プライベートタグが未復号のため移動できません'))
 			.toBeVisible();

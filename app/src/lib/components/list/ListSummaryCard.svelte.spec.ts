@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { registerLocale, setLocale } from '@konemono/svelte5-i18n';
-import ja from '#lib/i18n/locales/ja.json';
 import type { Event as NostrEvent } from 'nostr-tools';
+import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import ListSummaryCard from './ListSummaryCard.svelte';
 
-beforeAll(async () => {
-	registerLocale('ja', ja);
-	await setLocale('ja');
-});
+setupJaLocale();
 
 function makeList(): NostrEvent {
 	return {

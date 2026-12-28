@@ -15,5 +15,7 @@
 	aria-label={currentTheme() === 'dark' ? 'ライトテーマに切り替え' : 'ダークテーマに切り替え'}
 	onclick={toggleTheme}
 >
-	{#if currentTheme() === 'dark'}<span class="inline-flex items-center gap-1"><Sun size={14} />ライト</span>{:else}<span class="inline-flex items-center gap-1"><Moon size={14} />ダーク</span>{/if}
+	{#if currentTheme() === 'dark'}<span class="inline-flex items-center gap-1">
+			<Sun size={14} />ライト
+		</span>{:else}<span class="inline-flex items-center gap-1"><Moon size={14} />ダーク</span>{/if}
 </button>

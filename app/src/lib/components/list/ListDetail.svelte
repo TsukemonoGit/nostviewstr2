@@ -31,10 +31,7 @@
 		if (!draft || (draft.sourceId !== list.id && !draft.dirty)) {
 			draft = new ListDraft(list);
 			// 古い uid を参照する表示状態は下書きと一緒に無効になるのでリセットする
-			movingUids = null;
-			panel = null;
-			highlightUid = null;
-			clearHighlightTimer();
+			resetTransientState();
 		}
 	});
 
@@ -116,14 +113,27 @@
 		highlightTimer = undefined;
 	}
 
-	function changeTab(next: 'public' | 'private') {
-		if (next === tab) return;
-		tab = next;
-		// 選択はタブをまたがない。移動モードやパネルもタブ切り替えで閉じる
+	// 移動モード・パネル・ハイライトは uid を参照するため、下書きやタブの切り替えでまとめて閉じる
+	function resetTransientState() {
 		movingUids = null;
 		panel = null;
 		highlightUid = null;
 		clearHighlightTimer();
+	}
+
+	// 削除・移動した uid を並べ替え対象から外し、空になったらモードを終える
+	function removeFromMoving(uids: Iterable<number>) {
+		if (!movingUids) return;
+		const targets = new Set(uids);
+		const rest = movingUids.filter((uid) => !targets.has(uid));
+		movingUids = rest.length > 0 ? rest : null;
+	}
+
+	function changeTab(next: 'public' | 'private') {
+		if (next === tab) return;
+		tab = next;
+		// 選択はタブをまたがない。移動モードやパネルもタブ切り替えで閉じる
+		resetTransientState();
 		draft?.clearSelection();
 	}
 
@@ -156,19 +166,13 @@
 	}
 
 	function deleteEntry(uid: number) {
-		if (movingUids?.includes(uid)) {
-			const rest = movingUids.filter((target) => target !== uid);
-			movingUids = rest.length > 0 ? rest : null;
-		}
+		removeFromMoving([uid]);
 		draft?.deleteTags([uid]);
 	}
 
 	function deleteSelected() {
 		if (!draft) return;
-		if (movingUids) {
-			const rest = movingUids.filter((uid) => !draft?.selected.has(uid));
-			movingUids = rest.length > 0 ? rest : null;
-		}
+		removeFromMoving(draft.selected);
 		draft.deleteTags([...draft.selected]);
 	}
 
@@ -184,19 +188,12 @@
 		const uids = moveEntries.map((entry) => entry.uid);
 		for (const uid of uids) draft.moveToSide(uid, toSide);
 		draft.deselectTags(uids);
-		if (movingUids) {
-			const moved = new Set(uids);
-			const rest = movingUids.filter((uid) => !moved.has(uid));
-			movingUids = rest.length > 0 ? rest : null;
-		}
+		removeFromMoving(uids);
 		panel = null;
 	}
 
 	function discard() {
-		movingUids = null;
-		panel = null;
-		highlightUid = null;
-		clearHighlightTimer();
+		resetTransientState();
 		draft = new ListDraft(list);
 	}
 </script>
@@ -213,9 +210,7 @@
 				<PublicPrivateTabs {tab} onchange={changeTab} />
 
 				{#if tab === 'private' && draft.privateTags === null}
-					<p class="mt-4 text-sm text-on-surface-variant">
-						プライベートタグがあります。表示するには復号が必要です（未実装）。
-					</p>
+					<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateLocked')}</p>
 				{:else}
 					{#if moving}
 						<div
@@ -240,7 +235,7 @@
 							<li>
 								<InsertionLine
 									active={moving !== null}
-									label="ここに差し込む"
+									label={$t('move.insertHere')}
 									oninsert={() => insertAt(i)}
 								/>
 							</li>
@@ -253,7 +248,6 @@
 							>
 								<TagRow
 									selected={draft.selected.has(entry.uid)}
-									tag={entry.tag}
 									moving={moving?.includes(entry.uid) ?? false}
 									onselect={() => draft?.toggleSelect(entry.uid)}
 									onmove={(returnTo: HTMLElement) => {
@@ -266,7 +260,6 @@
 								>
 									<TagCard
 										tag={entry.tag}
-										listKind={draft.kind}
 										onmenuaction={(action: TagMenuAction, returnTo: HTMLElement | null) => {
 											panel = { ...action, returnTo };
 										}}
@@ -277,13 +270,13 @@
 						<li>
 							<InsertionLine
 								active={moving !== null}
-								label="末尾に差し込む"
+								label={$t('move.insertAtEnd')}
 								oninsert={() => insertAt(tags.length)}
 							/>
 						</li>
 					</ul>
 					{#if tags.length === 0}
-						<p class="mt-4 text-sm text-on-surface-variant">タグがありません。</p>
+						<p class="mt-4 text-sm text-on-surface-variant">{$t('list.empty')}</p>
 					{/if}
 				{/if}
 			</div>
@@ -321,7 +314,6 @@
 					{#if selectionPanel}
 						<SelectionPanel
 							entries={selectedEntries}
-							listKind={draft.kind}
 							returnTo={selectionPanel.returnTo}
 							onclose={() => (panel = null)}
 							ondeselect={(uid: number) => draft?.toggleSelect(uid)}

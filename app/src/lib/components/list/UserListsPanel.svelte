@@ -1,6 +1,8 @@
 <!-- src/lib/components/list/UserListsPanel.svelte -->
 <script lang="ts">
+	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 
 	let {
 		pubkey,
@@ -9,17 +11,8 @@
 	}: { pubkey: string; returnTo?: HTMLElement | null; onclose: () => void } = $props();
 </script>
 
-<SidePanel label="この人のリスト" {returnTo} {onclose}>
-	<div class="flex items-center justify-between">
-		<h2 class="font-bold">この人のリスト</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant px-2 py-1 text-xs"
-			onclick={onclose}
-		>
-			閉じる
-		</button>
-	</div>
+<SidePanel label={$t('userLists.title')} {returnTo} {onclose}>
+	<PanelHeader title={$t('userLists.title')} {onclose} />
 	<p class="mt-3 text-xs break-all text-on-surface-variant">{pubkey}</p>
-	<p class="mt-3 text-sm text-on-surface-variant">（未実装）</p>
+	<p class="mt-3 text-sm text-on-surface-variant">{$t('userLists.notImplemented')}</p>
 </SidePanel>

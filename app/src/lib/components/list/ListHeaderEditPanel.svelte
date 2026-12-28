@@ -6,6 +6,7 @@
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 
 	let { draft, onclose }: { draft: ListDraft; onclose: () => void } = $props();
 
@@ -20,16 +21,7 @@
 </script>
 
 <SidePanel label={$t('listEdit.title')} {onclose}>
-	<div class="flex items-center justify-between">
-		<h2 class="font-bold">{$t('listEdit.title')}</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-			onclick={onclose}
-		>
-			{$t('tagEdit.close')}
-		</button>
-	</div>
+	<PanelHeader title={$t('listEdit.title')} {onclose} />
 
 	<p class="mt-2 text-xs text-on-surface-variant">
 		kind {draft.kind}{#if draft.identifier}· identifier: {draft.identifier}{/if}
@@ -48,8 +40,7 @@
 			<textarea
 				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
 				rows="4"
-				bind:value={description}
-			></textarea>
+				bind:value={description}></textarea>
 		</label>
 		<label class="block text-xs">
 			{$t('listEdit.image')}

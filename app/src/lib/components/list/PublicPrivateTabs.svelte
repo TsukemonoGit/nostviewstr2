@@ -1,6 +1,7 @@
 <!-- src/lib/components/list/PublicPrivateTabs.svelte -->
 <script lang="ts">
 	import { Lock } from '@lucide/svelte';
+	import { t } from '@konemono/svelte5-i18n';
 	let {
 		tab,
 		onchange
@@ -17,7 +18,7 @@
 			: 'bg-surface text-on-surface-variant hover:bg-surface-container'}"
 		onclick={() => onchange('public')}
 	>
-		パブリック
+		{$t('list.public')}
 	</button>
 	<button
 		type="button"
@@ -28,6 +29,6 @@
 			: 'bg-surface text-on-surface-variant hover:bg-surface-container'}"
 		onclick={() => onchange('private')}
 	>
-		<span class="inline-flex items-center gap-1"><Lock size={14} />プライベート</span>
+		<span class="inline-flex items-center gap-1"><Lock size={14} />{$t('list.private')}</span>
 	</button>
 </div>

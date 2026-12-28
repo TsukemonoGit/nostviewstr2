@@ -12,14 +12,11 @@
 	import WordTagCard from '#lib/components/tags/WordTagCard.svelte';
 	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
-	// listKindは'r'タグの解釈（リレーかURLか）などで使う
 	let {
 		tag,
-		listKind,
 		onmenuaction
 	}: {
 		tag: string[];
-		listKind?: number;
 		onmenuaction?: (action: TagMenuAction, returnTo: HTMLElement | null) => void;
 	} = $props();
 </script>
@@ -35,7 +32,7 @@
 {:else if tag[0] === 'word'}
 	<WordTagCard {tag} />
 {:else if tag[0] === 'relay' || tag[0] === 'r'}
-	<RelayTagCard {tag} {listKind} />
+	<RelayTagCard {tag} />
 {:else if tag[0] === 'group'}
 	<GroupTagCard {tag} />
 {:else if tag[0] === 'emoji'}

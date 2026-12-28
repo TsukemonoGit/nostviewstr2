@@ -1,7 +1,9 @@
 <!-- src/lib/components/list/JsonPanel.svelte -->
 <script lang="ts">
 	import type { Event as NostrEvent } from 'nostr-tools';
+	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 
 	let {
 		event,
@@ -10,16 +12,7 @@
 	}: { event: NostrEvent; returnTo?: HTMLElement | null; onclose: () => void } = $props();
 </script>
 
-<SidePanel label="生JSON" {returnTo} {onclose}>
-	<div class="flex items-center justify-between">
-		<h2 class="font-bold">生JSON</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant px-2 py-1 text-xs"
-			onclick={onclose}
-		>
-			閉じる
-		</button>
-	</div>
+<SidePanel label={$t('json.title')} {returnTo} {onclose}>
+	<PanelHeader title={$t('json.title')} {onclose} />
 	<pre class="mt-3 text-xs break-all whitespace-pre-wrap">{JSON.stringify(event, null, 2)}</pre>
 </SidePanel>

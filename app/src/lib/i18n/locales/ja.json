@@ -1,13 +1,19 @@
 {
+	"common": {
+		"close": "閉じる"
+	},
 	"list": {
 		"moveHere": "ここに移動",
 		"tagCount": "タグ{count}件",
 		"tagCountUnknown": "タグ？件",
-		"tagCountUnknownHint": "プライベートタグは未復号のため件数が分かりません"
+		"tagCountUnknownHint": "プライベートタグは未復号のため件数が分かりません",
+		"public": "パブリック",
+		"private": "プライベート",
+		"empty": "タグがありません。",
+		"privateLocked": "プライベートタグがあります。表示するには復号が必要です（未実装）。"
 	},
 	"tagEdit": {
 		"title": "タグ編集",
-		"close": "閉じる",
 		"tagName": "タグ名",
 		"apply": "適用",
 		"applyNote": "(下書きに反映）",
@@ -54,7 +60,9 @@
 		"toAnotherList": "別のリストへ移す（未実装）",
 		"moving": "移動中",
 		"movingCount": "移動中（{count}件）",
-		"cancel": "中止"
+		"cancel": "中止",
+		"insertHere": "ここに差し込む",
+		"insertAtEnd": "末尾に差し込む"
 	},
 	"selection": {
 		"count": "{count}件選択中",
@@ -92,5 +100,24 @@
 		"invalid": "有効なリレーURLを入力してください",
 		"reconnect": "再接続",
 		"remove": "削除"
+	},
+	"tagCard": {
+		"expand": "開く",
+		"collapse": "閉じる",
+		"eventNotFound": "（イベント未取得）"
+	},
+	"tagRow": {
+		"select": "選択"
+	},
+	"profile": {
+		"title": "プロフィール",
+		"unknownName": "（名前なし）"
+	},
+	"userLists": {
+		"title": "この人のリスト",
+		"notImplemented": "（未実装）"
+	},
+	"json": {
+		"title": "生JSON"
 	}
 }

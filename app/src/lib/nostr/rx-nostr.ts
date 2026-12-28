@@ -94,7 +94,6 @@ export function getRxNostr(): RxNostr {
 		});
 		// 10002取得前でも閲覧用追加リレーにはつないでおく
 		applyRelays();
-
 	}
 	return rxNostr;
 }

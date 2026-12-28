@@ -106,7 +106,9 @@
 						aria-haspopup="dialog"
 						onclick={() => (sheetOpen = true)}
 					>
-						<span class="inline-flex items-center gap-1 text-sm text-on-surface-variant">リストを切り替える<ChevronDown size={14} /></span>
+						<span class="inline-flex items-center gap-1 text-sm text-on-surface-variant">
+							リストを切り替える<ChevronDown size={14} />
+						</span>
 						<ListSummaryCard list={selectedList} />
 					</button>
 				{/if}

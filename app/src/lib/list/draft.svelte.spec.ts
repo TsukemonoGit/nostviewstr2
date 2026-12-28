@@ -77,10 +77,52 @@ describe('ListDraft', () => {
 	});
 
 	it('updateMetadata は変更と空欄化を反映して dirty にする', () => {
-		const draft = new ListDraft(makeList([['d', 'mylist'], ['title', '題']]));
+		const draft = new ListDraft(
+			makeList([
+				['d', 'mylist'],
+				['title', '題']
+			])
+		);
 		draft.updateMetadata({ title: '', description: '新しい説明', image: '' });
 		expect(draft.title).toBe('');
 		expect(draft.description).toBe('新しい説明');
+		expect(draft.dirty).toBe(true);
+	});
+
+	it('moveToSide は対象を反対側の末尾へ移して dirty にする', () => {
+		const draft = makeDraft('one', 'two', 'three');
+		const two = uidOf(draft, 'two');
+		draft.moveToSide(two, 'private');
+
+		expect(draft.publicTags.map((t) => t.tag[1])).toEqual(['one', 'three']);
+		expect(draft.privateTags?.map((t) => t.tag[1])).toEqual(['two']);
+		expect(draft.dirty).toBe(true);
+	});
+
+	it('moveToSide は未復号のプライベートタグがあるとき操作を拒否する', () => {
+		const draft = new ListDraft(
+			makeList(
+				[
+					['d', 'mylist'],
+					['word', 'one']
+				],
+				'encrypted'
+			)
+		);
+
+		expect(() => draft.moveToSide(draft.publicTags[0].uid, 'private')).toThrow();
+		expect(draft.dirty).toBe(false);
+	});
+
+	it('updateTag は内容が同じなら dirty にせず、変われば反映する', () => {
+		const draft = makeDraft('one');
+		const uid = uidOf(draft, 'one');
+
+		draft.updateTag(uid, ['word', 'one']);
+		expect(draft.dirty).toBe(false);
+
+		draft.updateTag(uid, ['word', 'changed']);
+		expect(draft.publicTags.map((t) => t.tag[1])).toEqual(['changed']);
 		expect(draft.dirty).toBe(true);
 	});
 

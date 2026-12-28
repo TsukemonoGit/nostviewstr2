@@ -12,10 +12,10 @@
 // プライベートへ移すときだけ。公開側だけの編集では
 // 元のcontentをそのまま付け直すので復号しない。
 
-export async function decryptPrivateTags(_content: string): Promise<string[][]> {
-	throw new Error('プライベートタグの復号は未実装です');
+export function decryptPrivateTags(_content: string): Promise<string[][]> {
+	return Promise.reject(new Error('プライベートタグの復号は未実装です'));
 }
 
-export async function encryptPrivateTags(_tags: string[][]): Promise<string> {
-	throw new Error('プライベートタグの暗号化は未実装です');
+export function encryptPrivateTags(_tags: string[][]): Promise<string> {
+	return Promise.reject(new Error('プライベートタグの暗号化は未実装です'));
 }

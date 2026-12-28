@@ -1,13 +1,19 @@
 {
+	"common": {
+		"close": "Close"
+	},
 	"list": {
 		"moveHere": "Move here",
 		"tagCount": "Tags: {count}",
 		"tagCountUnknown": "Tags: ?",
-		"tagCountUnknownHint": "Private tags are not decrypted, so the count is unknown"
+		"tagCountUnknownHint": "Private tags are not decrypted, so the count is unknown",
+		"public": "Public",
+		"private": "Private",
+		"empty": "No tags.",
+		"privateLocked": "There are private tags. Decryption is required to view them (not implemented)."
 	},
 	"tagEdit": {
 		"title": "Edit tag",
-		"close": "Close",
 		"tagName": "Tag name",
 		"apply": "Apply",
 		"applyNote": "(Reflected in draft)",
@@ -54,7 +60,9 @@
 		"toAnotherList": "Move to another list (not implemented)",
 		"moving": "Moving",
 		"movingCount": "Moving ({count})",
-		"cancel": "Cancel"
+		"cancel": "Cancel",
+		"insertHere": "Insert here",
+		"insertAtEnd": "Insert at end"
 	},
 	"selection": {
 		"count": "{count} selected",
@@ -92,5 +100,24 @@
 		"invalid": "Enter a valid relay URL",
 		"reconnect": "Reconnect",
 		"remove": "Remove"
+	},
+	"tagCard": {
+		"expand": "Open",
+		"collapse": "Close",
+		"eventNotFound": "(Event not fetched) "
+	},
+	"tagRow": {
+		"select": "Select"
+	},
+	"profile": {
+		"title": "Profile",
+		"unknownName": "(No name)"
+	},
+	"userLists": {
+		"title": "Lists by this user",
+		"notImplemented": "(Not implemented)"
+	},
+	"json": {
+		"title": "Raw JSON"
 	}
 }

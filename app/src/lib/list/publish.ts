@@ -10,6 +10,6 @@
 // 3. kind / tags / content でイベントを組み立て、署名してリレーへ送る
 import type { ListDraft } from './draft.svelte.ts';
 
-export async function publishDraft(_draft: ListDraft): Promise<void> {
-	throw new Error('書き込みは未実装です');
+export function publishDraft(_draft: ListDraft): Promise<void> {
+	return Promise.reject(new Error('書き込みは未実装です'));
 }

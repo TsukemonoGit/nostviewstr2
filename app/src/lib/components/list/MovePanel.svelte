@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 
 	let {
 		side,
@@ -31,16 +32,7 @@
 </script>
 
 <SidePanel label={title} {returnTo} {onclose}>
-	<div class="flex items-center justify-between gap-2">
-		<h2 class="font-bold">{title}</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-			onclick={onclose}
-		>
-			{$t('tagEdit.close')}
-		</button>
-	</div>
+	<PanelHeader {title} {onclose} />
 
 	<div class="mt-3 space-y-2">
 		<button

@@ -2,13 +2,14 @@
 <!-- リレー接続状況ボタン＋パネル。閲覧用追加リレー（read専用）の追加・削除もここ -->
 <script lang="ts">
 	import { Circle, Plus, RadioTower, RefreshCcw, Trash2 } from '@lucide/svelte';
-	import type { ConnectionState } from 'rx-nostr';
 	import {
-		baseRelayUrls,
 		cleanRelayUrl,
 		countErrorRelays,
 		currentRelayUrls,
-		overallRelayState,
+		overallRelayState
+	} from '#lib/nostr/relayUrls.ts';
+	import {
+		baseRelayUrls,
 		relayStateMap,
 		viewerRelays,
 		addViewerRelay,
@@ -48,7 +49,6 @@
 		}
 	}
 
-
 	function add() {
 		if (addViewerRelay(input)) {
 			input = '';
@@ -65,6 +65,33 @@
 	}
 </script>
 
+{#snippet relayItem(url: string, removable: boolean)}
+	{let state = $derived(relayStateMap.get(cleanRelayUrl(url)))}
+	<li class="flex items-center gap-2 text-sm break-all">
+		<Popover label="{url} status" contentClass="w-auto px-3 py-2">
+			{#snippet trigger()}
+				<Circle size={20} class="{stateTextColor(state)} min-w-[20px] fill-current" />
+			{/snippet}
+			{state}
+		</Popover>
+		<span class="min-w-0 flex-1">{url}</span>
+		{#if state === 'error'}
+			<button
+				type="button"
+				aria-label={$t('relayStatus.reconnect')}
+				onclick={() => reconnectRelay(url)}
+			>
+				<RefreshCcw size={14} />
+			</button>
+		{/if}
+		{#if removable}
+			<button type="button" aria-label={$t('relayStatus.remove')} onclick={() => remove(url)}>
+				<Trash2 size={14} />
+			</button>
+		{/if}
+	</li>
+{/snippet}
+
 <div class="fixed top-3 right-28 z-50">
 	<Popover
 		label={$t('relayStatus.title')}
@@ -80,45 +107,14 @@
 		<h3 class="mt-3 text-xs font-bold text-on-surface-variant">{$t('relayStatus.userRelays')}</h3>
 		<ul class="mt-1 space-y-1">
 			{#each baseUrls as url (url)}
-				{let state = $derived(relayStateMap.get(cleanRelayUrl(url)))}
-				<li class="flex items-center gap-2 text-sm break-all">
-					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
-						{#snippet trigger()}
-							<Circle size={20} class="{stateTextColor(state)} min-w-[20px] fill-current" />
-						{/snippet}
-						{state}
-					</Popover>
-					<span class="min-w-0 flex-1">{url}</span>
-					{#if state === 'error'}
-						<button type="button" aria-label={$t('relayStatus.reconnect')} onclick={() => reconnectRelay(url)}>
-							<RefreshCcw size={14} />
-						</button>
-					{/if}
-				</li>
+				{@render relayItem(url, false)}
 			{/each}
 		</ul>
 
 		<h3 class="mt-4 text-xs font-bold text-on-surface-variant">{$t('relayStatus.viewerRelays')}</h3>
 		<ul class="mt-1 space-y-1">
 			{#each viewerRelays.urls as url (url)}
-				{let state = $derived(relayStateMap.get(cleanRelayUrl(url)))}
-				<li class="flex items-center gap-2 text-sm break-all">
-					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
-						{#snippet trigger()}
-							<Circle size={20} class="{stateTextColor(state)} min-w-[20px] fill-current" />
-						{/snippet}
-						{state}
-					</Popover>
-					<span class="min-w-0 flex-1">{url}</span>
-					{#if state === 'error'}
-						<button type="button" aria-label={$t('relayStatus.reconnect')} onclick={() => reconnectRelay(url)}>
-							<RefreshCcw size={14} />
-						</button>
-					{/if}
-					<button type="button" aria-label={$t('relayStatus.remove')} onclick={() => remove(url)}>
-						<Trash2 size={14} />
-					</button>
-				</li>
+				{@render relayItem(url, true)}
 			{/each}
 		</ul>
 

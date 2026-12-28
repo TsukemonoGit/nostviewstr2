@@ -1,7 +1,9 @@
 <!-- src/lib/components/list/ProfilePanel.svelte -->
 <script lang="ts">
 	import type { ProfileContent } from 'applesauce-core/helpers';
+	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 
 	let {
 		profile,
@@ -9,20 +11,11 @@
 		onclose
 	}: { profile: ProfileContent; returnTo?: HTMLElement | null; onclose: () => void } = $props();
 
-	const name = $derived(profile.display_name || profile.name || '（名前なし）');
+	const name = $derived(profile.display_name || profile.name || $t('profile.unknownName'));
 </script>
 
-<SidePanel label="プロフィール" {returnTo} {onclose}>
-	<div class="flex items-center justify-between">
-		<h2 class="font-bold">プロフィール</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant px-2 py-1 text-xs"
-			onclick={onclose}
-		>
-			閉じる
-		</button>
-	</div>
+<SidePanel label={$t('profile.title')} {returnTo} {onclose}>
+	<PanelHeader title={$t('profile.title')} {onclose} />
 	<div class="mt-3 flex items-center gap-3">
 		{#if profile.picture}
 			<img src={profile.picture} alt="" class="h-12 w-12 rounded-full object-cover" />

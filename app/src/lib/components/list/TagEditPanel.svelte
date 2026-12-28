@@ -6,6 +6,7 @@
 	import { TAG_FIELD_LABELS } from '#lib/tags/tagFields.ts';
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 
 	let {
 		entry,
@@ -32,16 +33,7 @@
 </script>
 
 <SidePanel label={$t('tagEdit.title')} {onclose}>
-	<div class="flex items-center justify-between">
-		<h2 class="font-bold">{$t('tagEdit.title')}（{entry.tag[0]}）</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-			onclick={onclose}
-		>
-			{$t('tagEdit.close')}
-		</button>
-	</div>
+	<PanelHeader title={`${$t('tagEdit.title')}（${entry.tag[0]}）`} {onclose} />
 
 	<div class="mt-3 space-y-2">
 		{#each [...fields.keys()] as i (i)}
