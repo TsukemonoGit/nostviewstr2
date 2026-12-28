@@ -24,7 +24,7 @@
 	const errorCount = $derived.by(() => {
 		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
 		return urls.filter((u) => {
-			const state = relayStateMap.get(u);
+			const state = relayStateMap.get(u.replace(/\/$/, ''));
 			return state && ERROR_STATES.includes(state);
 		}).length;
 	});
@@ -33,7 +33,7 @@
 		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
 		const counts = new Map<string, number>();
 		for (const u of urls) {
-			const state = relayStateMap.get(u);
+			const state = relayStateMap.get(u.replace(/\/$/, ''));
 			if (state) counts.set(state, (counts.get(state) ?? 0) + 1);
 		}
 		let overall: string | undefined;
@@ -119,7 +119,7 @@
 		<h3 class="mt-3 text-xs font-bold text-on-surface-variant">{$t('relayStatus.userRelays')}</h3>
 		<ul class="mt-1 space-y-1">
 			{#each baseUrls as url (url)}
-				{let state = $derived(relayStateMap.get(url))}
+				{let state = $derived(relayStateMap.get(url.replace(/\/$/, '')))}
 				<li class="flex items-center gap-2 text-sm break-all">
 					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
 						{#snippet trigger()}
@@ -140,7 +140,7 @@
 		<h3 class="mt-4 text-xs font-bold text-on-surface-variant">{$t('relayStatus.viewerRelays')}</h3>
 		<ul class="mt-1 space-y-1">
 			{#each viewerRelays.urls as url (url)}
-				{let state = $derived(relayStateMap.get(url))}
+				{let state = $derived(relayStateMap.get(url.replace(/\/$/, '')))}
 				<li class="flex items-center gap-2 text-sm break-all">
 					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
 						{#snippet trigger()}
