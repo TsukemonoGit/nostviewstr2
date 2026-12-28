@@ -107,10 +107,10 @@
 <div class="fixed top-3 right-28 z-50">
 	<Popover
 		label={$t('relayStatus.title')}
-		triggerClass="flex items-end gap-0.5 hover:opacity-75 active:opacity-50"
+		triggerClass="flex items-end gap-0.5 rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs text-on-surface shadow-sm hover:bg-surface-container"
 	>
 		{#snippet trigger()}
-			<RadioTower size={20} class="{iconColor} hover:opacity-75 active:opacity-50" />
+			<RadioTower size={16} class={iconColor} />
 			{#if viewerRelays.urls.length > 0}<Plus size={12} />{/if}
 			<div class="text-xs font-bold text-red-500">{errorCount !== 0 ? errorCount : ''}</div>
 		{/snippet}
