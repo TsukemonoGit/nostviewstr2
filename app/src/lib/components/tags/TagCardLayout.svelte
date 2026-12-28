@@ -32,6 +32,7 @@
 			<button
 				type="button"
 				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
+				aria-expanded={expanded}
 				onclick={() => (expanded = !expanded)}
 			>
 				{expanded ? $t('tagCard.collapse') : $t('tagCard.expand')}
