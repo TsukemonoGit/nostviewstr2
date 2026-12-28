@@ -5,6 +5,10 @@
 	import type { ConnectionState } from 'rx-nostr';
 	import {
 		baseRelayUrls,
+		cleanRelayUrl,
+		countErrorRelays,
+		currentRelayUrls,
+		overallRelayState,
 		relayStateMap,
 		viewerRelays,
 		addViewerRelay,
@@ -14,38 +18,14 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import Popover from '#lib/components/ui/Popover.svelte';
 
-	const ERROR_STATES: ConnectionState[] = ['error', 'rejected', 'terminated'];
-
 	let input = $state('');
 	let invalid = $state(false);
 
 	const baseUrls = $derived(baseRelayUrls.urls);
-	// 今表示してるリレー（10002由来＋閲覧用）だけ数える。過去に接続した分は含めない
-	const errorCount = $derived.by(() => {
-		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
-		return urls.filter((u) => {
-			const state = relayStateMap.get(u);
-			return state && ERROR_STATES.includes(state);
-		}).length;
-	});
+	const currentUrls = $derived(currentRelayUrls(baseUrls, viewerRelays.urls));
+	const errorCount = $derived(countErrorRelays(currentUrls, relayStateMap));
 	// アイコン色はlumilumiと同じく、最も多い接続状態の色
-	const iconColor = $derived.by(() => {
-		const urls = [...new Set([...baseUrls, ...viewerRelays.urls])];
-		const counts = new Map<string, number>();
-		for (const u of urls) {
-			const state = relayStateMap.get(u);
-			if (state) counts.set(state, (counts.get(state) ?? 0) + 1);
-		}
-		let overall: string | undefined;
-		let max = 0;
-		for (const [state, count] of counts) {
-			if (count > max) {
-				max = count;
-				overall = state;
-			}
-		}
-		return stateTextColor(overall);
-	});
+	const iconColor = $derived(stateTextColor(overallRelayState(currentUrls, relayStateMap)));
 
 	// lumilumiのgetColorと同じ対応
 	function stateTextColor(state: string | undefined): string {
@@ -68,25 +48,6 @@
 		}
 	}
 
-	function stateColor(state: ConnectionState | undefined): string {
-		switch (state) {
-			case 'connecting':
-				return 'bg-blue-500';
-			case 'connected':
-				return 'bg-green-500';
-			case 'waiting-for-retrying':
-			case 'retrying':
-				return 'bg-yellow-500';
-			case 'dormant':
-				return 'bg-purple-500';
-			case 'error':
-			case 'rejected':
-			case 'terminated':
-				return 'bg-red-500';
-			default:
-				return 'bg-gray-500';
-		}
-	}
 
 	function add() {
 		if (addViewerRelay(input)) {
@@ -119,7 +80,7 @@
 		<h3 class="mt-3 text-xs font-bold text-on-surface-variant">{$t('relayStatus.userRelays')}</h3>
 		<ul class="mt-1 space-y-1">
 			{#each baseUrls as url (url)}
-				{let state = $derived(relayStateMap.get(url))}
+				{let state = $derived(relayStateMap.get(cleanRelayUrl(url)))}
 				<li class="flex items-center gap-2 text-sm break-all">
 					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
 						{#snippet trigger()}
@@ -140,7 +101,7 @@
 		<h3 class="mt-4 text-xs font-bold text-on-surface-variant">{$t('relayStatus.viewerRelays')}</h3>
 		<ul class="mt-1 space-y-1">
 			{#each viewerRelays.urls as url (url)}
-				{let state = $derived(relayStateMap.get(url))}
+				{let state = $derived(relayStateMap.get(cleanRelayUrl(url)))}
 				<li class="flex items-center gap-2 text-sm break-all">
 					<Popover label="{url} status" contentClass="w-auto px-3 py-2">
 						{#snippet trigger()}
