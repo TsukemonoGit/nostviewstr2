@@ -13,7 +13,7 @@
 		<button
 			type="button"
 			aria-label={label}
-			class="group absolute inset-x-0 -top-3 z-10 flex h-6 cursor-pointer items-center gap-2 px-2 text-primary focus-visible:outline-none"
+			class="group absolute inset-x-0 -top-3 z-10 flex h-6 items-center gap-2 px-2 text-primary focus-visible:outline-none"
 			onclick={oninsert}
 		>
 			<span

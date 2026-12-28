@@ -4,6 +4,7 @@
      画像など文字でないものが入っても、折り返し指定は文字にしか効かない -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '@konemono/svelte5-i18n';
 
 	let {
 		header,
@@ -31,9 +32,10 @@
 			<button
 				type="button"
 				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
+				aria-expanded={expanded}
 				onclick={() => (expanded = !expanded)}
 			>
-				{expanded ? '閉じる' : '開く'}
+				{expanded ? $t('tagCard.collapse') : $t('tagCard.expand')}
 			</button>
 		{/if}
 	</div>

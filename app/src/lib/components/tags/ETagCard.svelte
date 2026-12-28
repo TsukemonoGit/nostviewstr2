@@ -1,5 +1,6 @@
 <!-- src/lib/components/tags/ETagCard.svelte -->
 <script lang="ts">
+	import { t } from '@konemono/svelte5-i18n';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	// eventLoader登録のため
 	import '#lib/nostr/rx-nostr.ts';
@@ -27,7 +28,9 @@
 		{#if $event$}
 			<UserSummary pubkey={$event$.pubkey} {relay} {onmenuaction} />
 		{:else}
-			<p class="min-w-0 flex-1 truncate text-sm text-on-surface-variant">（イベント未取得）{id}</p>
+			<p class="min-w-0 flex-1 truncate text-sm text-on-surface-variant">
+				{$t('tagCard.eventNotFound')}{id}
+			</p>
 		{/if}
 	{/snippet}
 

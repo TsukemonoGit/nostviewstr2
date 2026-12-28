@@ -5,11 +5,8 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
 
-	let {
-		draft,
-		tab,
-		onedit
-	}: { draft: ListDraft; tab: 'public' | 'private'; onedit: () => void } = $props();
+	let { draft, tab, onedit }: { draft: ListDraft; tab: 'public' | 'private'; onedit: () => void } =
+		$props();
 
 	// 表示中のタブのタグ数。未復号（null）は0件ではなく「？件」にする
 	const tagCount = $derived(

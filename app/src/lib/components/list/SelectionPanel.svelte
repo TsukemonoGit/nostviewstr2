@@ -4,11 +4,11 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import type { DraftTag } from '#lib/list/draft.svelte.ts';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 	import TagCard from '#lib/components/tags/TagCard.svelte';
 
 	let {
 		entries,
-		listKind,
 		returnTo = null,
 		onclose,
 		ondeselect,
@@ -17,7 +17,6 @@
 		ondelete
 	}: {
 		entries: DraftTag[];
-		listKind: number;
 		returnTo?: HTMLElement | null;
 		onclose: () => void;
 		ondeselect: (uid: number) => void;
@@ -28,20 +27,12 @@
 </script>
 
 <SidePanel label={$t('selectionPanel.title')} {returnTo} {onclose}>
-	<div class="mb-2 flex items-center justify-between gap-4">
-		<h2 class="font-bold">
-			{$t('selectionPanel.title')}
+	<div class="mb-2">
+		<PanelHeader title={$t('selectionPanel.title')} {onclose}>
 			<span class="ml-1 text-sm font-normal text-on-surface-variant">
 				{$t('selection.count', { count: entries.length })}
 			</span>
-		</h2>
-		<button
-			type="button"
-			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-			onclick={onclose}
-		>
-			{$t('tagEdit.close')}
-		</button>
+		</PanelHeader>
 	</div>
 
 	<!-- 個別解除はメインリストと同じチェックボックスで表す。✕ は削除と紛らわしいので使わない -->
@@ -56,7 +47,7 @@
 					onchange={() => ondeselect(entry.uid)}
 				/>
 				<div class="min-w-0 flex-1">
-					<TagCard tag={entry.tag} {listKind} />
+					<TagCard tag={entry.tag} />
 				</div>
 				<button
 					type="button"

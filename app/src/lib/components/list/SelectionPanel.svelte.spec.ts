@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { registerLocale, setLocale } from '@konemono/svelte5-i18n';
-import ja from '#lib/i18n/locales/ja.json';
+import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import SelectionPanel from './SelectionPanel.svelte';
 
-beforeAll(async () => {
-	registerLocale('ja', ja);
-	await setLocale('ja');
-});
+setupJaLocale();
 
 function props() {
 	return {
@@ -16,7 +12,6 @@ function props() {
 			{ uid: 1, tag: ['word', 'alpha'] },
 			{ uid: 2, tag: ['word', 'beta'] }
 		],
-		listKind: 30000,
 		onclose: vi.fn(),
 		ondeselect: vi.fn(),
 		onjump: vi.fn(),

@@ -9,7 +9,6 @@
 
 	let {
 		selected,
-		tag,
 		moving,
 		onselect,
 		onedit,
@@ -18,7 +17,6 @@
 		children
 	}: {
 		selected: boolean;
-		tag: string[];
 		moving: boolean;
 		onselect: () => void;
 		onedit: () => void;
@@ -29,7 +27,13 @@
 </script>
 
 <div class="flex items-start gap-2 rounded {moving ? 'outline-2 outline-primary' : ''}">
-	<input type="checkbox" class="mt-2" checked={selected} onchange={onselect} aria-label="選択" />
+	<input
+		type="checkbox"
+		class="mt-2"
+		checked={selected}
+		onchange={onselect}
+		aria-label={$t('tagRow.select')}
+	/>
 	<div class="min-w-0 flex-1">
 		{@render children()}
 	</div>

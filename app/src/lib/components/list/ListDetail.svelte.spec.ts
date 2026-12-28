@@ -1,15 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { registerLocale, setLocale } from '@konemono/svelte5-i18n';
-import ja from '#lib/i18n/locales/ja.json';
 import type { Event as NostrEvent } from 'nostr-tools';
+import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import ListDetail from './ListDetail.svelte';
 
-beforeAll(async () => {
-	registerLocale('ja', ja);
-	await setLocale('ja');
-});
+setupJaLocale();
 
 function makeList(...words: string[]): NostrEvent {
 	return {
@@ -104,7 +100,7 @@ describe('ListDetail.svelte 複数選択', () => {
 		checkbox(0).click();
 		await expect.poll(() => dockText()).toContain('1件選択中');
 
-		await page.getByRole('tab', { name: '🔒 プライベート' }).click();
+		await page.getByRole('tab', { name: 'プライベート' }).click();
 		await expect.poll(() => dockText()).not.toContain('件選択中');
 
 		await page.getByRole('tab', { name: 'パブリック' }).click();
@@ -131,13 +127,13 @@ describe('ListDetail.svelte 複数選択', () => {
 		await page.getByRole('button', { name: '実行' }).click();
 		await page.getByRole('button', { name: '移動' }).click();
 		await expect.element(page.getByRole('dialog', { name: '2件を移動' })).toBeVisible();
-		await page.getByRole('button', { name: '🔒プライベートへ移す' }).click();
+		await page.getByRole('button', { name: 'プライベートへ移す' }).click();
 
 		await expect.poll(() => rowWords()).toEqual(['beta']);
 		await expect.poll(() => dockText()).not.toContain('件選択中');
 
 		// 移動先の確認: 削除ではなくプライベート側に順番どおり残っていること
-		await page.getByRole('tab', { name: '🔒 プライベート' }).click();
+		await page.getByRole('tab', { name: 'プライベート' }).click();
 		await expect.poll(() => rowWords()).toEqual(['alpha', 'gamma']);
 	});
 

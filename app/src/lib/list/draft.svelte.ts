@@ -157,22 +157,35 @@ export class ListDraft {
 		if (this.privateTags === null) throw new Error('プライベートタグが未復号です');
 		const fromSide = toSide === 'public' ? 'private' : 'public';
 		const from = fromSide === 'public' ? this.publicTags : this.privateTags;
-		if (!from) return;
 		const index = from.findIndex((t) => t.uid === uid);
 		if (index === -1) return;
-		const [entry] = from.splice(index, 1);
-		if (fromSide === 'public') this.publicTags = [...from];
-		else this.privateTags = [...from];
-		if (toSide === 'public') this.publicTags = [...this.publicTags, entry];
-		else this.privateTags = [...this.privateTags, entry];
+		const entry = from[index];
+		// $state の配列を直接 splice せず、新しい配列に置き換える
+		const rest = [...from.slice(0, index), ...from.slice(index + 1)];
+		const to = toSide === 'public' ? this.publicTags : this.privateTags;
+		if (fromSide === 'public') this.publicTags = rest;
+		else this.privateTags = rest;
+		if (toSide === 'public') this.publicTags = [...to, entry];
+		else this.privateTags = [...to, entry];
 		this.#touch();
 	}
 
 	updateTag(uid: number, tag: string[]) {
+		let changed = false;
 		const apply = (tags: DraftTag[]) =>
-			tags.map((t) => (t.uid === uid ? { uid, tag: [...tag] } : t));
-		this.publicTags = apply(this.publicTags);
-		if (this.privateTags) this.privateTags = apply(this.privateTags);
+			tags.map((t) => {
+				if (t.uid !== uid) return t;
+				const same =
+					t.tag.length === tag.length && t.tag.every((value, index) => value === tag[index]);
+				if (same) return t;
+				changed = true;
+				return { uid, tag: [...tag] };
+			});
+		const publicTags = apply(this.publicTags);
+		const privateTags = this.privateTags ? apply(this.privateTags) : this.privateTags;
+		if (!changed) return;
+		this.publicTags = publicTags;
+		this.privateTags = privateTags;
 		this.#touch();
 	}
 
