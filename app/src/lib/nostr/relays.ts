@@ -1,7 +1,8 @@
-// src/lib/nostr/relays.ts
-// デバッグ用の確認先。
-// こーしゃん(10002はルミリレーのみ)
-export const testRelays = ['wss://relay.lumilumi.app'];
-
-// デバッグ用：初期ページから移動する先のnpub
-export const testNpub = 'npub1fghdzxmjl72w8h9mux9wx27r6u3tygg57dzz4gr520x6ak4hvquscrxt83';
+// lib/nostr/relays.ts
+export const search10002Relays = [
+	'wss://purplepag.es',
+	'wss://indexer.coracle.social',
+	'wss://directory.yabu.me',
+	'wss://user.kindpag.es',
+	'wss://profiles.nostr1.com'
+];

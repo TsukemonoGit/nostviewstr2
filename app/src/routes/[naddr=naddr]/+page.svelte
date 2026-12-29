@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward, watchRelayList } from '#lib/nostr/rx-nostr.ts';
-	import { testRelays } from '#lib/nostr/relays.ts';
+	import { testRelays } from '#lib/vitest-examples/constants.ts';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import type { PageProps } from './$types';
 
