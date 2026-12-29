@@ -86,8 +86,23 @@
 	},
 	"unsaved": {
 		"message": "You have unsaved changes",
-		"write": "Write (not implemented)",
-		"discard": "Discard"
+		"write": "Publish",
+		"writing": "Publishing…",
+		"writingProgress": "Publishing… ({done}/{total} responded)",
+		"writeFailed": "Failed to publish",
+		"discard": "Discard",
+		"loginRequired": "Log in to publish",
+		"notOwner": "Only the list author can publish"
+	},
+	"publish": {
+		"done": "Published",
+		"partial": "Published ({ok}/{total} relays succeeded)",
+		"allFailed": "Could not publish",
+		"close": "Close",
+		"relayOk": "OK",
+		"relayRejected": "Rejected",
+		"relayTimeout": "No response",
+		"relayPending": "Waiting"
 	},
 	"listEdit": {
 		"title": "Edit list info",

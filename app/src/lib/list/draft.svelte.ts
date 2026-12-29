@@ -1,6 +1,6 @@
 // src/lib/list/draft.svelte.ts
 // リスト編集の下書き。画面の形（レイアウト）を知らない状態・操作だけを持つ。
-// 書き込み（署名・送信）はここではやらない。書く場所は publish.ts（未実装）。
+// 書き込み（署名・送信）はここではやらない。書く場所は publish.ts。
 // プライベートタグの復号・暗号化は private.ts に任せ、呼び出し元が setPrivateTags で反映する。
 // 未復号の間は privateTags が null になり、側移動などの操作はできない。
 // 公開側だけの編集では復号せず、sourceContent をそのまま付け直す。
@@ -26,14 +26,15 @@ export function isMetadataTag(tagName: string): boolean {
 }
 
 export class ListDraft {
-	// 元イベントの識別。別イベントに切り替わったら作り直す
-	readonly sourceId: string;
+	// 元イベントの識別。別イベントに切り替わったら作り直す。
+	// 書き込み成功時は公開イベントの内容へ更新する
+	sourceId: string;
 	readonly kind: number;
 	readonly pubkey: string;
 	readonly identifier: string;
 	// 元イベントのcontent（暗号化済みプライベートタグ）。
 	// プライベート側をいじらない書き込みでは、これをそのまま付け直す
-	readonly sourceContent: string;
+	sourceContent: string;
 
 	title = $state('');
 	description = $state('');
@@ -45,6 +46,11 @@ export class ListDraft {
 
 	selected = $state<SvelteSet<number>>(new SvelteSet());
 	dirty = $state(false);
+
+	// 編集の世代。書き込み中にさらに編集されたかを判定する
+	#revision = 0;
+	// 復号した時点の非公開タグの JSON。未復号なら null（content が空なら空配列）
+	#originalPrivateJson: string | null;
 
 	constructor(list: NostrEvent) {
 		this.sourceId = list.id;
@@ -58,6 +64,19 @@ export class ListDraft {
 		this.publicTags = toDraftTags(list.tags.filter((tag) => !isMetadataTag(tag[0])));
 		// contentが空ならプライベートは空（復号不要）。ある場合は復号するまでnull
 		this.privateTags = list.content ? null : [];
+		this.#originalPrivateJson = list.content ? null : '[]';
+	}
+
+	// 編集が増えるたびに進む番号
+	get revision(): number {
+		return this.#revision;
+	}
+
+	// 復号した時点から非公開タグが変更されたか。未復号なら変更なし扱い
+	get privateChanged(): boolean {
+		if (this.privateTags === null || this.#originalPrivateJson === null) return false;
+		const current = JSON.stringify(this.privateTags.map((entry) => entry.tag));
+		return current !== this.#originalPrivateJson;
 	}
 
 	updateMetadata(meta: { title: string; description: string; image: string }) {
@@ -75,6 +94,7 @@ export class ListDraft {
 
 	#touch() {
 		this.dirty = true;
+		this.#revision += 1;
 	}
 
 	toggleSelect(uid: number) {
@@ -191,6 +211,18 @@ export class ListDraft {
 
 	setPrivateTags(tags: string[][]) {
 		this.privateTags = toDraftTags(tags);
+		// 復号直後の内容を「変更なし」の基準として覚えておく
+		this.#originalPrivateJson = JSON.stringify(tags);
+	}
+
+	// 書き込み成功後に、公開イベントの内容を下書きの基準へ反映する
+	markPublished(event: NostrEvent) {
+		this.sourceId = event.id;
+		this.sourceContent = event.content;
+		this.dirty = false;
+		if (this.privateTags !== null) {
+			this.#originalPrivateJson = JSON.stringify(this.privateTags.map((entry) => entry.tag));
+		}
 	}
 
 	// 書き込み用に組み立てるタグ（メタ情報＋パブリック）

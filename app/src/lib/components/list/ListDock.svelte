@@ -2,6 +2,7 @@
 <!-- 画面下に固定するドック。未保存バーと複数選択バーをここにまとめる -->
 <script lang="ts">
 	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
+	import PublishResultBar from '#lib/components/list/PublishResultBar.svelte';
 	import SelectionBar from '#lib/components/list/SelectionBar.svelte';
 	import type { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
 
@@ -21,8 +22,18 @@
 	class="fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)]"
 	bind:clientHeight={dockHeight}
 >
+	{#if editor.publishStatus !== 'publishing' && editor.publishRelays.length > 0}
+		<PublishResultBar relays={editor.publishRelays} onclose={() => editor.dismissPublishRelays()} />
+	{/if}
 	{#if editor.draft.dirty}
-		<UnsavedBar ondiscard={() => editor.discard()} />
+		<UnsavedBar
+			ondiscard={() => editor.discard()}
+			onpublish={() => void editor.publish()}
+			publishing={editor.publishStatus === 'publishing'}
+			progress={editor.publishProgress}
+			error={editor.publishError}
+			blockedReason={editor.publishBlockedReason}
+		/>
 	{/if}
 	{#if editor.selectedCount > 0}
 		<SelectionBar

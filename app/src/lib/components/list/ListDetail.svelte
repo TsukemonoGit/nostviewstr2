@@ -61,7 +61,7 @@
 	// 行のDOM参照。ジャンプ時のスクロール・フォーカスに使う
 	const rowEls = new SvelteMap<number, HTMLElement>();
 
-	const dockVisible = $derived(editor.draft.dirty || editor.selectedCount > 0);
+	const dockVisible = $derived(editor.dockVisible);
 	const highlightedIndex = $derived(
 		highlightUid === null ? -1 : editor.tags.findIndex((entry) => entry.uid === highlightUid)
 	);
