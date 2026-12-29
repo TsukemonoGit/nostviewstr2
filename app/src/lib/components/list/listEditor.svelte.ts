@@ -6,9 +6,12 @@
 import type { Event as NostrEvent } from 'nostr-tools';
 import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
+import { decryptPrivateTags } from '#lib/list/private.ts';
+import { auth } from '#lib/nostr/auth.svelte.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 export type ListSide = 'public' | 'private';
+export type PrivateState = 'ready' | 'idle' | 'loading' | 'error' | 'notLoggedIn' | 'notOwner';
 
 // 右カラムに出すパネル。同時に開くのは1枚だけ
 export type DetailPanel =
@@ -16,7 +19,8 @@ export type DetailPanel =
 	| { kind: 'listEdit' }
 	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 	| { kind: 'selection'; returnTo: HTMLElement | null }
-	| (TagMenuAction & { returnTo: HTMLElement | null });
+	// fromPrivate は非公開タグのメニューから開いたかどうか（ログアウト時に閉じる判定に使う）
+	| (TagMenuAction & { returnTo: HTMLElement | null; fromPrivate: boolean });
 
 export class ListEditor {
 	// 下書き。未保存の変更がある間は、元イベントが更新されても作り直さない
@@ -25,9 +29,14 @@ export class ListEditor {
 	// 並べ替え（差し込み位置を選ぶモード）の対象。単体でも複数でも同じ配列で扱う
 	movingUids = $state<number[] | null>(null);
 	panel = $state<DetailPanel | null>(null);
+	// 復号の進行状態。privateTags が null の間だけ意味を持つ
+	privateDecryptStatus = $state<'idle' | 'loading' | 'error'>('idle');
+	privateDecryptError = $state<string | null>(null);
 
 	// 最後に受け取った元イベント。破棄して作り直すときの元になる
 	#source: NostrEvent;
+	// 復号の世代。リセットや再実行のたびに進め、切り替え前の古い結果を無効にする
+	#decryptGeneration = 0;
 
 	constructor(list: NostrEvent) {
 		this.#source = list;
@@ -41,7 +50,96 @@ export class ListEditor {
 			this.draft = new ListDraft(list);
 			// 古い uid を参照する表示状態は下書きと一緒に無効になるのでリセットする
 			this.resetTransientState();
+			this.#resetPrivateDecrypt();
 		}
+	}
+
+	// プライベートタグの表示状態。復号が必要な理由もここでまとめて判定する
+	get privateState(): PrivateState {
+		// contentが空なら秘密のタグはないので、ログイン状態に関係なく表示できる
+		if (this.draft.privateTags !== null && !this.draft.sourceContent) return 'ready';
+		if (!auth.pubkey) return 'notLoggedIn';
+		if (auth.pubkey !== this.draft.pubkey) return 'notOwner';
+		if (this.draft.privateTags !== null) return 'ready';
+		if (this.privateDecryptStatus === 'loading') return 'loading';
+		if (this.privateDecryptStatus === 'error') return 'error';
+		return 'idle';
+	}
+
+	// プライベートタグを復号する。作者本人のときだけ実行できる
+	async decryptPrivate() {
+		const draft = this.draft;
+		if (draft.privateTags !== null || this.privateDecryptStatus === 'loading') return;
+		if (!auth.pubkey || auth.pubkey !== draft.pubkey) return;
+		const generation = ++this.#decryptGeneration;
+		this.privateDecryptStatus = 'loading';
+		this.privateDecryptError = null;
+		try {
+			const tags = await decryptPrivateTags(draft.sourceContent);
+			// 下書き・アカウント・世代が変わっていたら、切り替え前の古い結果は反映しない
+			if (
+				generation !== this.#decryptGeneration ||
+				this.draft !== draft ||
+				auth.pubkey !== draft.pubkey
+			) {
+				return;
+			}
+			draft.setPrivateTags(tags);
+			this.privateDecryptStatus = 'idle';
+		} catch (error) {
+			if (
+				generation !== this.#decryptGeneration ||
+				this.draft !== draft ||
+				auth.pubkey !== draft.pubkey
+			) {
+				return;
+			}
+			this.privateDecryptStatus = 'error';
+			this.privateDecryptError = error instanceof Error ? error.message : '不明なエラー';
+		}
+	}
+
+	// ログアウト・アカウント切り替え時に、復号済みのタグを画面から外す。
+	// 未保存の変更があるときは編集を失わないよう下書きを残し、表示だけを privateState で隠す
+	clearDecryptedPrivate() {
+		this.#resetPrivateDecrypt();
+		if (this.draft.privateTags !== null) {
+			const privateUids = new SvelteSet(this.draft.privateTags.map((entry) => entry.uid));
+			// 非表示になった非公開タグを参照する選択・並べ替え・パネルだけを解除する
+			// （公開側で入力中のパネルや選択はログアウトでも消さない）
+			this.draft.deselectTags(privateUids);
+			this.removeFromMoving(privateUids);
+			this.#closePrivatePanel(privateUids);
+			// 未編集の平文はメモリに残さない
+			if (this.draft.sourceContent && !this.draft.dirty) {
+				this.draft.privateTags = null;
+			}
+		}
+	}
+
+	// 非公開タグを参照しているパネルだけを閉じる
+	#closePrivatePanel(privateUids: SvelteSet<number>) {
+		const current = this.panel;
+		if (!current) return;
+		if (current.kind === 'edit' && privateUids.has(current.uid)) {
+			this.panel = null;
+		} else if (current.kind === 'move' && current.uids.some((uid) => privateUids.has(uid))) {
+			this.panel = null;
+		} else if (current.kind === 'selection' && this.tab === 'private') {
+			this.panel = null;
+		} else if (
+			(current.kind === 'profile' || current.kind === 'userLists' || current.kind === 'json') &&
+			current.fromPrivate
+		) {
+			// 非公開タグから開いたメニューパネルは登録先などを含むため閉じる
+			this.panel = null;
+		}
+	}
+
+	#resetPrivateDecrypt() {
+		this.#decryptGeneration += 1;
+		this.privateDecryptStatus = 'idle';
+		this.privateDecryptError = null;
 	}
 
 	// 表示中のタブのタグ一覧
@@ -215,7 +313,7 @@ export class ListEditor {
 
 	// タグカードのメニューから開くパネル（プロフィール・リスト一覧・生JSON）
 	openAction(action: TagMenuAction, returnTo: HTMLElement | null) {
-		this.panel = { ...action, returnTo };
+		this.panel = { ...action, returnTo, fromPrivate: this.tab === 'private' };
 	}
 
 	closePanel() {
@@ -226,5 +324,6 @@ export class ListEditor {
 	discard() {
 		this.resetTransientState();
 		this.draft = new ListDraft(this.#source);
+		this.#resetPrivateDecrypt();
 	}
 }

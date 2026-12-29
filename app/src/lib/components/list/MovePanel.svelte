@@ -6,23 +6,31 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
+	import type { PrivateState } from '#lib/components/list/listEditor.svelte.ts';
 
 	let {
 		side,
 		count,
 		canMoveToSide,
+		privateState,
+		privateError = null,
 		returnTo,
 		onclose,
 		onreorder,
-		onmovetoside
+		onmovetoside,
+		onretryprivate
 	}: {
 		side: 'public' | 'private';
 		count: number;
 		canMoveToSide: boolean;
+		// 未指定なら従来の「未復号」表示にする
+		privateState?: PrivateState;
+		privateError?: string | null;
 		returnTo: HTMLElement | null;
 		onclose: () => void;
 		onreorder: () => void;
 		onmovetoside: () => void;
+		onretryprivate?: () => void;
 	} = $props();
 
 	const title = $derived(count > 1 ? $t('move.titleCount', { count }) : $t('move.title'));
@@ -51,7 +59,31 @@
 			{side === 'public' ? $t('tagEdit.moveToPrivate') : $t('tagEdit.moveToPublic')}
 		</button>
 		{#if !canMoveToSide}
-			<p class="text-xs text-on-surface-variant">{$t('tagEdit.moveUnavailable')}</p>
+			{#if privateState === 'error'}
+				<div class="space-y-2">
+					<p class="text-xs text-error">{$t('list.privateDecryptFailed')}</p>
+					{#if privateError}
+						<p class="text-xs text-on-surface-variant">{privateError}</p>
+					{/if}
+					{#if onretryprivate}
+						<button
+							type="button"
+							class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+							onclick={onretryprivate}
+						>
+							{$t('list.privateRetry')}
+						</button>
+					{/if}
+				</div>
+			{:else if privateState === 'loading' || privateState === 'idle'}
+				<p class="text-xs text-on-surface-variant">{$t('list.privateDecrypting')}</p>
+			{:else if privateState === 'notLoggedIn'}
+				<p class="text-xs text-on-surface-variant">{$t('list.privateLoginRequired')}</p>
+			{:else if privateState === 'notOwner'}
+				<p class="text-xs text-on-surface-variant">{$t('list.privateNotOwner')}</p>
+			{:else}
+				<p class="text-xs text-on-surface-variant">{$t('tagEdit.moveUnavailable')}</p>
+			{/if}
 		{/if}
 		<button
 			type="button"

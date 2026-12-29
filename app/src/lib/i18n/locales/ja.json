@@ -10,7 +10,11 @@
 		"public": "パブリック",
 		"private": "プライベート",
 		"empty": "タグがありません。",
-		"privateLocked": "プライベートタグがあります。表示するには復号が必要です（未実装）。"
+		"privateDecrypting": "プライベートタグを復号しています…",
+		"privateDecryptFailed": "プライベートタグを復号できませんでした",
+		"privateRetry": "再試行",
+		"privateLoginRequired": "ログインするとプライベートタグを表示できます",
+		"privateNotOwner": "このリストの作者ではないため、プライベートタグは表示できません"
 	},
 	"tagEdit": {
 		"title": "タグ編集",

@@ -24,8 +24,28 @@
 	const moving = $derived(editor.moving);
 </script>
 
-{#if editor.tab === 'private' && editor.draft.privateTags === null}
-	<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateLocked')}</p>
+{#if editor.tab === 'private' && editor.privateState !== 'ready'}
+	{#if editor.privateState === 'notLoggedIn'}
+		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateLoginRequired')}</p>
+	{:else if editor.privateState === 'notOwner'}
+		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateNotOwner')}</p>
+	{:else if editor.privateState === 'error'}
+		<div class="mt-4 space-y-2">
+			<p class="text-sm text-error">{$t('list.privateDecryptFailed')}</p>
+			{#if editor.privateDecryptError}
+				<p class="text-xs text-on-surface-variant">{editor.privateDecryptError}</p>
+			{/if}
+			<button
+				type="button"
+				class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+				onclick={() => void editor.decryptPrivate()}
+			>
+				{$t('list.privateRetry')}
+			</button>
+		</div>
+	{:else}
+		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateDecrypting')}</p>
+	{/if}
 {:else}
 	{#if moving}
 		<div class="mt-2 flex items-center gap-2 rounded border border-primary bg-surface p-2 text-sm">

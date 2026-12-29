@@ -1,7 +1,7 @@
 // src/lib/list/draft.svelte.ts
 // リスト編集の下書き。画面の形（レイアウト）を知らない状態・操作だけを持つ。
 // 書き込み（署名・送信）はここではやらない。書く場所は publish.ts（未実装）。
-// プライベートタグの復号・暗号化は private.ts（未実装）。
+// プライベートタグの復号・暗号化は private.ts に任せ、呼び出し元が setPrivateTags で反映する。
 // 未復号の間は privateTags が null になり、側移動などの操作はできない。
 // 公開側だけの編集では復号せず、sourceContent をそのまま付け直す。
 import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';

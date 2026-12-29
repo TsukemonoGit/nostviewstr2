@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Event as NostrEvent } from 'nostr-tools';
+import { auth } from '#lib/nostr/auth.svelte.ts';
 import { ListEditor } from './listEditor.svelte.ts';
+
+const OWNER = 'a'.repeat(64);
 
 function makeList(...words: string[]): NostrEvent {
 	return {
@@ -18,6 +21,15 @@ function makeListWithId(id: string, ...words: string[]): NostrEvent {
 	return { ...makeList(...words), id };
 }
 
+function makePrivateList(content: string, ...words: string[]): NostrEvent {
+	return { ...makeList(...words), content };
+}
+
+function stubDecrypt(decrypt: (pubkey: string, ciphertext: string) => Promise<string>) {
+	// private.ts は window.nostr を読む。browser では globalThis === window
+	vi.stubGlobal('nostr', { nip44: { encrypt: vi.fn(), decrypt } });
+}
+
 function words(editor: ListEditor): string[] {
 	return editor.tags.map((entry) => entry.tag[1]);
 }
@@ -29,6 +41,11 @@ function uidOf(editor: ListEditor, word: string): number {
 }
 
 describe('ListEditor', () => {
+	afterEach(() => {
+		auth.pubkey = undefined;
+		vi.unstubAllGlobals();
+	});
+
 	it('初期状態はパブリックタブで、パネルも並べ替えも開いていない', () => {
 		const editor = new ListEditor(makeList('one', 'two'));
 
@@ -163,7 +180,7 @@ describe('ListEditor', () => {
 		const event = makeList('one');
 
 		editor.openAction({ kind: 'json', event }, null);
-		expect(editor.panel).toEqual({ kind: 'json', event, returnTo: null });
+		expect(editor.panel).toEqual({ kind: 'json', event, returnTo: null, fromPrivate: false });
 
 		editor.closePanel();
 		expect(editor.panel).toBeNull();
@@ -196,6 +213,243 @@ describe('ListEditor', () => {
 		expect(editor.draft.sourceId).toBe('list-2');
 		expect(words(editor)).toEqual(['three']);
 		expect(editor.draft.dirty).toBe(false);
+		expect(editor.panel).toBeNull();
+	});
+
+	it('作者本人はプライベートタグを復号でき、下書きを dirty にしない', async () => {
+		auth.pubkey = OWNER;
+		const decrypt = vi.fn().mockResolvedValue('[["word","secret"]]');
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		expect(editor.privateState).toBe('idle');
+		await editor.decryptPrivate();
+
+		expect(decrypt).toHaveBeenCalledWith(OWNER, 'cipher');
+		expect(editor.privateState).toBe('ready');
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['secret']);
+		expect(editor.draft.dirty).toBe(false);
+	});
+
+	it('復号に失敗したらエラー状態になり、再試行で復号できる', async () => {
+		auth.pubkey = OWNER;
+		const decrypt = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('復号に失敗'))
+			.mockResolvedValueOnce('[["word","secret"]]');
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		await editor.decryptPrivate();
+		expect(editor.privateState).toBe('error');
+		expect(editor.privateDecryptError).toBe('復号に失敗');
+		expect(editor.draft.privateTags).toBeNull();
+
+		await editor.decryptPrivate();
+		expect(editor.privateState).toBe('ready');
+		expect(editor.privateDecryptError).toBeNull();
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['secret']);
+	});
+
+	it('未ログインや他人のリストでは復号せず状態を返す', async () => {
+		const decrypt = vi.fn();
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher'));
+
+		expect(editor.privateState).toBe('notLoggedIn');
+		await editor.decryptPrivate();
+		expect(decrypt).not.toHaveBeenCalled();
+
+		auth.pubkey = 'b'.repeat(64);
+		expect(editor.privateState).toBe('notOwner');
+		await editor.decryptPrivate();
+		expect(decrypt).not.toHaveBeenCalled();
+	});
+
+	it('復号中に元イベントが差し替わったら古い結果を反映しない', async () => {
+		auth.pubkey = OWNER;
+		let resolveDecrypt!: (value: string) => void;
+		const decrypt = vi.fn(
+			() =>
+				new Promise<string>((resolve) => {
+					resolveDecrypt = resolve;
+				})
+		);
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('old-cipher', 'one'));
+
+		const pending = editor.decryptPrivate();
+		expect(editor.privateState).toBe('loading');
+
+		editor.syncSource({ ...makePrivateList('new-cipher', 'two'), id: 'list-2' });
+		expect(editor.privateState).toBe('idle');
+		resolveDecrypt('[["word","old-secret"]]');
+		await pending;
+
+		expect(editor.draft.sourceId).toBe('list-2');
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('idle');
+	});
+
+	it('復号中にアカウントが切り替わったら結果を反映しない', async () => {
+		auth.pubkey = OWNER;
+		let resolveDecrypt!: (value: string) => void;
+		const decrypt = vi.fn(
+			() =>
+				new Promise<string>((resolve) => {
+					resolveDecrypt = resolve;
+				})
+		);
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		const pending = editor.decryptPrivate();
+		auth.pubkey = 'b'.repeat(64);
+		resolveDecrypt('[["word","secret"]]');
+		await pending;
+
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('notOwner');
+	});
+
+	it('復号後にアカウントが切り替わったら復号済みタグを破棄する', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		await editor.decryptPrivate();
+		expect(editor.privateState).toBe('ready');
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('notOwner');
+	});
+
+	it('未保存のプライベート編集はアカウント切替後も保持し、作者に戻ると表示できる', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"],["word","other"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+		await editor.decryptPrivate();
+
+		// プライベート側を編集して未保存の変更を作る
+		editor.changeTab('private');
+		editor.openEdit(uidOf(editor, 'secret'));
+		editor.saveEditingTag(['word', 'edited']);
+		expect(editor.draft.dirty).toBe(true);
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		// 表示は隠れるが下書きの編集は残る
+		expect(editor.privateState).toBe('notOwner');
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['edited', 'other']);
+
+		// 作者に戻すと編集済みの内容がそのまま表示される
+		auth.pubkey = OWNER;
+		expect(editor.privateState).toBe('ready');
+		expect(editor.tags.map((entry) => entry.tag[1])).toEqual(['edited', 'other']);
+	});
+
+	it('切り替え前に始まった復号の結果は、再ログイン後の復号や編集を上書きしない', async () => {
+		auth.pubkey = OWNER;
+		let resolveFirst!: (value: string) => void;
+		let resolveSecond!: (value: string) => void;
+		const decrypt = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveFirst = resolve;
+					})
+			)
+			.mockImplementationOnce(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveSecond = resolve;
+					})
+			);
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		const first = editor.decryptPrivate();
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+		auth.pubkey = OWNER;
+		const second = editor.decryptPrivate();
+
+		resolveSecond('[["word","new"]]');
+		await second;
+		editor.changeTab('private');
+		editor.openEdit(uidOf(editor, 'new'));
+		editor.saveEditingTag(['word', 'edited']);
+
+		// 先に始まった古い復号が後から終わっても、新しい結果と編集を上書きしない
+		resolveFirst('[["word","old"]]');
+		await first;
+
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['edited']);
+	});
+
+	it('アカウント切替でタグを外すとき、選択・並べ替え・パネルも解除する', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+		await editor.decryptPrivate();
+		editor.changeTab('private');
+		const uid = uidOf(editor, 'secret');
+		editor.toggleSelect(uid);
+		editor.openMove([uid], null);
+		editor.startReorder();
+		editor.openEdit(uid);
+		expect(editor.selectedCount).toBe(1);
+		expect(editor.moving).toEqual([uid]);
+		expect(editor.panel).not.toBeNull();
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		expect(editor.selectedCount).toBe(0);
+		expect(editor.moving).toBeNull();
+		expect(editor.panel).toBeNull();
+		expect(editor.draft.privateTags).toBeNull();
+	});
+
+	it('ログアウト時は公開側の選択とパネルを残し、非公開タグだけ解除する', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'alpha'));
+		await editor.decryptPrivate();
+
+		// 公開タブで公開タグを選択し、編集パネルを開いて入力中の状態にする
+		const publicUid = uidOf(editor, 'alpha');
+		editor.toggleSelect(publicUid);
+		editor.openEdit(publicUid);
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		// 公開側の選択・パネルは維持される
+		expect(editor.panel).toEqual({ kind: 'edit', uid: publicUid });
+		expect(editor.selectedCount).toBe(1);
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('notOwner');
+	});
+
+	it('アカウント切替で非公開タグから開いたメニューパネルを閉じる', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["p","deadbeef"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'alpha'));
+		await editor.decryptPrivate();
+		editor.changeTab('private');
+		editor.openAction({ kind: 'userLists', pubkey: 'deadbeef' }, null);
+		expect(editor.panel).not.toBeNull();
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		// 非公開タグの登録先が残らないよう閉じる
 		expect(editor.panel).toBeNull();
 	});
 });
