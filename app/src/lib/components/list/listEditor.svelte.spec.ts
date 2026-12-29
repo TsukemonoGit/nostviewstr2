@@ -180,7 +180,7 @@ describe('ListEditor', () => {
 		const event = makeList('one');
 
 		editor.openAction({ kind: 'json', event }, null);
-		expect(editor.panel).toEqual({ kind: 'json', event, returnTo: null });
+		expect(editor.panel).toEqual({ kind: 'json', event, returnTo: null, fromPrivate: false });
 
 		editor.closePanel();
 		expect(editor.panel).toBeNull();
@@ -435,5 +435,21 @@ describe('ListEditor', () => {
 		expect(editor.selectedCount).toBe(1);
 		expect(editor.draft.privateTags).toBeNull();
 		expect(editor.privateState).toBe('notOwner');
+	});
+
+	it('アカウント切替で非公開タグから開いたメニューパネルを閉じる', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["p","deadbeef"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'alpha'));
+		await editor.decryptPrivate();
+		editor.changeTab('private');
+		editor.openAction({ kind: 'userLists', pubkey: 'deadbeef' }, null);
+		expect(editor.panel).not.toBeNull();
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		// 非公開タグの登録先が残らないよう閉じる
+		expect(editor.panel).toBeNull();
 	});
 });

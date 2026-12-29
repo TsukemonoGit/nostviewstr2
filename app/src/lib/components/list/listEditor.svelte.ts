@@ -19,7 +19,8 @@ export type DetailPanel =
 	| { kind: 'listEdit' }
 	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 	| { kind: 'selection'; returnTo: HTMLElement | null }
-	| (TagMenuAction & { returnTo: HTMLElement | null });
+	// fromPrivate は非公開タグのメニューから開いたかどうか（ログアウト時に閉じる判定に使う）
+	| (TagMenuAction & { returnTo: HTMLElement | null; fromPrivate: boolean });
 
 export class ListEditor {
 	// 下書き。未保存の変更がある間は、元イベントが更新されても作り直さない
@@ -125,6 +126,12 @@ export class ListEditor {
 		} else if (current.kind === 'move' && current.uids.some((uid) => privateUids.has(uid))) {
 			this.panel = null;
 		} else if (current.kind === 'selection' && this.tab === 'private') {
+			this.panel = null;
+		} else if (
+			(current.kind === 'profile' || current.kind === 'userLists' || current.kind === 'json') &&
+			current.fromPrivate
+		) {
+			// 非公開タグから開いたメニューパネルは登録先などを含むため閉じる
 			this.panel = null;
 		}
 	}
@@ -306,7 +313,7 @@ export class ListEditor {
 
 	// タグカードのメニューから開くパネル（プロフィール・リスト一覧・生JSON）
 	openAction(action: TagMenuAction, returnTo: HTMLElement | null) {
-		this.panel = { ...action, returnTo };
+		this.panel = { ...action, returnTo, fromPrivate: this.tab === 'private' };
 	}
 
 	closePanel() {
