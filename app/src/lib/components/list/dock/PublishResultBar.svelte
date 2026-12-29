@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/PublishResultBar.svelte -->
+<!-- src/lib/components/list/dock/PublishResultBar.svelte -->
 <!-- 書き込み完了後のリレー別結果。成功・一部失敗・全滅のどれでも表示し、閉じるまで残す -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';

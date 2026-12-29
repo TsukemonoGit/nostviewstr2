@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/TagEditPanel.svelte -->
+<!-- src/lib/components/list/panels/TagEditPanel.svelte -->
 <!-- タグ編集画面。PCでは右パネル、スマホでは下シート。
      中身はタグの種類ごとの項目。レイアウト調整はここ -->
 <script lang="ts">

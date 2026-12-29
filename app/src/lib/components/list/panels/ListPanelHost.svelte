@@ -1,13 +1,13 @@
-<!-- src/lib/components/list/ListPanelHost.svelte -->
+<!-- src/lib/components/list/panels/ListPanelHost.svelte -->
 <!-- 右カラムのパネル切り替え。開いているパネルは常に1枚だけ -->
 <script lang="ts">
-	import ListHeaderEditPanel from '#lib/components/list/ListHeaderEditPanel.svelte';
-	import TagEditPanel from '#lib/components/list/TagEditPanel.svelte';
-	import MovePanel from '#lib/components/list/MovePanel.svelte';
-	import SelectionPanel from '#lib/components/list/SelectionPanel.svelte';
-	import ProfilePanel from '#lib/components/list/ProfilePanel.svelte';
-	import UserListsPanel from '#lib/components/list/UserListsPanel.svelte';
-	import JsonPanel from '#lib/components/list/JsonPanel.svelte';
+	import ListHeaderEditPanel from '#lib/components/list/panels/ListHeaderEditPanel.svelte';
+	import TagEditPanel from '#lib/components/list/panels/TagEditPanel.svelte';
+	import MovePanel from '#lib/components/list/panels/MovePanel.svelte';
+	import SelectionPanel from '#lib/components/list/panels/SelectionPanel.svelte';
+	import ProfilePanel from '#lib/components/list/panels/ProfilePanel.svelte';
+	import UserListsPanel from '#lib/components/list/panels/UserListsPanel.svelte';
+	import JsonPanel from '#lib/components/list/panels/JsonPanel.svelte';
 	import type { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
 
 	let {

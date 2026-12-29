@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/SelectionBar.svelte -->
+<!-- src/lib/components/list/dock/SelectionBar.svelte -->
 <!-- 選択モードのドック: 件数（テキスト）／選択の調整（すべて選択・選択をすべて外す）／実行（一覧＋操作パネルを開く） -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';

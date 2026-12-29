@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/UnsavedBar.svelte -->
+<!-- src/lib/components/list/dock/UnsavedBar.svelte -->
 <!-- 未保存の変更があるときだけ下ドックに出すバー。レイアウト調整はここ -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';

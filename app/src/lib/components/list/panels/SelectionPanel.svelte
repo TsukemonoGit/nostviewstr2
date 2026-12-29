@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/SelectionPanel.svelte -->
+<!-- src/lib/components/list/panels/SelectionPanel.svelte -->
 <!-- 選択中タグの一覧＋実行（移動・削除）。選択の調整（すべて選択・個別解除・ジャンプ）もここに集約 -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';

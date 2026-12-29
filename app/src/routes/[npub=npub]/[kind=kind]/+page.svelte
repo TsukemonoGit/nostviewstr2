@@ -9,6 +9,7 @@
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
+	import { t } from '@konemono/svelte5-i18n';
 	import type { PageProps } from './$types';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 
@@ -48,7 +49,7 @@
 
 	function selectList(identifier: string) {
 		if (identifier !== selectedEntry?.identifier) {
-			if (dirty && !window.confirm('未保存の変更を破棄して切り替えますか？')) return;
+			if (dirty && !window.confirm($t('list.switchDiscardConfirm'))) return;
 			dirty = false;
 			selected = identifier;
 		}

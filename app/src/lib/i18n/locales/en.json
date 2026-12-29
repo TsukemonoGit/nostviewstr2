@@ -14,7 +14,8 @@
 		"privateDecryptFailed": "Failed to decrypt private tags",
 		"privateRetry": "Retry",
 		"privateLoginRequired": "Log in to view private tags",
-		"privateNotOwner": "Private tags can only be viewed by the list author"
+		"privateNotOwner": "Private tags can only be viewed by the list author",
+		"switchDiscardConfirm": "Discard unsaved changes and switch?"
 	},
 	"tagEdit": {
 		"title": "Edit tag",

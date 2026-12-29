@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/ListHeaderEditPanel.svelte -->
+<!-- src/lib/components/list/panels/ListHeaderEditPanel.svelte -->
 <!-- リスト情報（title/description/image）の編集。保存を押すまで下書きには触らない。
      identifier/kindは表示だけ -->
 <script lang="ts">

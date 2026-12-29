@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/MovePanel.svelte -->
+<!-- src/lib/components/list/panels/MovePanel.svelte -->
 <!-- 移動の行き先選択。位置変更・公開/プライベート・別リストを
      ユーザーから見て1つの「移動」としてここにまとめる。
      単体でも複数選択でも同じパネルを使う。レイアウト調整はここ -->
