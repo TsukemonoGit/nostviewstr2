@@ -8,8 +8,8 @@
 	import ListHeader from '#lib/components/list/ListHeader.svelte';
 	import PublicPrivateTabs from '#lib/components/list/PublicPrivateTabs.svelte';
 	import ListTagList from '#lib/components/list/ListTagList.svelte';
-	import ListPanelHost from '#lib/components/list/ListPanelHost.svelte';
-	import ListDock from '#lib/components/list/ListDock.svelte';
+	import ListPanelHost from '#lib/components/list/panels/ListPanelHost.svelte';
+	import ListDock from '#lib/components/list/dock/ListDock.svelte';
 	import { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
 	import { t } from '@konemono/svelte5-i18n';

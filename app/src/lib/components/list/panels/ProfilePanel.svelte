@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/ProfilePanel.svelte -->
+<!-- src/lib/components/list/panels/ProfilePanel.svelte -->
 <script lang="ts">
 	import type { ProfileContent } from 'applesauce-core/helpers';
 	import { t } from '@konemono/svelte5-i18n';

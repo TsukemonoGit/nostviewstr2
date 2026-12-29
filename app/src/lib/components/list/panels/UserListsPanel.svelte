@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/UserListsPanel.svelte -->
+<!-- src/lib/components/list/panels/UserListsPanel.svelte -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';

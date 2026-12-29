@@ -1,4 +1,4 @@
-<!-- src/lib/components/list/JsonPanel.svelte -->
+<!-- src/lib/components/list/panels/JsonPanel.svelte -->
 <script lang="ts">
 	import type { Event as NostrEvent } from 'nostr-tools';
 	import { t } from '@konemono/svelte5-i18n';

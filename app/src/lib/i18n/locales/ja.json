@@ -14,7 +14,8 @@
 		"privateDecryptFailed": "プライベートタグを復号できませんでした",
 		"privateRetry": "再試行",
 		"privateLoginRequired": "ログインするとプライベートタグを表示できます",
-		"privateNotOwner": "このリストの作者ではないため、プライベートタグは表示できません"
+		"privateNotOwner": "このリストの作者ではないため、プライベートタグは表示できません",
+		"switchDiscardConfirm": "未保存の変更を破棄して切り替えますか？"
 	},
 	"tagEdit": {
 		"title": "タグ編集",

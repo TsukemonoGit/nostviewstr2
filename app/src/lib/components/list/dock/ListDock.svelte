@@ -1,9 +1,9 @@
-<!-- src/lib/components/list/ListDock.svelte -->
+<!-- src/lib/components/list/dock/ListDock.svelte -->
 <!-- 画面下に固定するドック。未保存バーと複数選択バーをここにまとめる -->
 <script lang="ts">
-	import UnsavedBar from '#lib/components/list/UnsavedBar.svelte';
-	import PublishResultBar from '#lib/components/list/PublishResultBar.svelte';
-	import SelectionBar from '#lib/components/list/SelectionBar.svelte';
+	import UnsavedBar from '#lib/components/list/dock/UnsavedBar.svelte';
+	import PublishResultBar from '#lib/components/list/dock/PublishResultBar.svelte';
+	import SelectionBar from '#lib/components/list/dock/SelectionBar.svelte';
 	import type { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
 
 	let {
