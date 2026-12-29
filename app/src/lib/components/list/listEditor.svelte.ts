@@ -7,7 +7,9 @@ import type { Event as NostrEvent } from 'nostr-tools';
 import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
 import { decryptPrivateTags } from '#lib/list/private.ts';
+import { publishDraft, PublishFailedError, type RelayPublishResult } from '#lib/list/publish.ts';
 import { auth } from '#lib/nostr/auth.svelte.ts';
+import { eventStore } from '#lib/nostr/eventStore.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 export type ListSide = 'public' | 'private';
@@ -32,6 +34,11 @@ export class ListEditor {
 	// 復号の進行状態。privateTags が null の間だけ意味を持つ
 	privateDecryptStatus = $state<'idle' | 'loading' | 'error'>('idle');
 	privateDecryptError = $state<string | null>(null);
+	// 書き込みの進行状態
+	publishStatus = $state<'idle' | 'publishing' | 'error'>('idle');
+	publishError = $state<string | null>(null);
+	// 送信したリレーごとの結果（応答待ちも含む）
+	publishRelays = $state<RelayPublishResult[]>([]);
 
 	// 最後に受け取った元イベント。破棄して作り直すときの元になる
 	#source: NostrEvent;
@@ -51,7 +58,95 @@ export class ListEditor {
 			// 古い uid を参照する表示状態は下書きと一緒に無効になるのでリセットする
 			this.resetTransientState();
 			this.#resetPrivateDecrypt();
+			this.#resetPublish();
+		} else {
+			// 未保存の変更を残したまま新しい元イベントを受け取った場合も、
+			// 次の書き込みがそのイベントより新しくなるよう基準時刻だけ更新する
+			this.draft.recordKnownCreatedAt(list.created_at);
 		}
+	}
+
+	// 書き込めない理由。null なら書き込み可能
+	get publishBlockedReason(): 'notLoggedIn' | 'notOwner' | null {
+		if (!auth.pubkey) return 'notLoggedIn';
+		if (auth.pubkey !== this.draft.pubkey) return 'notOwner';
+		return null;
+	}
+
+	get canPublish(): boolean {
+		return this.publishBlockedReason === null;
+	}
+
+	// 画面下のドックを出すか。未保存変更・選択・書き込み結果のいずれかがあれば出す
+	get dockVisible(): boolean {
+		return (
+			this.draft.dirty ||
+			this.selectedCount > 0 ||
+			// 書き込み完了後は dirty が解けてもリレー別結果を閉じるまで出す
+			(this.publishStatus !== 'publishing' && this.publishRelays.length > 0)
+		);
+	}
+
+	// 書き込み中の進捗。応答済みリレー数 / 対象リレー数
+	get publishProgress(): { done: number; total: number } | null {
+		if (this.publishRelays.length === 0) return null;
+		return {
+			done: this.publishRelays.filter((relay) => relay.status !== 'pending').length,
+			total: this.publishRelays.length
+		};
+	}
+
+	// 下書きを署名してリレーへ送信する。成功したら下書きを公開済みの状態にする
+	async publish() {
+		if (this.publishStatus === 'publishing') return;
+		if (!this.draft.dirty || !this.canPublish) return;
+		const draft = this.draft;
+		const revision = draft.revision;
+		this.publishStatus = 'publishing';
+		this.publishError = null;
+		this.publishRelays = [];
+		try {
+			const result = await publishDraft(draft, {
+				onProgress: (relays) => {
+					// 破棄や別下書きへの切り替え後に古い進捗が届いても無視する
+					if (this.draft !== draft) return;
+					this.publishRelays = relays;
+				}
+			});
+			// 送信中に破棄・別下書きへ切り替わっていたら、古い結果は反映しない
+			if (this.draft !== draft) return;
+			// 送信中にさらに編集されていなければ公開済みとして dirty を解除する
+			if (draft.revision === revision) {
+				draft.markPublished(result.event);
+			} else {
+				// dirty は残すが、次の書き込みが今回のイベントより新しくなるよう時刻だけ反映する
+				draft.recordKnownCreatedAt(result.event.created_at);
+			}
+			this.#source = result.event;
+			// 楽観的にストアへ追加し、リレーからの最新イベント購読と合わせて画面に反映する
+			eventStore.add(result.event);
+			this.publishRelays = result.relays;
+			this.publishStatus = 'idle';
+		} catch (error) {
+			if (this.draft !== draft) return;
+			this.publishStatus = 'error';
+			this.publishError = error instanceof Error ? error.message : '不明なエラー';
+			// 全リレー拒否・応答なしの場合は、送信時点のリレー別結果を残す
+			if (error instanceof PublishFailedError) {
+				this.publishRelays = error.relays;
+			}
+		}
+	}
+
+	// リレー別の結果表示を閉じる
+	dismissPublishRelays() {
+		this.publishRelays = [];
+	}
+
+	#resetPublish() {
+		this.publishStatus = 'idle';
+		this.publishError = null;
+		this.publishRelays = [];
 	}
 
 	// プライベートタグの表示状態。復号が必要な理由もここでまとめて判定する
@@ -325,5 +420,6 @@ export class ListEditor {
 		this.resetTransientState();
 		this.draft = new ListDraft(this.#source);
 		this.#resetPrivateDecrypt();
+		this.#resetPublish();
 	}
 }

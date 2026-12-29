@@ -126,6 +126,102 @@ describe('ListDraft', () => {
 		expect(draft.dirty).toBe(true);
 	});
 
+	it('revision は編集のたびに進み、内容が同じ変更では進まない', () => {
+		const draft = makeDraft('one');
+		const one = draft.publicTags[0];
+		expect(draft.revision).toBe(0);
+
+		draft.updateTag(one.uid, ['word', 'one']);
+		draft.toggleSelect(one.uid);
+		expect(draft.revision).toBe(0);
+
+		draft.updateTag(one.uid, ['word', 'changed']);
+		expect(draft.revision).toBe(1);
+		draft.updateMetadata({ title: '題', description: '', image: '' });
+		expect(draft.revision).toBe(2);
+		draft.updateMetadata({ title: '題', description: '', image: '' });
+		expect(draft.revision).toBe(2);
+	});
+
+	it('privateChanged は復号した非公開タグを編集したときだけ true になる', () => {
+		const draft = new ListDraft(
+			makeList(
+				[
+					['word', 'one'],
+					['word', 'two']
+				],
+				'cipher'
+			)
+		);
+		// 未復号のうちは変更なし扱い（元のcontentを使い回す）
+		expect(draft.privateChanged).toBe(false);
+
+		draft.setPrivateTags([
+			['word', 'secret'],
+			['emoji', 'cat']
+		]);
+		expect(draft.privateChanged).toBe(false);
+
+		// 公開側だけの編集では privateChanged は変わらない
+		draft.updateTag(draft.publicTags[0].uid, ['word', 'changed']);
+		expect(draft.privateChanged).toBe(false);
+
+		// 非公開タグの序盤を同じ内容で更新しても変わらない
+		const secret = draft.privateTags![0];
+		draft.updateTag(secret.uid, ['word', 'secret']);
+		expect(draft.privateChanged).toBe(false);
+
+		// 内容が変わると privateChanged になる
+		draft.updateTag(secret.uid, ['word', 'secret-changed']);
+		expect(draft.privateChanged).toBe(true);
+	});
+
+	it('markPublished で dirty を解除し、次の編集から再び差分として扱う', () => {
+		const draft = new ListDraft(
+			makeList(
+				[
+					['d', 'mylist'],
+					['word', 'one']
+				],
+				'old-cipher'
+			)
+		);
+		draft.setPrivateTags([['word', 'secret']]);
+		draft.updateTag(draft.privateTags![0].uid, ['word', 'secret-2']);
+		draft.updateMetadata({ title: '更新後', description: '', image: '' });
+		expect(draft.dirty).toBe(true);
+		expect(draft.privateChanged).toBe(true);
+
+		expect(draft.sourceCreatedAt).toBe(0);
+		const published: NostrEvent = {
+			...makeList([], 'new-cipher'),
+			id: 'published-id',
+			created_at: 500
+		};
+		draft.markPublished(published);
+
+		expect(draft.sourceId).toBe('published-id');
+		expect(draft.sourceContent).toBe('new-cipher');
+		expect(draft.sourceCreatedAt).toBe(500);
+		expect(draft.dirty).toBe(false);
+		expect(draft.privateChanged).toBe(false);
+
+		draft.updateTag(draft.privateTags![0].uid, ['word', 'secret-3']);
+		expect(draft.dirty).toBe(true);
+		expect(draft.privateChanged).toBe(true);
+	});
+
+	it('recordKnownCreatedAt はより新しい時刻だけを基準に反映する', () => {
+		const draft = makeDraft('one');
+		expect(draft.sourceCreatedAt).toBe(0);
+
+		draft.recordKnownCreatedAt(300);
+		expect(draft.sourceCreatedAt).toBe(300);
+
+		draft.recordKnownCreatedAt(200);
+		expect(draft.sourceCreatedAt).toBe(300);
+	});
+
 	it('selectTags / deselectTags / clearSelection で選択を操作できる', () => {
 		const draft = makeDraft('one', 'two', 'three');
 		const [one, two, three] = draft.publicTags.map((t) => t.uid);

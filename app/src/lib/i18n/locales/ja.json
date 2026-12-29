@@ -86,8 +86,23 @@
 	},
 	"unsaved": {
 		"message": "未保存の変更があります",
-		"write": "書き込み（未実装）",
-		"discard": "破棄"
+		"write": "書き込む",
+		"writing": "書き込んでいます…",
+		"writingProgress": "書き込んでいます…（{done}/{total} 応答）",
+		"writeFailed": "書き込みに失敗しました",
+		"discard": "破棄",
+		"loginRequired": "ログインすると書き込めます",
+		"notOwner": "このリストの作者ではないため書き込めません"
+	},
+	"publish": {
+		"done": "書き込みました",
+		"partial": "書き込みました（{ok}/{total} 件のリレーで成功）",
+		"allFailed": "書き込めませんでした",
+		"close": "閉じる",
+		"relayOk": "成功",
+		"relayRejected": "拒否",
+		"relayTimeout": "応答なし",
+		"relayPending": "待機中"
 	},
 	"listEdit": {
 		"title": "リスト情報の編集",

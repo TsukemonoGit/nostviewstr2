@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { auth } from '#lib/nostr/auth.svelte.ts';
+import { eventStore } from '#lib/nostr/eventStore.ts';
+import { PublishFailedError, type PublishOptions, type PublishResult } from '#lib/list/publish.ts';
 import { ListEditor } from './listEditor.svelte.ts';
+
+const publishMock = vi.hoisted(() => ({
+	publishDraft: vi.fn()
+}));
+
+vi.mock('#lib/list/publish.ts', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('#lib/list/publish.ts')>();
+	return { ...actual, publishDraft: publishMock.publishDraft };
+});
 
 const OWNER = 'a'.repeat(64);
 
@@ -44,7 +55,17 @@ describe('ListEditor', () => {
 	afterEach(() => {
 		auth.pubkey = undefined;
 		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+		publishMock.publishDraft.mockReset();
 	});
+
+	function makeDirty(editor: ListEditor) {
+		editor.draft.updateMetadata({ title: '題', description: '', image: '' });
+	}
+
+	function makePublishedEvent(): NostrEvent {
+		return { ...makeList('one'), id: 'published-id', content: 'new-cipher', created_at: 700 };
+	}
 
 	it('初期状態はパブリックタブで、パネルも並べ替えも開いていない', () => {
 		const editor = new ListEditor(makeList('one', 'two'));
@@ -435,6 +456,145 @@ describe('ListEditor', () => {
 		expect(editor.selectedCount).toBe(1);
 		expect(editor.draft.privateTags).toBeNull();
 		expect(editor.privateState).toBe('notOwner');
+	});
+
+	it('未ログイン・他人のリストは書き込み不可で、publish は何もしない', async () => {
+		const editor = new ListEditor(makeList('one'));
+		makeDirty(editor);
+
+		auth.pubkey = undefined;
+		expect(editor.publishBlockedReason).toBe('notLoggedIn');
+		expect(editor.canPublish).toBe(false);
+		await editor.publish();
+
+		auth.pubkey = 'b'.repeat(64);
+		expect(editor.publishBlockedReason).toBe('notOwner');
+		expect(editor.canPublish).toBe(false);
+		await editor.publish();
+
+		expect(publishMock.publishDraft).not.toHaveBeenCalled();
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.publishRelays).toEqual([]);
+	});
+
+	it('書き込みに成功すると dirty を解除し、リレー別結果を保持する', async () => {
+		auth.pubkey = OWNER;
+		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		let resolvePublish!: (result: PublishResult) => void;
+		publishMock.publishDraft.mockImplementation(
+			(_draft: unknown, options?: PublishOptions) =>
+				new Promise<PublishResult>((resolve) => {
+					options?.onProgress?.([
+						{ url: 'wss://relay-a.example', status: 'pending' },
+						{ url: 'wss://relay-b.example', status: 'pending' }
+					]);
+					resolvePublish = resolve;
+				})
+		);
+		const editor = new ListEditor(makeList('one'));
+		makeDirty(editor);
+
+		const promise = editor.publish();
+		expect(editor.publishStatus).toBe('publishing');
+		expect(editor.publishProgress).toEqual({ done: 0, total: 2 });
+
+		const event = makePublishedEvent();
+		resolvePublish({
+			event,
+			relays: [
+				{ url: 'wss://relay-a.example', status: 'ok' },
+				{ url: 'wss://relay-b.example', status: 'rejected', notice: 'blocked' }
+			]
+		});
+		await promise;
+
+		expect(editor.publishStatus).toBe('idle');
+		expect(editor.publishError).toBeNull();
+		expect(editor.draft.dirty).toBe(false);
+		expect(editor.draft.sourceId).toBe('published-id');
+		expect(editor.draft.sourceContent).toBe('new-cipher');
+		expect(editor.draft.sourceCreatedAt).toBe(700);
+		expect(editor.publishRelays).toEqual([
+			{ url: 'wss://relay-a.example', status: 'ok' },
+			{ url: 'wss://relay-b.example', status: 'rejected', notice: 'blocked' }
+		]);
+		expect(editor.publishProgress).toEqual({ done: 2, total: 2 });
+		expect(addSpy).toHaveBeenCalledWith(event);
+		// dirty が解けてもリレー別結果を表示する間はドックを出す
+		expect(editor.dockVisible).toBe(true);
+
+		editor.dismissPublishRelays();
+		expect(editor.publishRelays).toEqual([]);
+		expect(editor.dockVisible).toBe(false);
+	});
+
+	it('全リレー失敗時は未保存のままエラーとリレー別結果を残す', async () => {
+		auth.pubkey = OWNER;
+		const relays = [
+			{ url: 'wss://relay-a.example', status: 'rejected' as const, notice: 'blocked' },
+			{ url: 'wss://relay-b.example', status: 'timeout' as const }
+		];
+		publishMock.publishDraft.mockRejectedValue(
+			new PublishFailedError('すべてのリレーに拒否されました', relays)
+		);
+		const editor = new ListEditor(makeList('one'));
+		makeDirty(editor);
+
+		await editor.publish();
+
+		expect(editor.publishStatus).toBe('error');
+		expect(editor.publishError).toBe('すべてのリレーに拒否されました');
+		expect(editor.publishRelays).toEqual(relays);
+		expect(editor.draft.dirty).toBe(true);
+
+		// 破棄すると書き込み状態もリセットされる
+		editor.discard();
+		expect(editor.publishStatus).toBe('idle');
+		expect(editor.publishError).toBeNull();
+		expect(editor.publishRelays).toEqual([]);
+	});
+
+	it('送信中にさらに編集された場合は dirty を残し、未保存の変更を失わない', async () => {
+		auth.pubkey = OWNER;
+		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		let resolvePublish!: (result: PublishResult) => void;
+		publishMock.publishDraft.mockImplementation(
+			() =>
+				new Promise<PublishResult>((resolve) => {
+					resolvePublish = resolve;
+				})
+		);
+		const editor = new ListEditor(makeList('one'));
+		makeDirty(editor);
+
+		const promise = editor.publish();
+		// 送信中に追加入力
+		editor.draft.updateMetadata({ title: 'さらに変更', description: '', image: '' });
+		const event = makePublishedEvent();
+		resolvePublish({
+			event,
+			relays: [{ url: 'wss://relay-a.example', status: 'ok' }]
+		});
+		await promise;
+
+		expect(editor.publishStatus).toBe('idle');
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.draft.sourceId).toBe('list-1');
+		// dirty は残るが、次の書き込みが今回のイベントより新しくなるよう時刻は反映する
+		expect(editor.draft.sourceCreatedAt).toBe(700);
+		expect(addSpy).toHaveBeenCalledWith(event);
+	});
+
+	it('未保存の変更がある間に新しい元イベントが届いたら、書き込みの基準時刻を更新する', () => {
+		const editor = new ListEditor(makeList('one'));
+		makeDirty(editor);
+
+		editor.syncSource({ ...makeListWithId('list-2', 'one'), created_at: 900 });
+
+		// 下書きの編集は保持したまま、次回の書き込みが最新イベントより新しくなる
+		expect(editor.draft.sourceId).toBe('list-1');
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.draft.sourceCreatedAt).toBe(900);
 	});
 
 	it('アカウント切替で非公開タグから開いたメニューパネルを閉じる', async () => {
