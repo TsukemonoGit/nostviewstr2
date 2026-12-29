@@ -22,6 +22,7 @@ type FixedSigner = {
 type SendOptions = {
 	completeOn?: string;
 	signer?: FixedSigner;
+	on?: { relays?: string[] };
 };
 
 type FakeRx = Record<string, unknown>;
@@ -157,6 +158,10 @@ describe('publishDraft', () => {
 		// 固定signerは再署名せず、署名済みイベントをそのまま返す
 		const options = send.mock.calls[0][1]!;
 		expect(options.completeOn).toBe('all-ok');
+		// 結果一覧と同じwriteリレーだけへ送る
+		expect(options.on).toEqual({
+			relays: ['wss://relay-a.example', 'wss://relay-b.example']
+		});
 		expect(options.signer).toBeDefined();
 		await expect(options.signer!.signEvent({})).resolves.toBe(result.event);
 		await expect(options.signer!.getPublicKey()).resolves.toBe(PUBKEY);
@@ -181,6 +186,61 @@ describe('publishDraft', () => {
 		expect(encrypt).toHaveBeenCalledWith(PUBKEY, JSON.stringify([['word', 'secret-changed']]));
 		expect(signEvent).toHaveBeenCalledWith(expect.objectContaining({ content: 'new-cipher' }));
 		expect(result.event.content).toBe('new-cipher');
+	});
+
+	it('暗号化待ち中にタグが移動されても、書き込み時点のスナップショットでイベントを作る', async () => {
+		let resolveEncrypt!: (value: string) => void;
+		const { signEvent, encrypt } = setupWindow({
+			encrypt: () =>
+				new Promise<string>((resolve) => {
+					resolveEncrypt = resolve;
+				})
+		});
+		const { observers } = setupRx(['wss://relay-a.example']);
+		const draft = new ListDraft(
+			makeSource({
+				content: 'old-cipher',
+				tags: [
+					['d', 'mylist'],
+					['word', 'alpha']
+				]
+			})
+		);
+		draft.setPrivateTags([['word', 'secret']]);
+		draft.updateTag(draft.privateTags![0].uid, ['word', 'secret-changed']);
+
+		const promise = publishDraft(draft, { timeoutMs: 1000 });
+		// 暗号化の完了を待っている間に公開タグを非公開へ移す
+		draft.moveToSide(draft.publicTags[0].uid, 'private');
+		resolveEncrypt('new-cipher');
+		const observer = await waitForObserver(observers);
+		observer.next({ from: 'wss://relay-a.example', ok: true, done: true });
+		observer.complete();
+
+		const result = await promise;
+		// 公開タグ・非公開タグともクリック時点の内容で一貫している
+		expect(encrypt).toHaveBeenCalledWith(PUBKEY, JSON.stringify([['word', 'secret-changed']]));
+		expect(result.event.content).toBe('new-cipher');
+		expect(result.event.tags).toContainEqual(['word', 'alpha']);
+		expect(signEvent).toHaveBeenCalledTimes(1);
+		expect(signEvent.mock.calls[0][0].tags).toContainEqual(['word', 'alpha']);
+	});
+
+	it('元イベントのcreated_atが未来でも、それを確実に上回る時刻で署名する', async () => {
+		const { signEvent } = setupWindow();
+		const { observers } = setupRx(['wss://relay-a.example']);
+		const future = Math.floor(Date.now() / 1000) + 3600;
+		const draft = new ListDraft(makeSource({ created_at: future }));
+		draft.updateMetadata({ title: '題', description: '', image: '' });
+
+		const promise = publishDraft(draft, { timeoutMs: 1000 });
+		const observer = await waitForObserver(observers);
+		observer.next({ from: 'wss://relay-a.example', ok: true, done: true });
+		observer.complete();
+
+		const result = await promise;
+		expect(result.event.created_at).toBe(future + 1);
+		expect(signEvent).toHaveBeenCalledWith(expect.objectContaining({ created_at: future + 1 }));
 	});
 
 	it('ログインしていない場合は書き込まない', async () => {

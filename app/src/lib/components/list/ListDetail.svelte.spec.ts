@@ -4,7 +4,17 @@ import { render } from 'vitest-browser-svelte';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { auth } from '#lib/nostr/auth.svelte.ts';
+import { eventStore } from '#lib/nostr/eventStore.ts';
 import ListDetail from './ListDetail.svelte';
+
+const publishMock = vi.hoisted(() => ({
+	publishDraft: vi.fn()
+}));
+
+vi.mock('#lib/list/publish.ts', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('#lib/list/publish.ts')>();
+	return { ...actual, publishDraft: publishMock.publishDraft };
+});
 
 setupJaLocale();
 
@@ -71,6 +81,8 @@ describe('ListDetail.svelte 複数選択', () => {
 	afterEach(() => {
 		auth.pubkey = undefined;
 		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+		publishMock.publishDraft.mockReset();
 	});
 
 	it('一覧パネルから個別解除・ジャンプでき、最後の1件で閉じる', async () => {
@@ -225,6 +237,35 @@ describe('ListDetail.svelte 複数選択', () => {
 
 		await page.getByRole('button', { name: '再試行' }).click();
 		await expect.poll(() => rowWords()).toEqual(['secret']);
+	});
+
+	it('空contentのリストへ保存した後、ログアウトで非公開表示が消える', async () => {
+		auth.pubkey = OWNER;
+		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const published = { ...makeList('alpha'), id: 'published-id', content: 'encrypted-cipher' };
+		publishMock.publishDraft.mockResolvedValue({
+			event: published,
+			relays: [{ url: 'wss://relay.example', status: 'ok' }]
+		});
+		await render(ListDetail, { list: makeList('alpha') });
+
+		// 空contentなので未復号でもプライベートタブを開ける
+		await page.getByRole('tab', { name: 'プライベート' }).click();
+		await expect.element(page.getByText('タグがありません。')).toBeVisible();
+
+		// 書き込めるようタイトルを編集して dirty にする
+		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
+		await page.getByRole('button', { name: '適用' }).click();
+		await page.getByRole('button', { name: '書き込む' }).click();
+		await expect.element(page.getByText('書き込みました')).toBeVisible();
+		expect(addSpy).toHaveBeenCalledWith(published);
+
+		// 保存でcontentが空→暗号文に変わっても、ログアウトを監視して非公開表示を消す
+		auth.pubkey = undefined;
+		await expect
+			.element(page.getByText('ログインするとプライベートタグを表示できます'))
+			.toBeVisible();
 	});
 
 	it('未ログインではプライベートタグを復号せず案内を表示する', async () => {

@@ -33,8 +33,11 @@ export class ListDraft {
 	readonly pubkey: string;
 	readonly identifier: string;
 	// 元イベントのcontent（暗号化済みプライベートタグ）。
-	// プライベート側をいじらない書き込みでは、これをそのまま付け直す
-	sourceContent: string;
+	// プライベート側をいじらない書き込みでは、これをそのまま付け直す。
+	// 書き込み後は空→暗号文に変わるため、$stateでprivateStateの依存を更新する
+	sourceContent = $state('');
+	// 元イベントのcreated_at。書き込みでは必ずこれより新しい時刻を使う
+	sourceCreatedAt: number;
 
 	title = $state('');
 	description = $state('');
@@ -58,6 +61,7 @@ export class ListDraft {
 		this.pubkey = list.pubkey;
 		this.identifier = getReplaceableIdentifier(list) ?? '';
 		this.sourceContent = list.content;
+		this.sourceCreatedAt = list.created_at;
 		this.title = getTagValue(list, 'title') ?? '';
 		this.description = getTagValue(list, 'description') ?? '';
 		this.image = getTagValue(list, 'image') ?? '';
@@ -219,6 +223,7 @@ export class ListDraft {
 	markPublished(event: NostrEvent) {
 		this.sourceId = event.id;
 		this.sourceContent = event.content;
+		this.sourceCreatedAt = event.created_at;
 		this.dirty = false;
 		if (this.privateTags !== null) {
 			this.#originalPrivateJson = JSON.stringify(this.privateTags.map((entry) => entry.tag));

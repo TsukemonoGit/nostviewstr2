@@ -192,14 +192,17 @@ describe('ListDraft', () => {
 		expect(draft.dirty).toBe(true);
 		expect(draft.privateChanged).toBe(true);
 
+		expect(draft.sourceCreatedAt).toBe(0);
 		const published: NostrEvent = {
 			...makeList([], 'new-cipher'),
-			id: 'published-id'
+			id: 'published-id',
+			created_at: 500
 		};
 		draft.markPublished(published);
 
 		expect(draft.sourceId).toBe('published-id');
 		expect(draft.sourceContent).toBe('new-cipher');
+		expect(draft.sourceCreatedAt).toBe(500);
 		expect(draft.dirty).toBe(false);
 		expect(draft.privateChanged).toBe(false);
 

@@ -64,14 +64,38 @@ function requireSigner(): NonNullable<Window['nostr']> {
 	return nostr;
 }
 
-// 下書きからイベントの内容を組み立てる。プライベート側を触っていなければ元のcontentを使い回す
-async function buildContent(draft: ListDraft): Promise<string> {
-	if (!draft.privateChanged) return draft.sourceContent;
-	const privateTags = draft.privateTags;
-	if (privateTags === null) {
+// 書き込み時点の下書き。最初のawait（暗号化）より前に同期でコピーし、
+// 待っている間にタグが移動されても公開側と非公開側が食い違わないようにする
+interface DraftSnapshot {
+	kind: number;
+	pubkey: string;
+	tags: string[][];
+	sourceContent: string;
+	sourceCreatedAt: number;
+	privateChanged: boolean;
+	privateTags: string[][] | null;
+}
+
+function snapshotDraft(draft: ListDraft): DraftSnapshot {
+	return {
+		kind: draft.kind,
+		pubkey: draft.pubkey,
+		tags: draft.buildPublicTags(),
+		sourceContent: draft.sourceContent,
+		sourceCreatedAt: draft.sourceCreatedAt,
+		privateChanged: draft.privateChanged,
+		privateTags: draft.privateTags?.map((entry) => [...entry.tag]) ?? null
+	};
+}
+
+// スナップショットからイベントの内容を組み立てる。
+// プライベート側を触っていなければ元のcontentを使い回す
+async function buildContent(snapshot: DraftSnapshot): Promise<string> {
+	if (!snapshot.privateChanged) return snapshot.sourceContent;
+	if (snapshot.privateTags === null) {
 		throw new Error('プライベートタグが未復号のため書き込めません');
 	}
-	return encryptPrivateTags(privateTags.map((entry) => [...entry.tag]));
+	return encryptPrivateTags(snapshot.privateTags);
 }
 
 function cloneRelays(relays: RelayPublishResult[]): RelayPublishResult[] {
@@ -98,15 +122,17 @@ export async function publishDraft(
 		throw new Error('書き込み先のリレーが設定されていません');
 	}
 
-	const content = await buildContent(draft);
+	const snapshot = snapshotDraft(draft);
+	const content = await buildContent(snapshot);
+	// 端末時計が遅れていても元イベントより新しいイベントになるようにする
 	const unsigned = {
-		kind: draft.kind,
-		tags: draft.buildPublicTags(),
+		kind: snapshot.kind,
+		tags: snapshot.tags,
 		content,
-		created_at: Math.floor(Date.now() / 1000)
+		created_at: Math.max(Math.floor(Date.now() / 1000), snapshot.sourceCreatedAt + 1)
 	};
 	const signed = await nostr.signEvent(unsigned);
-	if (!signed || signed.pubkey !== draft.pubkey || !signed.id || !signed.sig) {
+	if (!signed || signed.pubkey !== snapshot.pubkey || !signed.id || !signed.sig) {
 		throw new Error('署名結果が正しくありません');
 	}
 
@@ -176,21 +202,24 @@ export async function publishDraft(
 		};
 
 		handles.timer = setTimeout(() => finish(), timeoutMs);
-		handles.subscription = rxNostr.send(signed, { signer, completeOn: 'all-ok' }).subscribe({
-			next: (packet) => {
-				// auth-required の途中応答（done: false）は確定結果ではないので待つ
-				if (!packet.done) return;
-				let relay = relays.find((candidate) => candidate.url === packet.from);
-				if (!relay) {
-					relay = { url: packet.from, status: 'pending' };
-					relays.push(relay);
-				}
-				relay.status = packet.ok ? 'ok' : 'rejected';
-				relay.notice = packet.notice;
-				notify();
-			},
-			error: (error: unknown) => finish(error),
-			complete: () => finish()
-		});
+		// 署名待ちの間にリレー設定が変わっても、結果一覧と同じリレーだけへ送る
+		handles.subscription = rxNostr
+			.send(signed, { signer, completeOn: 'all-ok', on: { relays: writableRelays } })
+			.subscribe({
+				next: (packet) => {
+					// auth-required の途中応答（done: false）は確定結果ではないので待つ
+					if (!packet.done) return;
+					let relay = relays.find((candidate) => candidate.url === packet.from);
+					if (!relay) {
+						relay = { url: packet.from, status: 'pending' };
+						relays.push(relay);
+					}
+					relay.status = packet.ok ? 'ok' : 'rejected';
+					relay.notice = packet.notice;
+					notify();
+				},
+				error: (error: unknown) => finish(error),
+				complete: () => finish()
+			});
 	});
 }
