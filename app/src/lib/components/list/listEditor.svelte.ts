@@ -102,12 +102,30 @@ export class ListEditor {
 	// 未保存の変更があるときは編集を失わないよう下書きを残し、表示だけを privateState で隠す
 	clearDecryptedPrivate() {
 		this.#resetPrivateDecrypt();
-		// 非表示になったタグを参照する選択・並べ替え・パネルは残さない
-		this.resetTransientState();
-		this.draft.clearSelection();
-		// 未編集の平文はメモリに残さない
-		if (this.draft.sourceContent && this.draft.privateTags !== null && !this.draft.dirty) {
-			this.draft.privateTags = null;
+		if (this.draft.privateTags !== null) {
+			const privateUids = new SvelteSet(this.draft.privateTags.map((entry) => entry.uid));
+			// 非表示になった非公開タグを参照する選択・並べ替え・パネルだけを解除する
+			// （公開側で入力中のパネルや選択はログアウトでも消さない）
+			this.draft.deselectTags(privateUids);
+			this.removeFromMoving(privateUids);
+			this.#closePrivatePanel(privateUids);
+			// 未編集の平文はメモリに残さない
+			if (this.draft.sourceContent && !this.draft.dirty) {
+				this.draft.privateTags = null;
+			}
+		}
+	}
+
+	// 非公開タグを参照しているパネルだけを閉じる
+	#closePrivatePanel(privateUids: SvelteSet<number>) {
+		const current = this.panel;
+		if (!current) return;
+		if (current.kind === 'edit' && privateUids.has(current.uid)) {
+			this.panel = null;
+		} else if (current.kind === 'move' && current.uids.some((uid) => privateUids.has(uid))) {
+			this.panel = null;
+		} else if (current.kind === 'selection' && this.tab === 'private') {
+			this.panel = null;
 		}
 	}
 

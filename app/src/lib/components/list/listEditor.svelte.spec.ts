@@ -415,4 +415,25 @@ describe('ListEditor', () => {
 		expect(editor.panel).toBeNull();
 		expect(editor.draft.privateTags).toBeNull();
 	});
+
+	it('ログアウト時は公開側の選択とパネルを残し、非公開タグだけ解除する', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'alpha'));
+		await editor.decryptPrivate();
+
+		// 公開タブで公開タグを選択し、編集パネルを開いて入力中の状態にする
+		const publicUid = uidOf(editor, 'alpha');
+		editor.toggleSelect(publicUid);
+		editor.openEdit(publicUid);
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		// 公開側の選択・パネルは維持される
+		expect(editor.panel).toEqual({ kind: 'edit', uid: publicUid });
+		expect(editor.selectedCount).toBe(1);
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('notOwner');
+	});
 });
