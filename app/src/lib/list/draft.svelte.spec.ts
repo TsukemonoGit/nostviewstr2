@@ -211,6 +211,17 @@ describe('ListDraft', () => {
 		expect(draft.privateChanged).toBe(true);
 	});
 
+	it('recordKnownCreatedAt はより新しい時刻だけを基準に反映する', () => {
+		const draft = makeDraft('one');
+		expect(draft.sourceCreatedAt).toBe(0);
+
+		draft.recordKnownCreatedAt(300);
+		expect(draft.sourceCreatedAt).toBe(300);
+
+		draft.recordKnownCreatedAt(200);
+		expect(draft.sourceCreatedAt).toBe(300);
+	});
+
 	it('selectTags / deselectTags / clearSelection で選択を操作できる', () => {
 		const draft = makeDraft('one', 'two', 'three');
 		const [one, two, three] = draft.publicTags.map((t) => t.uid);

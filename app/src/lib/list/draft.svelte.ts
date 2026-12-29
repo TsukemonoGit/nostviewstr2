@@ -219,11 +219,19 @@ export class ListDraft {
 		this.#originalPrivateJson = JSON.stringify(tags);
 	}
 
+	// 書き込みや受信したイベントの時刻を記録する。
+	// 既存の基準より新しければ更新し、次の書き込みが必ずそれを上回るようにする
+	recordKnownCreatedAt(createdAt: number) {
+		if (createdAt > this.sourceCreatedAt) {
+			this.sourceCreatedAt = createdAt;
+		}
+	}
+
 	// 書き込み成功後に、公開イベントの内容を下書きの基準へ反映する
 	markPublished(event: NostrEvent) {
 		this.sourceId = event.id;
 		this.sourceContent = event.content;
-		this.sourceCreatedAt = event.created_at;
+		this.recordKnownCreatedAt(event.created_at);
 		this.dirty = false;
 		if (this.privateTags !== null) {
 			this.#originalPrivateJson = JSON.stringify(this.privateTags.map((entry) => entry.tag));

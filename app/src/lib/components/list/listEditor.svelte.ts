@@ -59,6 +59,10 @@ export class ListEditor {
 			this.resetTransientState();
 			this.#resetPrivateDecrypt();
 			this.#resetPublish();
+		} else {
+			// 未保存の変更を残したまま新しい元イベントを受け取った場合も、
+			// 次の書き込みがそのイベントより新しくなるよう基準時刻だけ更新する
+			this.draft.recordKnownCreatedAt(list.created_at);
 		}
 	}
 
@@ -114,6 +118,9 @@ export class ListEditor {
 			// 送信中にさらに編集されていなければ公開済みとして dirty を解除する
 			if (draft.revision === revision) {
 				draft.markPublished(result.event);
+			} else {
+				// dirty は残すが、次の書き込みが今回のイベントより新しくなるよう時刻だけ反映する
+				draft.recordKnownCreatedAt(result.event.created_at);
 			}
 			this.#source = result.event;
 			// 楽観的にストアへ追加し、リレーからの最新イベント購読と合わせて画面に反映する

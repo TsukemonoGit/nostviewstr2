@@ -64,7 +64,7 @@ describe('ListEditor', () => {
 	}
 
 	function makePublishedEvent(): NostrEvent {
-		return { ...makeList('one'), id: 'published-id', content: 'new-cipher' };
+		return { ...makeList('one'), id: 'published-id', content: 'new-cipher', created_at: 700 };
 	}
 
 	it('初期状態はパブリックタブで、パネルも並べ替えも開いていない', () => {
@@ -513,6 +513,7 @@ describe('ListEditor', () => {
 		expect(editor.draft.dirty).toBe(false);
 		expect(editor.draft.sourceId).toBe('published-id');
 		expect(editor.draft.sourceContent).toBe('new-cipher');
+		expect(editor.draft.sourceCreatedAt).toBe(700);
 		expect(editor.publishRelays).toEqual([
 			{ url: 'wss://relay-a.example', status: 'ok' },
 			{ url: 'wss://relay-b.example', status: 'rejected', notice: 'blocked' }
@@ -579,7 +580,21 @@ describe('ListEditor', () => {
 		expect(editor.publishStatus).toBe('idle');
 		expect(editor.draft.dirty).toBe(true);
 		expect(editor.draft.sourceId).toBe('list-1');
+		// dirty は残るが、次の書き込みが今回のイベントより新しくなるよう時刻は反映する
+		expect(editor.draft.sourceCreatedAt).toBe(700);
 		expect(addSpy).toHaveBeenCalledWith(event);
+	});
+
+	it('未保存の変更がある間に新しい元イベントが届いたら、書き込みの基準時刻を更新する', () => {
+		const editor = new ListEditor(makeList('one'));
+		makeDirty(editor);
+
+		editor.syncSource({ ...makeListWithId('list-2', 'one'), created_at: 900 });
+
+		// 下書きの編集は保持したまま、次回の書き込みが最新イベントより新しくなる
+		expect(editor.draft.sourceId).toBe('list-1');
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.draft.sourceCreatedAt).toBe(900);
 	});
 
 	it('アカウント切替で非公開タグから開いたメニューパネルを閉じる', async () => {
