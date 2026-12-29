@@ -40,7 +40,7 @@
 			<TagEditPanel
 				entry={editingEntry}
 				onclose={() => editor.closePanel()}
-				onsave={(tag: string[]) => editor.saveEditingTag(tag)}
+				onsave={(tag: string[]) => void editor.saveEditingTag(tag)}
 			/>
 		{/if}
 
@@ -53,8 +53,8 @@
 				privateError={editor.privateDecryptError}
 				returnTo={movePanel.returnTo}
 				onclose={() => editor.closePanel()}
-				onreorder={() => editor.startReorder()}
-				onmovetoside={() => editor.moveToOtherSide()}
+				onreorder={() => void editor.startReorder()}
+				onmovetoside={() => void editor.moveToOtherSide()}
 				onretryprivate={() => void editor.decryptPrivate()}
 			/>
 		{/if}
@@ -64,10 +64,10 @@
 				entries={selectedEntries}
 				returnTo={selectionPanel.returnTo}
 				onclose={() => editor.closePanel()}
-				ondeselect={(uid: number) => editor.toggleSelect(uid)}
+				ondeselect={(uid: number) => void editor.toggleSelect(uid)}
 				onjump={(uid: number) => onjump(uid)}
-				onmove={() => editor.openMoveFromSelection()}
-				ondelete={() => editor.deleteSelectedAndClose()}
+				onmove={() => void editor.openMoveFromSelection()}
+				ondelete={() => void editor.deleteSelectedAndClose()}
 			/>
 		{/if}
 

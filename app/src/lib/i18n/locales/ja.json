@@ -85,6 +85,10 @@
 		"jumped": "{index}件目に移動しました",
 		"actions": "これらのタグをどうしますか？"
 	},
+	"editBlocked": {
+		"notLoggedIn": "編集するにはログインが必要です",
+		"notOwner": "このリストの作者ではないため編集できません"
+	},
 	"unsaved": {
 		"message": "未保存の変更があります",
 		"write": "書き込む",

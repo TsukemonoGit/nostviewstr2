@@ -67,7 +67,7 @@
 				<InsertionLine
 					active={moving !== null}
 					label={$t('move.insertHere')}
-					oninsert={() => editor.insertAt(i)}
+					oninsert={() => void editor.insertAt(i)}
 				/>
 			</li>
 			<li
@@ -80,10 +80,10 @@
 				<TagRow
 					selected={editor.draft.selected.has(entry.uid)}
 					moving={moving?.includes(entry.uid) ?? false}
-					onselect={() => editor.toggleSelect(entry.uid)}
-					onmove={(returnTo: HTMLElement) => editor.openMove([entry.uid], returnTo)}
-					onedit={() => editor.openEdit(entry.uid)}
-					ondelete={() => editor.deleteEntry(entry.uid)}
+					onselect={() => void editor.toggleSelect(entry.uid)}
+					onmove={(returnTo: HTMLElement) => void editor.openMove([entry.uid], returnTo)}
+					onedit={() => void editor.openEdit(entry.uid)}
+					ondelete={() => void editor.deleteEntry(entry.uid)}
 				>
 					<TagCard
 						tag={entry.tag}
@@ -98,7 +98,7 @@
 			<InsertionLine
 				active={moving !== null}
 				label={$t('move.insertAtEnd')}
-				oninsert={() => editor.insertAt(tags.length)}
+				oninsert={() => void editor.insertAt(tags.length)}
 			/>
 		</li>
 	</ul>

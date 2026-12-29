@@ -8,12 +8,14 @@ import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
 import { decryptPrivateTags } from '#lib/list/private.ts';
 import { publishDraft, PublishFailedError, type RelayPublishResult } from '#lib/list/publish.ts';
-import { auth } from '#lib/nostr/auth.svelte.ts';
+import { auth, requestLogin } from '#lib/nostr/auth.svelte.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 export type ListSide = 'public' | 'private';
 export type PrivateState = 'ready' | 'idle' | 'loading' | 'error' | 'notLoggedIn' | 'notOwner';
+// 編集操作をブロックした理由
+export type EditBlockedNotice = 'notLoggedIn' | 'notOwner';
 
 // 右カラムに出すパネル。同時に開くのは1枚だけ
 export type DetailPanel =
@@ -39,11 +41,15 @@ export class ListEditor {
 	publishError = $state<string | null>(null);
 	// 送信したリレーごとの結果（応答待ちも含む）
 	publishRelays = $state<RelayPublishResult[]>([]);
+	// 編集操作をブロックした案内。null なら表示しない
+	editNotice = $state<EditBlockedNotice | null>(null);
 
 	// 最後に受け取った元イベント。破棄して作り直すときの元になる
 	#source: NostrEvent;
 	// 復号の世代。リセットや再実行のたびに進め、切り替え前の古い結果を無効にする
 	#decryptGeneration = 0;
+	// 編集可否の確認中 promise。重ねて操作されてもログインUIを二重に開かない
+	#editCheck: Promise<boolean> | null = null;
 
 	constructor(list: NostrEvent) {
 		this.#source = list;
@@ -75,6 +81,38 @@ export class ListEditor {
 
 	get canPublish(): boolean {
 		return this.publishBlockedReason === null;
+	}
+
+	// 編集操作を始めてよいか確認する。true なら編集を続けてよい。
+	// 未ログインならログインUIを開き、ログイン後に作者かどうかを判定する
+	#ensureEditable(): Promise<boolean> {
+		if (!this.#editCheck) {
+			const check = this.#checkEditable().finally(() => {
+				// 別の確認が始まっていたらそちらの参照は消さない
+				if (this.#editCheck === check) this.#editCheck = null;
+			});
+			this.#editCheck = check;
+		}
+		return this.#editCheck;
+	}
+
+	async #checkEditable(): Promise<boolean> {
+		const pubkey = auth.pubkey ?? (await requestLogin());
+		if (!pubkey) {
+			this.editNotice = 'notLoggedIn';
+			return false;
+		}
+		if (pubkey !== this.draft.pubkey) {
+			this.editNotice = 'notOwner';
+			return false;
+		}
+		this.editNotice = null;
+		return true;
+	}
+
+	// 編集できない案内を閉じる
+	dismissEditNotice() {
+		this.editNotice = null;
 	}
 
 	// 画面下のドックを出すか。未保存変更・選択・書き込み結果のいずれかがあれば出す
@@ -308,7 +346,10 @@ export class ListEditor {
 		this.draft.clearSelection();
 	}
 
-	insertAt(index: number) {
+	async insertAt(index: number) {
+		if (!this.moving) return;
+		if (!(await this.#ensureEditable())) return;
+		// 確認中に並べ替えモードが終わっていたら反映しない
 		if (!this.moving) return;
 		this.draft.moveTags(this.moving, this.tab, index);
 		this.movingUids = null;
@@ -318,7 +359,8 @@ export class ListEditor {
 		this.movingUids = null;
 	}
 
-	selectAll() {
+	async selectAll() {
+		if (!(await this.#ensureEditable())) return;
 		this.draft.selectTags(this.tags.map((entry) => entry.uid));
 	}
 
@@ -326,24 +368,32 @@ export class ListEditor {
 		this.draft.clearSelection();
 	}
 
-	toggleSelect(uid: number) {
+	async toggleSelect(uid: number) {
+		if (!(await this.#ensureEditable())) return;
 		this.draft.toggleSelect(uid);
 	}
 
-	deleteEntry(uid: number) {
+	async deleteEntry(uid: number) {
+		if (!(await this.#ensureEditable())) return;
 		this.removeFromMoving([uid]);
 		this.draft.deleteTags([uid]);
 	}
 
-	deleteSelected() {
-		this.removeFromMoving(this.draft.selected);
-		this.draft.deleteTags([...this.draft.selected]);
+	async deleteSelected() {
+		if (!(await this.#ensureEditable())) return;
+		this.#deleteSelectedTags();
 	}
 
 	// 選択パネルの削除操作。削除したらパネルも閉じる
-	deleteSelectedAndClose() {
-		this.deleteSelected();
+	async deleteSelectedAndClose() {
+		if (!(await this.#ensureEditable())) return;
+		this.#deleteSelectedTags();
 		this.panel = null;
+	}
+
+	#deleteSelectedTags() {
+		this.removeFromMoving(this.draft.selected);
+		this.draft.deleteTags([...this.draft.selected]);
 	}
 
 	// 最後の1件を解除したら選択パネルも閉じる（選択0件では開いている意味がない）
@@ -353,14 +403,19 @@ export class ListEditor {
 		}
 	}
 
-	startReorder() {
+	async startReorder() {
 		if (this.moveEntries.length === 0) return;
-		this.movingUids = this.moveEntries.map((entry) => entry.uid);
+		if (!(await this.#ensureEditable())) return;
+		const entries = this.moveEntries;
+		if (entries.length === 0) return;
+		this.movingUids = entries.map((entry) => entry.uid);
 		this.panel = null;
 	}
 
 	// 移動パネルから反対側（public/private）の末尾へ移す
-	moveToOtherSide() {
+	async moveToOtherSide() {
+		if (this.moveEntries.length === 0) return;
+		if (!(await this.#ensureEditable())) return;
 		const entries = this.moveEntries;
 		if (entries.length === 0) return;
 		const toSide = this.tab === 'public' ? 'private' : 'public';
@@ -372,7 +427,10 @@ export class ListEditor {
 	}
 
 	// 編集パネルの適用。下書きへ反映してパネルを閉じる
-	saveEditingTag(tag: string[]) {
+	async saveEditingTag(tag: string[]) {
+		if (!this.editingEntry) return;
+		if (!(await this.#ensureEditable())) return;
+		// 確認中にパネルが閉じられた場合は反映しない
 		const entry = this.editingEntry;
 		if (!entry) return;
 		this.draft.updateTag(entry.uid, tag);
@@ -380,29 +438,37 @@ export class ListEditor {
 	}
 
 	// 選択パネルから移動パネルへ。選択中の uid をまとめて並べ替え・側移動の対象にする
-	openMoveFromSelection() {
+	async openMoveFromSelection() {
 		const current = this.selectionPanel;
 		if (!current) return;
+		if (!(await this.#ensureEditable())) return;
+		// 確認中に選択パネルが閉じられた場合は開かない
+		const panel = this.selectionPanel;
+		if (!panel) return;
 		this.panel = {
 			kind: 'move',
 			uids: this.selectedEntries.map((entry) => entry.uid),
-			returnTo: current.returnTo
+			returnTo: panel.returnTo
 		};
 	}
 
-	openListEdit() {
+	async openListEdit() {
+		if (!(await this.#ensureEditable())) return;
 		this.panel = { kind: 'listEdit' };
 	}
 
-	openEdit(uid: number) {
+	async openEdit(uid: number) {
+		if (!(await this.#ensureEditable())) return;
 		this.panel = { kind: 'edit', uid };
 	}
 
-	openMove(uids: number[], returnTo: HTMLElement | null) {
+	async openMove(uids: number[], returnTo: HTMLElement | null) {
+		if (!(await this.#ensureEditable())) return;
 		this.panel = { kind: 'move', uids, returnTo };
 	}
 
-	openSelection(returnTo: HTMLElement | null) {
+	async openSelection(returnTo: HTMLElement | null) {
+		if (!(await this.#ensureEditable())) return;
 		this.panel = { kind: 'selection', returnTo };
 	}
 

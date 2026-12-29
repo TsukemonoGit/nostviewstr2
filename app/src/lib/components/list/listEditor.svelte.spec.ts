@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { auth } from '#lib/nostr/auth.svelte.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
@@ -13,6 +13,11 @@ vi.mock('#lib/list/publish.ts', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('#lib/list/publish.ts')>();
 	return { ...actual, publishDraft: publishMock.publishDraft };
 });
+
+// 実物の nostr-login は init で拡張機能チェックやUI初期化を始めるため、テストではモックする
+vi.mock('@konemono/nostr-login', () => ({
+	init: vi.fn().mockResolvedValue(undefined)
+}));
 
 const OWNER = 'a'.repeat(64);
 
@@ -52,6 +57,11 @@ function uidOf(editor: ListEditor, word: string): number {
 }
 
 describe('ListEditor', () => {
+	beforeEach(() => {
+		// 編集操作の権限チェックを通すため、既定では作者本人としてログインしておく
+		auth.pubkey = OWNER;
+	});
+
 	afterEach(() => {
 		auth.pubkey = undefined;
 		vi.unstubAllGlobals();
@@ -77,12 +87,12 @@ describe('ListEditor', () => {
 		expect(editor.selectedCount).toBe(0);
 	});
 
-	it('タブを切り替えると選択・並べ替え・パネルをリセットする', () => {
+	it('タブを切り替えると選択・並べ替え・パネルをリセットする', async () => {
 		const editor = new ListEditor(makeList('one', 'two'));
 		const uid = uidOf(editor, 'one');
-		editor.toggleSelect(uid);
-		editor.openMove([uid], null);
-		editor.startReorder();
+		await editor.toggleSelect(uid);
+		await editor.openMove([uid], null);
+		await editor.startReorder();
 
 		editor.changeTab('private');
 
@@ -92,63 +102,63 @@ describe('ListEditor', () => {
 		expect(editor.panel).toBeNull();
 	});
 
-	it('編集パネルを開いて保存すると下書きへ反映して閉じる', () => {
+	it('編集パネルを開いて保存すると下書きへ反映して閉じる', async () => {
 		const editor = new ListEditor(makeList('one'));
 		const uid = uidOf(editor, 'one');
 
-		editor.openEdit(uid);
+		await editor.openEdit(uid);
 		expect(editor.editingEntry?.uid).toBe(uid);
 
-		editor.saveEditingTag(['word', 'changed']);
+		await editor.saveEditingTag(['word', 'changed']);
 
 		expect(words(editor)).toEqual(['changed']);
 		expect(editor.draft.dirty).toBe(true);
 		expect(editor.panel).toBeNull();
 	});
 
-	it('並べ替えを開始して差し込むと移動モードが終わる', () => {
+	it('並べ替えを開始して差し込むと移動モードが終わる', async () => {
 		const editor = new ListEditor(makeList('one', 'two', 'three'));
 		const one = uidOf(editor, 'one');
 		const three = uidOf(editor, 'three');
-		editor.openMove([one, three], null);
+		await editor.openMove([one, three], null);
 		expect(editor.moveEntries.map((entry) => entry.uid)).toEqual([one, three]);
 
-		editor.startReorder();
+		await editor.startReorder();
 		expect(editor.panel).toBeNull();
 		expect(editor.moving).toEqual([one, three]);
 
-		editor.insertAt(2);
+		await editor.insertAt(2);
 		expect(editor.moving).toBeNull();
 		expect(words(editor)).toEqual(['two', 'one', 'three']);
 	});
 
-	it('並べ替え中に対象を削除すると移動モードの対象から外れる', () => {
+	it('並べ替え中に対象を削除すると移動モードの対象から外れる', async () => {
 		const editor = new ListEditor(makeList('one', 'two', 'three'));
 		const one = uidOf(editor, 'one');
 		const two = uidOf(editor, 'two');
-		editor.openMove([one], null);
-		editor.startReorder();
+		await editor.openMove([one], null);
+		await editor.startReorder();
 
-		editor.deleteEntry(one);
+		await editor.deleteEntry(one);
 		expect(editor.moving).toBeNull();
 
 		// 複数対象のうち1件だけ消したときは残りを維持する
 		const three = uidOf(editor, 'three');
-		editor.openMove([two, three], null);
-		editor.startReorder();
-		editor.deleteEntry(two);
+		await editor.openMove([two, three], null);
+		await editor.startReorder();
+		await editor.deleteEntry(two);
 		expect(editor.moving).toEqual([three]);
 		expect(words(editor)).toEqual(['three']);
 	});
 
-	it('反対側へ移すと移動先の末尾へ移り、選択とパネルが解除される', () => {
+	it('反対側へ移すと移動先の末尾へ移り、選択とパネルが解除される', async () => {
 		const editor = new ListEditor(makeList('one', 'two', 'three'));
 		const one = uidOf(editor, 'one');
 		const three = uidOf(editor, 'three');
-		editor.openMove([one, three], null);
-		editor.toggleSelect(one);
+		await editor.openMove([one, three], null);
+		await editor.toggleSelect(one);
 
-		editor.moveToOtherSide();
+		await editor.moveToOtherSide();
 
 		expect(words(editor)).toEqual(['two']);
 		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['one', 'three']);
@@ -156,42 +166,42 @@ describe('ListEditor', () => {
 		expect(editor.panel).toBeNull();
 	});
 
-	it('選択パネルの削除で選択中のタグを消してパネルを閉じる', () => {
+	it('選択パネルの削除で選択中のタグを消してパネルを閉じる', async () => {
 		const editor = new ListEditor(makeList('one', 'two', 'three'));
-		editor.toggleSelect(uidOf(editor, 'one'));
-		editor.toggleSelect(uidOf(editor, 'three'));
-		editor.openSelection(null);
+		await editor.toggleSelect(uidOf(editor, 'one'));
+		await editor.toggleSelect(uidOf(editor, 'three'));
+		await editor.openSelection(null);
 
-		editor.deleteSelectedAndClose();
+		await editor.deleteSelectedAndClose();
 
 		expect(words(editor)).toEqual(['two']);
 		expect(editor.selectedCount).toBe(0);
 		expect(editor.panel).toBeNull();
 	});
 
-	it('選択が空になったら選択パネルを閉じる', () => {
+	it('選択が空になったら選択パネルを閉じる', async () => {
 		const editor = new ListEditor(makeList('one'));
 		const uid = uidOf(editor, 'one');
-		editor.toggleSelect(uid);
-		editor.openSelection(null);
+		await editor.toggleSelect(uid);
+		await editor.openSelection(null);
 
 		expect(editor.selectionPanel).not.toBeNull();
 
-		editor.toggleSelect(uid);
+		await editor.toggleSelect(uid);
 		editor.closeEmptySelectionPanel();
 		expect(editor.panel).toBeNull();
 	});
 
-	it('選択パネルから移動パネルへ uid とフォーカス先を引き継ぐ', () => {
+	it('選択パネルから移動パネルへ uid とフォーカス先を引き継ぐ', async () => {
 		const editor = new ListEditor(makeList('one', 'two', 'three'));
 		const one = uidOf(editor, 'one');
 		const three = uidOf(editor, 'three');
 		const returnTo = document.createElement('button');
-		editor.toggleSelect(one);
-		editor.toggleSelect(three);
-		editor.openSelection(returnTo);
+		await editor.toggleSelect(one);
+		await editor.toggleSelect(three);
+		await editor.openSelection(returnTo);
 
-		editor.openMoveFromSelection();
+		await editor.openMoveFromSelection();
 
 		expect(editor.panel).toEqual({ kind: 'move', uids: [one, three], returnTo });
 	});
@@ -207,10 +217,10 @@ describe('ListEditor', () => {
 		expect(editor.panel).toBeNull();
 	});
 
-	it('未変更なら元イベントの差し替えで下書きを作り直し、表示状態もリセットする', () => {
+	it('未変更なら元イベントの差し替えで下書きを作り直し、表示状態もリセットする', async () => {
 		const editor = new ListEditor(makeList('one', 'two'));
 		const uid = uidOf(editor, 'one');
-		editor.openEdit(uid);
+		await editor.openEdit(uid);
 
 		editor.syncSource(makeListWithId('list-2', 'three', 'four'));
 
@@ -219,16 +229,16 @@ describe('ListEditor', () => {
 		expect(editor.panel).toBeNull();
 	});
 
-	it('未保存の変更がある間は元イベントが差し替わっても下書きを保持し、破棄で最新の元イベントに戻す', () => {
+	it('未保存の変更がある間は元イベントが差し替わっても下書きを保持し、破棄で最新の元イベントに戻す', async () => {
 		const editor = new ListEditor(makeList('one', 'two'));
-		editor.deleteEntry(uidOf(editor, 'one'));
+		await editor.deleteEntry(uidOf(editor, 'one'));
 		expect(editor.draft.dirty).toBe(true);
 
 		editor.syncSource(makeListWithId('list-2', 'three'));
 		expect(editor.draft.sourceId).toBe('list-1');
 		expect(words(editor)).toEqual(['two']);
 
-		editor.openEdit(uidOf(editor, 'two'));
+		await editor.openEdit(uidOf(editor, 'two'));
 		editor.discard();
 
 		expect(editor.draft.sourceId).toBe('list-2');
@@ -273,6 +283,7 @@ describe('ListEditor', () => {
 	});
 
 	it('未ログインや他人のリストでは復号せず状態を返す', async () => {
+		auth.pubkey = undefined;
 		const decrypt = vi.fn();
 		stubDecrypt(decrypt);
 		const editor = new ListEditor(makePrivateList('cipher'));
@@ -356,8 +367,8 @@ describe('ListEditor', () => {
 
 		// プライベート側を編集して未保存の変更を作る
 		editor.changeTab('private');
-		editor.openEdit(uidOf(editor, 'secret'));
-		editor.saveEditingTag(['word', 'edited']);
+		await editor.openEdit(uidOf(editor, 'secret'));
+		await editor.saveEditingTag(['word', 'edited']);
 		expect(editor.draft.dirty).toBe(true);
 
 		auth.pubkey = 'b'.repeat(64);
@@ -403,8 +414,8 @@ describe('ListEditor', () => {
 		resolveSecond('[["word","new"]]');
 		await second;
 		editor.changeTab('private');
-		editor.openEdit(uidOf(editor, 'new'));
-		editor.saveEditingTag(['word', 'edited']);
+		await editor.openEdit(uidOf(editor, 'new'));
+		await editor.saveEditingTag(['word', 'edited']);
 
 		// 先に始まった古い復号が後から終わっても、新しい結果と編集を上書きしない
 		resolveFirst('[["word","old"]]');
@@ -420,10 +431,10 @@ describe('ListEditor', () => {
 		await editor.decryptPrivate();
 		editor.changeTab('private');
 		const uid = uidOf(editor, 'secret');
-		editor.toggleSelect(uid);
-		editor.openMove([uid], null);
-		editor.startReorder();
-		editor.openEdit(uid);
+		await editor.toggleSelect(uid);
+		await editor.openMove([uid], null);
+		await editor.startReorder();
+		await editor.openEdit(uid);
 		expect(editor.selectedCount).toBe(1);
 		expect(editor.moving).toEqual([uid]);
 		expect(editor.panel).not.toBeNull();
@@ -445,8 +456,8 @@ describe('ListEditor', () => {
 
 		// 公開タブで公開タグを選択し、編集パネルを開いて入力中の状態にする
 		const publicUid = uidOf(editor, 'alpha');
-		editor.toggleSelect(publicUid);
-		editor.openEdit(publicUid);
+		await editor.toggleSelect(publicUid);
+		await editor.openEdit(publicUid);
 
 		auth.pubkey = 'b'.repeat(64);
 		editor.clearDecryptedPrivate();
@@ -611,5 +622,95 @@ describe('ListEditor', () => {
 
 		// 非公開タグの登録先が残らないよう閉じる
 		expect(editor.panel).toBeNull();
+	});
+
+	describe('編集開始時の権限チェック', () => {
+		it('未ログインならログインUIを開き、ログインできたら編集を続ける', async () => {
+			auth.pubkey = undefined;
+			const getPublicKey = vi.fn().mockResolvedValue(OWNER);
+			vi.stubGlobal('nostr', { getPublicKey });
+			const editor = new ListEditor(makeList('one', 'two'));
+			const uid = uidOf(editor, 'one');
+
+			await editor.openEdit(uid);
+
+			expect(getPublicKey).toHaveBeenCalledTimes(1);
+			expect(auth.pubkey).toBe(OWNER);
+			expect(editor.panel).toEqual({ kind: 'edit', uid });
+			expect(editor.editNotice).toBeNull();
+		});
+
+		it('ログインUIがキャンセルされたら案内を出して編集しない', async () => {
+			auth.pubkey = undefined;
+			const getPublicKey = vi.fn().mockRejectedValue(new Error('Rejected by user'));
+			vi.stubGlobal('nostr', { getPublicKey });
+			const editor = new ListEditor(makeList('one'));
+			const uid = uidOf(editor, 'one');
+
+			await editor.openEdit(uid);
+
+			expect(editor.panel).toBeNull();
+			expect(editor.editNotice).toBe('notLoggedIn');
+			editor.dismissEditNotice();
+			expect(editor.editNotice).toBeNull();
+		});
+
+		it('作者以外は編集入口をすべてブロックし、案内を出して下書きを変えない', async () => {
+			auth.pubkey = 'b'.repeat(64);
+			const editor = new ListEditor(makeList('one', 'two'));
+			const one = uidOf(editor, 'one');
+
+			await editor.toggleSelect(one);
+			expect(editor.selectedCount).toBe(0);
+			expect(editor.editNotice).toBe('notOwner');
+
+			editor.dismissEditNotice();
+			await editor.openListEdit();
+			await editor.openEdit(one);
+			await editor.openMove([one], null);
+			await editor.openSelection(null);
+			await editor.deleteEntry(one);
+			await editor.selectAll();
+			expect(editor.panel).toBeNull();
+			expect(editor.editNotice).toBe('notOwner');
+			expect(words(editor)).toEqual(['one', 'two']);
+			expect(editor.draft.dirty).toBe(false);
+		});
+
+		it('確認中に重ねて操作してもログインUIは1回だけ開く', async () => {
+			auth.pubkey = undefined;
+			let resolveKey!: (pubkey: string) => void;
+			const getPublicKey = vi.fn(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveKey = resolve;
+					})
+			);
+			vi.stubGlobal('nostr', { getPublicKey });
+			const editor = new ListEditor(makeList('one', 'two'));
+			const one = uidOf(editor, 'one');
+			const two = uidOf(editor, 'two');
+
+			const first = editor.toggleSelect(one);
+			const second = editor.toggleSelect(two);
+			// getPublicKey は initAuth の完了後に呼ばれるため、呼ばれるまで待つ
+			await vi.waitFor(() => expect(getPublicKey).toHaveBeenCalled());
+			resolveKey(OWNER);
+			await Promise.all([first, second]);
+
+			expect(getPublicKey).toHaveBeenCalledTimes(1);
+			expect(editor.selectedCount).toBe(2);
+		});
+
+		it('閲覧系のメニューパネルは未ログインでも開ける', () => {
+			auth.pubkey = undefined;
+			const editor = new ListEditor(makeList('one'));
+			const event = makeList('one');
+
+			editor.openAction({ kind: 'json', event }, null);
+
+			expect(editor.panel).toEqual({ kind: 'json', event, returnTo: null, fromPrivate: false });
+			expect(editor.editNotice).toBeNull();
+		});
 	});
 });

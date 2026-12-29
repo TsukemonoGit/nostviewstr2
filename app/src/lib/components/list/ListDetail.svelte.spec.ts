@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Event as NostrEvent } from 'nostr-tools';
@@ -15,6 +15,11 @@ vi.mock('#lib/list/publish.ts', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('#lib/list/publish.ts')>();
 	return { ...actual, publishDraft: publishMock.publishDraft };
 });
+
+// 実物の nostr-login は init で拡張機能チェックやUI初期化を始めるため、テストではモックする
+vi.mock('@konemono/nostr-login', () => ({
+	init: vi.fn().mockResolvedValue(undefined)
+}));
 
 setupJaLocale();
 
@@ -78,6 +83,11 @@ function dockText(): string {
 }
 
 describe('ListDetail.svelte 複数選択', () => {
+	beforeEach(() => {
+		// 編集操作の権限チェックを通すため、既定では作者本人としてログインしておく
+		auth.pubkey = OWNER;
+	});
+
 	afterEach(() => {
 		auth.pubkey = undefined;
 		vi.unstubAllGlobals();
@@ -121,6 +131,39 @@ describe('ListDetail.svelte 複数選択', () => {
 		dialogCheckboxes()[0].click();
 		await expect.poll(() => dialogElement()).toBeNull();
 		await expect.poll(() => dockText()).not.toContain('件選択中');
+	});
+
+	it('未ログインで編集操作を押すとログインUIを開き、案内を表示して編集を始めない', async () => {
+		auth.pubkey = undefined;
+		const getPublicKey = vi.fn().mockRejectedValue(new Error('Rejected by user'));
+		vi.stubGlobal('nostr', { getPublicKey });
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+
+		checkbox(0).click();
+
+		await expect.element(page.getByText('編集するにはログインが必要です')).toBeVisible();
+		// リストのレイアウトを押し下げない画面固定のトーストとして表示する
+		expect(document.querySelector('[role="alert"]')?.className).toContain('fixed');
+		expect(getPublicKey).toHaveBeenCalled();
+		expect(checkbox(0).checked).toBe(false);
+		expect(dockText()).not.toContain('件選択中');
+
+		// 閉じるボタンで案内を消せる
+		await page.getByRole('alert').getByRole('button', { name: '閉じる' }).click();
+		await expect.poll(() => document.querySelector('[role="alert"]')).toBeNull();
+	});
+
+	it('作者以外が編集操作を押すと案内を表示して編集を始めない', async () => {
+		auth.pubkey = 'b'.repeat(64);
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+
+		checkbox(0).click();
+
+		await expect
+			.element(page.getByText('このリストの作者ではないため編集できません'))
+			.toBeVisible();
+		expect(checkbox(0).checked).toBe(false);
+		expect(dockText()).not.toContain('件選択中');
 	});
 
 	it('タブを切り替えるとジャンプのハイライトが消える', async () => {
@@ -269,6 +312,7 @@ describe('ListDetail.svelte 複数選択', () => {
 	});
 
 	it('未ログインではプライベートタグを復号せず案内を表示する', async () => {
+		auth.pubkey = undefined;
 		const decrypt = vi.fn();
 		stubDecrypt(decrypt);
 		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });

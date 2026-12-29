@@ -62,6 +62,14 @@
 	const rowEls = new SvelteMap<number, HTMLElement>();
 
 	const dockVisible = $derived(editor.dockVisible);
+	const editNotice = $derived(editor.editNotice);
+
+	// 編集できない案内は数秒で自動的に消す（手動でも閉じられる）
+	$effect(() => {
+		if (!editNotice) return;
+		const timer = setTimeout(() => editor.dismissEditNotice(), 5000);
+		return () => clearTimeout(timer);
+	});
 	const highlightedIndex = $derived(
 		highlightUid === null ? -1 : editor.tags.findIndex((entry) => entry.uid === highlightUid)
 	);
@@ -117,9 +125,28 @@
 	style:padding-bottom={dockVisible ? `${dockHeight + 24}px` : undefined}
 	style:--dock-height={dockVisible ? `${dockHeight}px` : '0px'}
 >
+	{#if editNotice}
+		<!-- リストのレイアウトを押し下げないよう、画面固定のトーストとして重ねて表示する。
+		     右上のThemeToggle/RelayStatus(top-3)と重ならない高さに置く -->
+		<div
+			role="alert"
+			class="fixed top-14 left-1/2 z-50 flex w-[min(calc(100vw-2rem),28rem)] -translate-x-1/2 items-center justify-between gap-2 rounded border border-error/60 bg-surface px-3 py-2 text-sm text-error shadow-lg"
+		>
+			<span>
+				{editNotice === 'notLoggedIn' ? $t('editBlocked.notLoggedIn') : $t('editBlocked.notOwner')}
+			</span>
+			<button
+				type="button"
+				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
+				onclick={() => editor.dismissEditNotice()}
+			>
+				{$t('common.close')}
+			</button>
+		</div>
+	{/if}
 	<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-4">
 		<div class="min-w-0">
-			<ListHeader draft={editor.draft} tab={editor.tab} onedit={() => editor.openListEdit()} />
+			<ListHeader draft={editor.draft} tab={editor.tab} onedit={() => void editor.openListEdit()} />
 
 			<PublicPrivateTabs
 				tab={editor.tab}
