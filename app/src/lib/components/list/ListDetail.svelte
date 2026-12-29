@@ -35,6 +35,15 @@
 		editor.closeEmptySelectionPanel();
 	});
 
+	// プライベートタブか移動パネルを開いたときだけ復号する
+	// （公開側だけの編集では復号しない）
+	$effect(() => {
+		const wantsPrivate = editor.tab === 'private' || editor.panel?.kind === 'move';
+		if (wantsPrivate && editor.privateState === 'idle') {
+			void editor.decryptPrivate();
+		}
+	});
+
 	// ジャンプ直後の一時ハイライト
 	let highlightUid = $state<number | null>(null);
 	let highlightTimer: ReturnType<typeof setTimeout> | undefined;

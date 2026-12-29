@@ -6,9 +6,12 @@
 import type { Event as NostrEvent } from 'nostr-tools';
 import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
+import { decryptPrivateTags } from '#lib/list/private.ts';
+import { auth } from '#lib/nostr/auth.svelte.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 export type ListSide = 'public' | 'private';
+export type PrivateState = 'ready' | 'idle' | 'loading' | 'error' | 'notLoggedIn' | 'notOwner';
 
 // 右カラムに出すパネル。同時に開くのは1枚だけ
 export type DetailPanel =
@@ -25,6 +28,9 @@ export class ListEditor {
 	// 並べ替え（差し込み位置を選ぶモード）の対象。単体でも複数でも同じ配列で扱う
 	movingUids = $state<number[] | null>(null);
 	panel = $state<DetailPanel | null>(null);
+	// 復号の進行状態。privateTags が null の間だけ意味を持つ
+	privateDecryptStatus = $state<'idle' | 'loading' | 'error'>('idle');
+	privateDecryptError = $state<string | null>(null);
 
 	// 最後に受け取った元イベント。破棄して作り直すときの元になる
 	#source: NostrEvent;
@@ -41,7 +47,43 @@ export class ListEditor {
 			this.draft = new ListDraft(list);
 			// 古い uid を参照する表示状態は下書きと一緒に無効になるのでリセットする
 			this.resetTransientState();
+			this.#resetPrivateDecrypt();
 		}
+	}
+
+	// プライベートタグの表示状態。復号が必要な理由もここでまとめて判定する
+	get privateState(): PrivateState {
+		if (this.draft.privateTags !== null) return 'ready';
+		if (this.privateDecryptStatus === 'loading') return 'loading';
+		if (this.privateDecryptStatus === 'error') return 'error';
+		if (!auth.pubkey) return 'notLoggedIn';
+		if (auth.pubkey !== this.draft.pubkey) return 'notOwner';
+		return 'idle';
+	}
+
+	// プライベートタグを復号する。作者本人のときだけ実行できる
+	async decryptPrivate() {
+		const draft = this.draft;
+		if (draft.privateTags !== null || this.privateDecryptStatus === 'loading') return;
+		if (!auth.pubkey || auth.pubkey !== draft.pubkey) return;
+		this.privateDecryptStatus = 'loading';
+		this.privateDecryptError = null;
+		try {
+			const tags = await decryptPrivateTags(draft.sourceContent);
+			// 復号中に下書きが作り直されていたら、古い結果は反映しない
+			if (this.draft !== draft) return;
+			draft.setPrivateTags(tags);
+			this.privateDecryptStatus = 'idle';
+		} catch (error) {
+			if (this.draft !== draft) return;
+			this.privateDecryptStatus = 'error';
+			this.privateDecryptError = error instanceof Error ? error.message : '不明なエラー';
+		}
+	}
+
+	#resetPrivateDecrypt() {
+		this.privateDecryptStatus = 'idle';
+		this.privateDecryptError = null;
 	}
 
 	// 表示中のタブのタグ一覧
@@ -226,5 +268,6 @@ export class ListEditor {
 	discard() {
 		this.resetTransientState();
 		this.draft = new ListDraft(this.#source);
+		this.#resetPrivateDecrypt();
 	}
 }

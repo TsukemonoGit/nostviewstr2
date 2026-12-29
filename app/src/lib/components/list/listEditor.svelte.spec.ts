@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Event as NostrEvent } from 'nostr-tools';
+import { auth } from '#lib/nostr/auth.svelte.ts';
 import { ListEditor } from './listEditor.svelte.ts';
+
+const OWNER = 'a'.repeat(64);
 
 function makeList(...words: string[]): NostrEvent {
 	return {
@@ -18,6 +21,15 @@ function makeListWithId(id: string, ...words: string[]): NostrEvent {
 	return { ...makeList(...words), id };
 }
 
+function makePrivateList(content: string, ...words: string[]): NostrEvent {
+	return { ...makeList(...words), content };
+}
+
+function stubDecrypt(decrypt: (pubkey: string, ciphertext: string) => Promise<string>) {
+	// private.ts は window.nostr を読む。browser では globalThis === window
+	vi.stubGlobal('nostr', { nip44: { encrypt: vi.fn(), decrypt } });
+}
+
 function words(editor: ListEditor): string[] {
 	return editor.tags.map((entry) => entry.tag[1]);
 }
@@ -29,6 +41,11 @@ function uidOf(editor: ListEditor, word: string): number {
 }
 
 describe('ListEditor', () => {
+	afterEach(() => {
+		auth.pubkey = undefined;
+		vi.unstubAllGlobals();
+	});
+
 	it('初期状態はパブリックタブで、パネルも並べ替えも開いていない', () => {
 		const editor = new ListEditor(makeList('one', 'two'));
 
@@ -197,5 +214,80 @@ describe('ListEditor', () => {
 		expect(words(editor)).toEqual(['three']);
 		expect(editor.draft.dirty).toBe(false);
 		expect(editor.panel).toBeNull();
+	});
+
+	it('作者本人はプライベートタグを復号でき、下書きを dirty にしない', async () => {
+		auth.pubkey = OWNER;
+		const decrypt = vi.fn().mockResolvedValue('[["word","secret"]]');
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		expect(editor.privateState).toBe('idle');
+		await editor.decryptPrivate();
+
+		expect(decrypt).toHaveBeenCalledWith(OWNER, 'cipher');
+		expect(editor.privateState).toBe('ready');
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['secret']);
+		expect(editor.draft.dirty).toBe(false);
+	});
+
+	it('復号に失敗したらエラー状態になり、再試行で復号できる', async () => {
+		auth.pubkey = OWNER;
+		const decrypt = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('復号に失敗'))
+			.mockResolvedValueOnce('[["word","secret"]]');
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		await editor.decryptPrivate();
+		expect(editor.privateState).toBe('error');
+		expect(editor.privateDecryptError).toBe('復号に失敗');
+		expect(editor.draft.privateTags).toBeNull();
+
+		await editor.decryptPrivate();
+		expect(editor.privateState).toBe('ready');
+		expect(editor.privateDecryptError).toBeNull();
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['secret']);
+	});
+
+	it('未ログインや他人のリストでは復号せず状態を返す', async () => {
+		const decrypt = vi.fn();
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher'));
+
+		expect(editor.privateState).toBe('notLoggedIn');
+		await editor.decryptPrivate();
+		expect(decrypt).not.toHaveBeenCalled();
+
+		auth.pubkey = 'b'.repeat(64);
+		expect(editor.privateState).toBe('notOwner');
+		await editor.decryptPrivate();
+		expect(decrypt).not.toHaveBeenCalled();
+	});
+
+	it('復号中に元イベントが差し替わったら古い結果を反映しない', async () => {
+		auth.pubkey = OWNER;
+		let resolveDecrypt!: (value: string) => void;
+		const decrypt = vi.fn(
+			() =>
+				new Promise<string>((resolve) => {
+					resolveDecrypt = resolve;
+				})
+		);
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('old-cipher', 'one'));
+
+		const pending = editor.decryptPrivate();
+		expect(editor.privateState).toBe('loading');
+
+		editor.syncSource({ ...makePrivateList('new-cipher', 'two'), id: 'list-2' });
+		expect(editor.privateState).toBe('idle');
+		resolveDecrypt('[["word","old-secret"]]');
+		await pending;
+
+		expect(editor.draft.sourceId).toBe('list-2');
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('idle');
 	});
 });

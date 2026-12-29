@@ -10,7 +10,11 @@
 		"public": "Public",
 		"private": "Private",
 		"empty": "No tags.",
-		"privateLocked": "There are private tags. Decryption is required to view them (not implemented)."
+		"privateDecrypting": "Decrypting private tags…",
+		"privateDecryptFailed": "Failed to decrypt private tags",
+		"privateRetry": "Retry",
+		"privateLoginRequired": "Log in to view private tags",
+		"privateNotOwner": "Private tags can only be viewed by the list author"
 	},
 	"tagEdit": {
 		"title": "Edit tag",
