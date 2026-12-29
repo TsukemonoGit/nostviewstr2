@@ -326,4 +326,93 @@ describe('ListEditor', () => {
 		expect(editor.draft.privateTags).toBeNull();
 		expect(editor.privateState).toBe('notOwner');
 	});
+
+	it('未保存のプライベート編集はアカウント切替後も保持し、作者に戻ると表示できる', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"],["word","other"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+		await editor.decryptPrivate();
+
+		// プライベート側を編集して未保存の変更を作る
+		editor.changeTab('private');
+		editor.openEdit(uidOf(editor, 'secret'));
+		editor.saveEditingTag(['word', 'edited']);
+		expect(editor.draft.dirty).toBe(true);
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		// 表示は隠れるが下書きの編集は残る
+		expect(editor.privateState).toBe('notOwner');
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['edited', 'other']);
+
+		// 作者に戻すと編集済みの内容がそのまま表示される
+		auth.pubkey = OWNER;
+		expect(editor.privateState).toBe('ready');
+		expect(editor.tags.map((entry) => entry.tag[1])).toEqual(['edited', 'other']);
+	});
+
+	it('切り替え前に始まった復号の結果は、再ログイン後の復号や編集を上書きしない', async () => {
+		auth.pubkey = OWNER;
+		let resolveFirst!: (value: string) => void;
+		let resolveSecond!: (value: string) => void;
+		const decrypt = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveFirst = resolve;
+					})
+			)
+			.mockImplementationOnce(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveSecond = resolve;
+					})
+			);
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		const first = editor.decryptPrivate();
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+		auth.pubkey = OWNER;
+		const second = editor.decryptPrivate();
+
+		resolveSecond('[["word","new"]]');
+		await second;
+		editor.changeTab('private');
+		editor.openEdit(uidOf(editor, 'new'));
+		editor.saveEditingTag(['word', 'edited']);
+
+		// 先に始まった古い復号が後から終わっても、新しい結果と編集を上書きしない
+		resolveFirst('[["word","old"]]');
+		await first;
+
+		expect(editor.draft.privateTags?.map((entry) => entry.tag[1])).toEqual(['edited']);
+	});
+
+	it('アカウント切替でタグを外すとき、選択・並べ替え・パネルも解除する', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+		await editor.decryptPrivate();
+		editor.changeTab('private');
+		const uid = uidOf(editor, 'secret');
+		editor.toggleSelect(uid);
+		editor.openMove([uid], null);
+		editor.startReorder();
+		editor.openEdit(uid);
+		expect(editor.selectedCount).toBe(1);
+		expect(editor.moving).toEqual([uid]);
+		expect(editor.panel).not.toBeNull();
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		expect(editor.selectedCount).toBe(0);
+		expect(editor.moving).toBeNull();
+		expect(editor.panel).toBeNull();
+		expect(editor.draft.privateTags).toBeNull();
+	});
 });

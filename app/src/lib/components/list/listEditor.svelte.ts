@@ -34,6 +34,8 @@ export class ListEditor {
 
 	// 最後に受け取った元イベント。破棄して作り直すときの元になる
 	#source: NostrEvent;
+	// 復号の世代。リセットや再実行のたびに進め、切り替え前の古い結果を無効にする
+	#decryptGeneration = 0;
 
 	constructor(list: NostrEvent) {
 		this.#source = list;
@@ -68,33 +70,49 @@ export class ListEditor {
 		const draft = this.draft;
 		if (draft.privateTags !== null || this.privateDecryptStatus === 'loading') return;
 		if (!auth.pubkey || auth.pubkey !== draft.pubkey) return;
+		const generation = ++this.#decryptGeneration;
 		this.privateDecryptStatus = 'loading';
 		this.privateDecryptError = null;
 		try {
 			const tags = await decryptPrivateTags(draft.sourceContent);
-			// 復号中に下書きが作り直されたりアカウントが変わったら、結果は反映しない
-			if (this.draft !== draft || auth.pubkey !== draft.pubkey) {
-				if (this.draft === draft) this.#resetPrivateDecrypt();
+			// 下書き・アカウント・世代が変わっていたら、切り替え前の古い結果は反映しない
+			if (
+				generation !== this.#decryptGeneration ||
+				this.draft !== draft ||
+				auth.pubkey !== draft.pubkey
+			) {
 				return;
 			}
 			draft.setPrivateTags(tags);
 			this.privateDecryptStatus = 'idle';
 		} catch (error) {
-			if (this.draft !== draft || auth.pubkey !== draft.pubkey) return;
+			if (
+				generation !== this.#decryptGeneration ||
+				this.draft !== draft ||
+				auth.pubkey !== draft.pubkey
+			) {
+				return;
+			}
 			this.privateDecryptStatus = 'error';
 			this.privateDecryptError = error instanceof Error ? error.message : '不明なエラー';
 		}
 	}
 
-	// ログアウト・アカウント切り替え時に、復号済みのタグを画面から外す
+	// ログアウト・アカウント切り替え時に、復号済みのタグを画面から外す。
+	// 未保存の変更があるときは編集を失わないよう下書きを残し、表示だけを privateState で隠す
 	clearDecryptedPrivate() {
-		if (this.draft.sourceContent && this.draft.privateTags !== null) {
+		this.#resetPrivateDecrypt();
+		// 非表示になったタグを参照する選択・並べ替え・パネルは残さない
+		this.resetTransientState();
+		this.draft.clearSelection();
+		// 未編集の平文はメモリに残さない
+		if (this.draft.sourceContent && this.draft.privateTags !== null && !this.draft.dirty) {
 			this.draft.privateTags = null;
 		}
-		this.#resetPrivateDecrypt();
 	}
 
 	#resetPrivateDecrypt() {
+		this.#decryptGeneration += 1;
 		this.privateDecryptStatus = 'idle';
 		this.privateDecryptError = null;
 	}
