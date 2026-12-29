@@ -290,4 +290,40 @@ describe('ListEditor', () => {
 		expect(editor.draft.privateTags).toBeNull();
 		expect(editor.privateState).toBe('idle');
 	});
+
+	it('復号中にアカウントが切り替わったら結果を反映しない', async () => {
+		auth.pubkey = OWNER;
+		let resolveDecrypt!: (value: string) => void;
+		const decrypt = vi.fn(
+			() =>
+				new Promise<string>((resolve) => {
+					resolveDecrypt = resolve;
+				})
+		);
+		stubDecrypt(decrypt);
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		const pending = editor.decryptPrivate();
+		auth.pubkey = 'b'.repeat(64);
+		resolveDecrypt('[["word","secret"]]');
+		await pending;
+
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('notOwner');
+	});
+
+	it('復号後にアカウントが切り替わったら復号済みタグを破棄する', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+
+		await editor.decryptPrivate();
+		expect(editor.privateState).toBe('ready');
+
+		auth.pubkey = 'b'.repeat(64);
+		editor.clearDecryptedPrivate();
+
+		expect(editor.draft.privateTags).toBeNull();
+		expect(editor.privateState).toBe('notOwner');
+	});
 });

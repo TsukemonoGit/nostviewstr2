@@ -24,7 +24,7 @@
 	const moving = $derived(editor.moving);
 </script>
 
-{#if editor.tab === 'private' && editor.draft.privateTags === null}
+{#if editor.tab === 'private' && editor.privateState !== 'ready'}
 	{#if editor.privateState === 'notLoggedIn'}
 		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateLoginRequired')}</p>
 	{:else if editor.privateState === 'notOwner'}

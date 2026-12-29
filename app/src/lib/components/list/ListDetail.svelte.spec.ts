@@ -267,4 +267,46 @@ describe('ListDetail.svelte 複数選択', () => {
 		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeEnabled();
 		expect(decrypt).toHaveBeenCalledWith(OWNER, 'cipher');
 	});
+
+	it('移動パネルで復号に失敗したら失敗理由と再試行を表示する', async () => {
+		auth.pubkey = OWNER;
+		const decrypt = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('signer failed'))
+			.mockResolvedValueOnce('[]');
+		stubDecrypt(decrypt);
+		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });
+
+		checkbox(0).click();
+		await page.getByRole('button', { name: '実行' }).click();
+		await page.getByRole('button', { name: '移動' }).click();
+
+		await expect.element(page.getByText('プライベートタグを復号できませんでした')).toBeVisible();
+		await expect.element(page.getByText('signer failed')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeDisabled();
+
+		await page.getByRole('button', { name: '再試行' }).click();
+		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeEnabled();
+		expect(decrypt).toHaveBeenCalledTimes(2);
+	});
+
+	it('復号後にアカウントが切り替わったりログアウトしたらタグを表示しない', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockResolvedValue('[["word","secret"]]'));
+		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });
+
+		await page.getByRole('tab', { name: 'プライベート' }).click();
+		await expect.poll(() => rowWords()).toEqual(['secret']);
+
+		auth.pubkey = 'b'.repeat(64);
+		await expect
+			.element(page.getByText('このリストの作者ではないため、プライベートタグは表示できません'))
+			.toBeVisible();
+		expect(rowWords()).toEqual([]);
+
+		auth.pubkey = undefined;
+		await expect
+			.element(page.getByText('ログインするとプライベートタグを表示できます'))
+			.toBeVisible();
+	});
 });

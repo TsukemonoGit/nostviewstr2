@@ -48,4 +48,20 @@ describe('MovePanel.svelte', () => {
 			.element(page.getByText('プライベートタグが未復号のため移動できません'))
 			.toBeVisible();
 	});
+
+	it('復号失敗時は失敗理由と再試行ボタンを出す', async () => {
+		const onretryprivate = vi.fn();
+		await render(MovePanel, {
+			...props(1, false),
+			privateState: 'error' as const,
+			privateError: 'signer failed',
+			onretryprivate
+		});
+
+		await expect.element(page.getByText('プライベートタグを復号できませんでした')).toBeVisible();
+		await expect.element(page.getByText('signer failed')).toBeVisible();
+
+		await page.getByRole('button', { name: '再試行' }).click();
+		expect(onretryprivate).toHaveBeenCalledOnce();
+	});
 });

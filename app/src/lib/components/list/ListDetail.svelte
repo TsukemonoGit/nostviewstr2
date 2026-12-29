@@ -44,6 +44,14 @@
 		}
 	});
 
+	// ログアウト・アカウント切り替え時は、復号済みのタグを画面から外す
+	$effect(() => {
+		const state = editor.privateState;
+		if (state === 'notLoggedIn' || state === 'notOwner') {
+			editor.clearDecryptedPrivate();
+		}
+	});
+
 	// ジャンプ直後の一時ハイライト
 	let highlightUid = $state<number | null>(null);
 	let highlightTimer: ReturnType<typeof setTimeout> | undefined;

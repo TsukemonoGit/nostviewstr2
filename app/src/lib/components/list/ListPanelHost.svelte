@@ -26,6 +26,7 @@
 	const movePanel = $derived(editor.movePanel);
 	const selectedEntries = $derived(editor.selectedEntries);
 	const selectionPanel = $derived(editor.selectionPanel);
+	const privateState = $derived(editor.privateState);
 </script>
 
 <!-- PCの右カラム。パネルが閉じていても幅を確保する -->
@@ -47,11 +48,14 @@
 			<MovePanel
 				side={editor.tab}
 				count={moveEntries.length}
-				canMoveToSide={editor.draft.privateTags !== null}
+				canMoveToSide={privateState === 'ready'}
+				{privateState}
+				privateError={editor.privateDecryptError}
 				returnTo={movePanel.returnTo}
 				onclose={() => editor.closePanel()}
 				onreorder={() => editor.startReorder()}
 				onmovetoside={() => editor.moveToOtherSide()}
+				onretryprivate={() => void editor.decryptPrivate()}
 			/>
 		{/if}
 

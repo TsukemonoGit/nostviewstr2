@@ -53,11 +53,13 @@ export class ListEditor {
 
 	// プライベートタグの表示状態。復号が必要な理由もここでまとめて判定する
 	get privateState(): PrivateState {
+		// contentが空なら秘密のタグはないので、ログイン状態に関係なく表示できる
+		if (this.draft.privateTags !== null && !this.draft.sourceContent) return 'ready';
+		if (!auth.pubkey) return 'notLoggedIn';
+		if (auth.pubkey !== this.draft.pubkey) return 'notOwner';
 		if (this.draft.privateTags !== null) return 'ready';
 		if (this.privateDecryptStatus === 'loading') return 'loading';
 		if (this.privateDecryptStatus === 'error') return 'error';
-		if (!auth.pubkey) return 'notLoggedIn';
-		if (auth.pubkey !== this.draft.pubkey) return 'notOwner';
 		return 'idle';
 	}
 
@@ -70,15 +72,26 @@ export class ListEditor {
 		this.privateDecryptError = null;
 		try {
 			const tags = await decryptPrivateTags(draft.sourceContent);
-			// 復号中に下書きが作り直されていたら、古い結果は反映しない
-			if (this.draft !== draft) return;
+			// 復号中に下書きが作り直されたりアカウントが変わったら、結果は反映しない
+			if (this.draft !== draft || auth.pubkey !== draft.pubkey) {
+				if (this.draft === draft) this.#resetPrivateDecrypt();
+				return;
+			}
 			draft.setPrivateTags(tags);
 			this.privateDecryptStatus = 'idle';
 		} catch (error) {
-			if (this.draft !== draft) return;
+			if (this.draft !== draft || auth.pubkey !== draft.pubkey) return;
 			this.privateDecryptStatus = 'error';
 			this.privateDecryptError = error instanceof Error ? error.message : '不明なエラー';
 		}
+	}
+
+	// ログアウト・アカウント切り替え時に、復号済みのタグを画面から外す
+	clearDecryptedPrivate() {
+		if (this.draft.sourceContent && this.draft.privateTags !== null) {
+			this.draft.privateTags = null;
+		}
+		this.#resetPrivateDecrypt();
 	}
 
 	#resetPrivateDecrypt() {
