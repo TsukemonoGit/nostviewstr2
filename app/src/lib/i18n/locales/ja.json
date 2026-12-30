@@ -49,7 +49,6 @@
 		"title": "メニュー",
 		"move": "移動",
 		"delete": "削除",
-		"copyValue": "値をコピー",
 		"openIn": "njumpで開く",
 		"rawJson": "生JSONを見る",
 		"copied": "コピーしました",
@@ -57,7 +56,9 @@
 		"author": "ユーザー",
 		"viewProfile": "プロフィールを見る",
 		"viewLists": "この人のリストを見る",
-		"copyNpub": "npubをコピー"
+		"copyNpub": "npubをコピー",
+		"copyNevent": "neventをコピー",
+		"copyNaddr": "naddrをコピー"
 	},
 	"move": {
 		"title": "移動",

@@ -4,11 +4,6 @@
 import { parseReplaceableAddress } from 'applesauce-core/helpers';
 import { nip19 } from 'nostr-tools';
 
-// タグで「値」としてコピーする文字列。先頭はタグ種別なので2番目を優先する
-export function getTagCopyValue(tag: string[]): string {
-	return tag[1] ?? tag[0] ?? '';
-}
-
 // タグを njump で開くためのURL。対応していないタグや値が壊れている場合は null
 export function getOpenInUrl(tag: string[]): string | null {
 	const type = tag[0];
@@ -33,11 +28,6 @@ export function getOpenInUrl(tag: string[]): string | null {
 		return null;
 	}
 	return null;
-}
-
-// タグの主値をクリップボードへコピーする
-export async function copyTagValue(tag: string[]): Promise<void> {
-	await navigator.clipboard.writeText(getTagCopyValue(tag));
 }
 
 // タグを外部ビューア（njump）で開く
@@ -68,6 +58,11 @@ export function showRawJson(tag: string[]): void {
 // pubkeyをnpub形式にしてコピーする
 export async function copyNpub(pubkey: string): Promise<void> {
 	await navigator.clipboard.writeText(nip19.npubEncode(pubkey));
+}
+
+// イベントIDをnevent形式にしてコピーする
+export async function copyNevent(id: string, relays?: string[]): Promise<void> {
+	await navigator.clipboard.writeText(nip19.neventEncode({ id, relays }));
 }
 
 // アドレス可能イベントのkind・pubkey・identifierをnaddr形式にしてコピーする

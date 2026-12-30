@@ -2,10 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nip19 } from 'nostr-tools';
 import {
 	copyNaddr,
+	copyNevent,
 	copyNpub,
-	copyTagValue,
 	getOpenInUrl,
-	getTagCopyValue,
 	openInClient,
 	showRawJson
 } from './cardActions.ts';
@@ -16,16 +15,6 @@ const EVENT_ID = 'b'.repeat(64);
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
-});
-
-describe('getTagCopyValue', () => {
-	it('タグ種別の次の値を返す', () => {
-		expect(getTagCopyValue(['p', PUBKEY, 'wss://relay.example'])).toBe(PUBKEY);
-	});
-
-	it('値が無ければタグ種別を返す', () => {
-		expect(getTagCopyValue(['word'])).toBe('word');
-	});
 });
 
 describe('getOpenInUrl', () => {
@@ -55,15 +44,6 @@ describe('getOpenInUrl', () => {
 });
 
 describe('ブラウザ操作', () => {
-	it('copyTagValueは主値をクリップボードへ書く', async () => {
-		const writeText = vi.fn().mockResolvedValue(undefined);
-		vi.stubGlobal('navigator', { clipboard: { writeText } });
-
-		await copyTagValue(['t', 'nostr']);
-
-		expect(writeText).toHaveBeenCalledWith('nostr');
-	});
-
 	it('openInClientはnjumpを別タブで開く', () => {
 		const open = vi.fn();
 		vi.stubGlobal('window', { open });
@@ -103,6 +83,17 @@ describe('ブラウザ操作', () => {
 		await copyNpub(PUBKEY);
 
 		expect(writeText).toHaveBeenCalledWith(nip19.npubEncode(PUBKEY));
+	});
+
+	it('copyNeventはnevent形式でコピーする', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+		await copyNevent(EVENT_ID, ['wss://relay.example']);
+
+		expect(writeText).toHaveBeenCalledWith(
+			nip19.neventEncode({ id: EVENT_ID, relays: ['wss://relay.example'] })
+		);
 	});
 
 	it('copyNaddrはnaddr形式でコピーする', async () => {

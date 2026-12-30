@@ -15,22 +15,38 @@ function props(tag: string[]) {
 }
 
 describe('CardMenu.svelte', () => {
-	it('tタグは値をコピーできるが外部ビューアでは開けない', async () => {
+	it('tタグは外部ビューアでは開けず、コピー項目も出ない', async () => {
 		await render(CardMenu, props(['t', 'nostr']));
 
 		await page.getByRole('button', { name: 'メニュー' }).click();
 
-		await expect.element(page.getByRole('menuitem', { name: '値をコピー' })).toBeEnabled();
 		await expect.element(page.getByRole('menuitem', { name: 'njumpで開く' })).toBeDisabled();
 		await expect.element(page.getByRole('menuitem', { name: '生JSONを見る' })).toBeEnabled();
+		await expect.element(page.getByText('npubをコピー')).not.toBeInTheDocument();
 	});
 
-	it('pタグは値のコピーとnjumpで開くが使える', async () => {
+	it('pタグはnpubをコピーでき、njumpで開ける', async () => {
 		await render(CardMenu, props(['p', 'a'.repeat(64)]));
 
 		await page.getByRole('button', { name: 'メニュー' }).click();
 
-		await expect.element(page.getByRole('menuitem', { name: '値をコピー' })).toBeEnabled();
+		await expect.element(page.getByRole('menuitem', { name: 'npubをコピー' })).toBeEnabled();
 		await expect.element(page.getByRole('menuitem', { name: 'njumpで開く' })).toBeEnabled();
+	});
+
+	it('eタグはneventをコピーできる', async () => {
+		await render(CardMenu, props(['e', 'b'.repeat(64)]));
+
+		await page.getByRole('button', { name: 'メニュー' }).click();
+
+		await expect.element(page.getByRole('menuitem', { name: 'neventをコピー' })).toBeEnabled();
+	});
+
+	it('aタグはnaddrをコピーできる', async () => {
+		await render(CardMenu, props(['a', `30000:${'a'.repeat(64)}:mylist`]));
+
+		await page.getByRole('button', { name: 'メニュー' }).click();
+
+		await expect.element(page.getByRole('menuitem', { name: 'naddrをコピー' })).toBeEnabled();
 	});
 });

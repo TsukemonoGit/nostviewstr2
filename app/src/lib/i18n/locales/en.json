@@ -49,7 +49,6 @@
 		"title": "Menu",
 		"move": "Move",
 		"delete": "Delete",
-		"copyValue": "Copy value",
 		"openIn": "Open in njump",
 		"rawJson": "View raw JSON",
 		"copied": "Copied",
@@ -57,7 +56,9 @@
 		"author": "User",
 		"viewProfile": "View profile",
 		"viewLists": "View this person's lists",
-		"copyNpub": "Copy npub"
+		"copyNpub": "Copy npub",
+		"copyNevent": "Copy nevent",
+		"copyNaddr": "Copy naddr"
 	},
 	"move": {
 		"title": "Move",
