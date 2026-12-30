@@ -5,6 +5,7 @@
 	import type { DraftTag } from '#lib/list/draft.svelte.ts';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
+	import PanelFooter from '#lib/components/ui/PanelFooter.svelte';
 	import TagCard from '#lib/components/tags/TagCard.svelte';
 
 	let {
@@ -56,7 +57,7 @@
 				</div>
 				<button
 					type="button"
-					class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+					class="btn-compact"
 					aria-label={$t('selectionPanel.jump')}
 					title={$t('selectionPanel.jump')}
 					onclick={() => onjump(entry.uid)}
@@ -67,23 +68,15 @@
 		{/each}
 	</ul>
 
-	<div class="mt-4 border-t border-outline-variant pt-3">
-		<p class="text-sm text-on-surface-variant">{$t('selectionPanel.actions')}</p>
-		<div class="mt-2 flex gap-2">
-			<button
-				type="button"
-				class="flex-1 rounded bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
-				onclick={onmove}
-			>
+	<PanelFooter label={$t('selectionPanel.actions')}>
+		<!-- 下モーダルで横幅いっぱいに伸びないよう、自動幅のボタンを右寄せで並べる -->
+		<div class="mt-2 flex flex-wrap justify-end gap-2">
+			<button type="button" class="btn-primary" onclick={onmove}>
 				{$t('selection.move')}
 			</button>
-			<button
-				type="button"
-				class="flex-1 rounded border border-outline-variant px-3 py-2 text-sm text-error hover:bg-error-container hover:text-on-error-container"
-				onclick={ondelete}
-			>
+			<button type="button" class="btn-danger" onclick={ondelete}>
 				{$t('selection.delete')}
 			</button>
 		</div>
-	</div>
+	</PanelFooter>
 </SidePanel>

@@ -37,12 +37,7 @@
 			{/if}
 		</p>
 	</div>
-	<button
-		type="button"
-		class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-		aria-label={$t('listEdit.edit')}
-		onclick={onedit}
-	>
+	<button type="button" class="btn-compact" aria-label={$t('listEdit.edit')} onclick={onedit}>
 		<Pencil size={14} />
 	</button>
 </header>

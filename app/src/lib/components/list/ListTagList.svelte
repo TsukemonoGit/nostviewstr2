@@ -35,11 +35,7 @@
 			{#if editor.privateDecryptError}
 				<p class="text-xs text-on-surface-variant">{editor.privateDecryptError}</p>
 			{/if}
-			<button
-				type="button"
-				class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-				onclick={() => void editor.decryptPrivate()}
-			>
+			<button type="button" class="btn-compact" onclick={() => void editor.decryptPrivate()}>
 				{$t('list.privateRetry')}
 			</button>
 		</div>
