@@ -13,6 +13,20 @@
 	import Menu from '#lib/components/ui/Menu.svelte';
 	import type { MenuSection } from '#lib/components/ui/menu.ts';
 	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
+	import { toast } from '#lib/components/ui/toast.svelte.ts';
+	import { copyNpub, getOpenInUrl, openInClient } from '#lib/list/cardActions.ts';
+
+	async function handleCopyNpub() {
+		try {
+			await copyNpub(pubkey);
+			toast.success($t('cardMenu.copied'), { id: 'card-copy-result', position: 'bottom-center' });
+		} catch {
+			toast.error($t('cardMenu.copyFailed'), {
+				id: 'card-copy-result',
+				position: 'bottom-center'
+			});
+		}
+	}
 
 	let {
 		pubkey,
@@ -55,9 +69,13 @@
 				{
 					label: $t('cardMenu.copyNpub'),
 					disabled: !npub,
-					onclick: () => void navigator.clipboard.writeText(npub)
+					onclick: () => void handleCopyNpub()
 				},
-				{ label: $t('cardMenu.openIn'), disabled: true, onclick: () => {} },
+				{
+					label: $t('cardMenu.openIn'),
+					disabled: getOpenInUrl(['p', pubkey]) === null,
+					onclick: () => openInClient(['p', pubkey])
+				},
 				{
 					label: $t('cardMenu.rawJson'),
 					disabled: !onmenuaction || !$profileEvent$,
