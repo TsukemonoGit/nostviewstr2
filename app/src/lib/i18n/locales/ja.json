@@ -143,5 +143,8 @@
 	},
 	"json": {
 		"title": "生JSON"
+	},
+	"toast": {
+		"region": "通知"
 	}
 }

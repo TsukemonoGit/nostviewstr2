@@ -1,0 +1,187 @@
+// src/lib/components/ui/toast.svelte.ts
+// 汎用トーストの状態とタイマー管理。表示は Toast.svelte が担当する。
+// 呼び出し側は toast() / toast.info() などを呼ぶだけで、表示位置や消え方はここで管理しない
+// （位置は Toaster の prop、個別トーストは options.position で上書きできる）。
+
+import { SvelteMap } from 'svelte/reactivity';
+
+export type ToastTone = 'info' | 'success' | 'warning' | 'error';
+
+export type ToastPosition =
+	'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+
+export interface ToastAction {
+	label: string;
+	onclick: () => void | Promise<void>;
+}
+
+export interface ToastOptions {
+	// 同じ id を指定すると新しいトーストを増やさず内容を置き換え、表示時間もやり直す
+	id?: string;
+	// 省略時は info
+	tone?: ToastTone;
+	description?: string;
+	// 自動消去までのms。Infinity または 0 以下で自動消去しない（既定は 4000）
+	duration?: number;
+	action?: ToastAction;
+	// 閉じるボタンを出すか（既定は false。自動消去に任せる）
+	closeButton?: boolean;
+	// Toaster の position をこのトーストだけ上書きする
+	position?: ToastPosition;
+}
+
+export interface ToastItem {
+	id: string;
+	message: string;
+	tone: ToastTone;
+	description?: string;
+	duration: number;
+	action?: ToastAction;
+	closeButton: boolean;
+	position?: ToastPosition;
+}
+
+export const DEFAULT_TOAST_DURATION = 4000;
+
+class ToastStore {
+	items = $state<ToastItem[]>([]);
+}
+
+export const toastStore = new ToastStore();
+
+interface TimerEntry {
+	timeout: ReturnType<typeof setTimeout> | null;
+	remaining: number;
+	startedAt: number;
+	paused: boolean;
+}
+
+const timers = new SvelteMap<string, TimerEntry>();
+let idCounter = 0;
+
+function shouldAutoDismiss(duration: number): boolean {
+	return Number.isFinite(duration) && duration > 0;
+}
+
+function clearToastTimer(id: string) {
+	const entry = timers.get(id);
+	if (!entry) return;
+	if (entry.timeout !== null) clearTimeout(entry.timeout);
+	timers.delete(id);
+}
+
+function startToastTimer(id: string, remaining: number) {
+	if (!shouldAutoDismiss(remaining)) return;
+	const entry: TimerEntry = {
+		timeout: null,
+		remaining,
+		startedAt: Date.now(),
+		paused: false
+	};
+	timers.set(id, entry);
+	scheduleTimeout(id, entry);
+}
+
+function scheduleTimeout(id: string, entry: TimerEntry) {
+	entry.startedAt = Date.now();
+	entry.timeout = setTimeout(() => {
+		timers.delete(id);
+		dismissToast(id);
+	}, entry.remaining);
+}
+
+// 自動消去のタイマーを止める。残り時間を保持し、resumeToast で再開する
+export function pauseToast(id: string) {
+	const entry = timers.get(id);
+	if (!entry || entry.paused) return;
+	if (entry.timeout !== null) {
+		clearTimeout(entry.timeout);
+		entry.timeout = null;
+	}
+	const elapsed = Date.now() - entry.startedAt;
+	entry.remaining = Math.max(0, entry.remaining - elapsed);
+	entry.paused = true;
+}
+
+// 停止したタイマーを残り時間から再開する
+export function resumeToast(id: string) {
+	const entry = timers.get(id);
+	if (!entry || !entry.paused) return;
+	entry.paused = false;
+	scheduleTimeout(id, entry);
+}
+
+export function pauseAllToasts() {
+	for (const id of timers.keys()) pauseToast(id);
+}
+
+export function resumeAllToasts() {
+	for (const id of timers.keys()) resumeToast(id);
+}
+
+export function showToast(message: string, options: ToastOptions = {}): string {
+	const id = options.id ?? `toast-${++idCounter}`;
+	const item: ToastItem = {
+		id,
+		message,
+		tone: options.tone ?? 'info',
+		description: options.description,
+		duration: options.duration ?? DEFAULT_TOAST_DURATION,
+		action: options.action,
+		closeButton: options.closeButton ?? false,
+		position: options.position
+	};
+
+	clearToastTimer(id);
+	const index = toastStore.items.findIndex((existing) => existing.id === id);
+	if (index >= 0) {
+		toastStore.items[index] = item;
+	} else {
+		toastStore.items.push(item);
+	}
+	startToastTimer(id, item.duration);
+	return id;
+}
+
+// id を指定するとその1件だけ、省略するとすべて閉じる
+export function dismissToast(id?: string) {
+	if (id === undefined) {
+		for (const toastId of [...timers.keys()]) clearToastTimer(toastId);
+		toastStore.items = [];
+		return;
+	}
+	clearToastTimer(id);
+	const index = toastStore.items.findIndex((item) => item.id === id);
+	if (index >= 0) toastStore.items.splice(index, 1);
+}
+
+// テスト用の全消去
+export function clearToasts() {
+	dismissToast();
+}
+
+type ShowToastWithTone = (message: string, options?: ToastOptions) => string;
+
+type ToastFn = ((message: string, options?: ToastOptions) => string) & {
+	info: ShowToastWithTone;
+	success: ShowToastWithTone;
+	warning: ShowToastWithTone;
+	error: ShowToastWithTone;
+	dismiss: (id?: string) => void;
+};
+
+// toast('...', { tone: 'error' }) でも toast.error('...') でも呼べるようにする
+export const toast: ToastFn = Object.assign(
+	(message: string, options: ToastOptions = {}) => showToast(message, options),
+	{
+		info: (message: string, options?: ToastOptions) =>
+			showToast(message, { ...options, tone: 'info' }),
+		success: (message: string, options?: ToastOptions) =>
+			showToast(message, { ...options, tone: 'success' }),
+		warning: (message: string, options?: ToastOptions) =>
+			showToast(message, { ...options, tone: 'warning' }),
+		error: (message: string, options?: ToastOptions) =>
+			showToast(message, { ...options, tone: 'error' }),
+		dismiss: dismissToast
+	}
+);
