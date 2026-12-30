@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { auth } from '#lib/nostr/auth.svelte.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
+import Toast from '#lib/components/ui/Toast.svelte';
+import { clearToasts } from '#lib/components/ui/toast.svelte.ts';
 import ListDetail from './ListDetail.svelte';
 
 const publishMock = vi.hoisted(() => ({
@@ -15,6 +17,11 @@ vi.mock('#lib/list/publish.ts', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('#lib/list/publish.ts')>();
 	return { ...actual, publishDraft: publishMock.publishDraft };
 });
+
+// 実物の nostr-login は init で拡張機能チェックやUI初期化を始めるため、テストではモックする
+vi.mock('@konemono/nostr-login', () => ({
+	init: vi.fn().mockResolvedValue(undefined)
+}));
 
 setupJaLocale();
 
@@ -78,8 +85,14 @@ function dockText(): string {
 }
 
 describe('ListDetail.svelte 複数選択', () => {
+	beforeEach(() => {
+		// 編集操作の権限チェックを通すため、既定では作者本人としてログインしておく
+		auth.pubkey = OWNER;
+	});
+
 	afterEach(() => {
 		auth.pubkey = undefined;
+		clearToasts();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 		publishMock.publishDraft.mockReset();
@@ -121,6 +134,68 @@ describe('ListDetail.svelte 複数選択', () => {
 		dialogCheckboxes()[0].click();
 		await expect.poll(() => dialogElement()).toBeNull();
 		await expect.poll(() => dockText()).not.toContain('件選択中');
+	});
+
+	it('未ログインで編集操作を押すとログインUIを開き、案内を表示して編集を始めない', async () => {
+		auth.pubkey = undefined;
+		const getPublicKey = vi.fn().mockRejectedValue(new Error('Rejected by user'));
+		vi.stubGlobal('nostr', { getPublicKey });
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+		await render(Toast);
+
+		checkbox(0).click();
+
+		await expect.element(page.getByText('編集するにはログインが必要です')).toBeVisible();
+		// 汎用トーストで画面下中央に表示する
+		const viewport = document.querySelector<HTMLElement>('[data-toast-position="bottom-center"]');
+		expect(viewport?.textContent).toContain('編集するにはログインが必要です');
+		expect(viewport?.className).toContain('justify-end');
+		expect(viewport?.className).toContain('items-center');
+		expect(getPublicKey).toHaveBeenCalled();
+		expect(checkbox(0).checked).toBe(false);
+		expect(dockText()).not.toContain('件選択中');
+
+		// 閉じるボタンで手動でも消せる（指定時間で自動消去もされる）
+		const closeButton = document.querySelector<HTMLButtonElement>('[role="alert"] button');
+		expect(closeButton).not.toBeNull();
+		closeButton?.click();
+		await expect.poll(() => document.querySelector('[role="alert"]')).toBeNull();
+	});
+
+	it('作者以外が編集操作を押すと案内を表示して編集を始めない', async () => {
+		auth.pubkey = 'b'.repeat(64);
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+		await render(Toast);
+
+		checkbox(0).click();
+
+		await expect
+			.element(page.getByText('このリストの作者ではないため編集できません'))
+			.toBeVisible();
+		const alert = document.querySelector('[role="alert"]');
+		expect(alert).not.toBeNull();
+		expect(alert?.className).toContain('border-error/60');
+		expect(checkbox(0).checked).toBe(false);
+		expect(dockText()).not.toContain('件選択中');
+	});
+
+	it('選択パネルで解除がブロックされたらチェックを戻し、選択を残す', async () => {
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+		await render(Toast);
+		checkbox(0).click();
+		await expect.poll(() => dockText()).toContain('1件選択中');
+		await page.getByRole('button', { name: '実行' }).click();
+		await expect.element(page.getByRole('dialog', { name: '選択中のタグ' })).toBeVisible();
+
+		auth.pubkey = 'b'.repeat(64);
+		const panelCheckbox = dialogCheckboxes()[0];
+		panelCheckbox.click();
+
+		await expect
+			.element(page.getByText('このリストの作者ではないため編集できません'))
+			.toBeVisible();
+		await expect.poll(() => panelCheckbox.checked).toBe(true);
+		expect(dockText()).toContain('1件選択中');
 	});
 
 	it('タブを切り替えるとジャンプのハイライトが消える', async () => {
@@ -269,6 +344,7 @@ describe('ListDetail.svelte 複数選択', () => {
 	});
 
 	it('未ログインではプライベートタグを復号せず案内を表示する', async () => {
+		auth.pubkey = undefined;
 		const decrypt = vi.fn();
 		stubDecrypt(decrypt);
 		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });

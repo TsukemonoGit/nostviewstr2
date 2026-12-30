@@ -46,6 +46,17 @@ describe('SelectionPanel.svelte', () => {
 		expect(p.onjump).toHaveBeenCalledWith(2);
 	});
 
+	it('解除がブロックされて選択が残る場合、チェックを見た目だけ外さない', async () => {
+		const p = props();
+		await render(SelectionPanel, p);
+
+		const checkbox = page.getByRole('checkbox', { name: '選択を外す' }).first();
+		await expect.element(checkbox).toBeChecked();
+		await checkbox.click();
+		expect(p.ondeselect).toHaveBeenCalledWith(1);
+		await expect.element(checkbox).toBeChecked();
+	});
+
 	it('閉じるで onclose を呼ぶ', async () => {
 		const p = props();
 		await render(SelectionPanel, p);

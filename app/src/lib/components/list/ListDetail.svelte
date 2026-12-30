@@ -11,6 +11,7 @@
 	import ListPanelHost from '#lib/components/list/panels/ListPanelHost.svelte';
 	import ListDock from '#lib/components/list/dock/ListDock.svelte';
 	import { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
+	import { toast } from '#lib/components/ui/toast.svelte.ts';
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
 	import { t } from '@konemono/svelte5-i18n';
 
@@ -62,6 +63,24 @@
 	const rowEls = new SvelteMap<number, HTMLElement>();
 
 	const dockVisible = $derived(editor.dockVisible);
+
+	// 編集がブロックされたら汎用トーストで知らせる。同じ内容が連続しても
+	// editNoticeSerial が進むので再表示（タイマーやり直し）される
+	$effect(() => {
+		const serial = editor.editNoticeSerial;
+		if (serial === 0) return;
+		const notice = untrack(() => editor.editNotice);
+		if (!notice) return;
+		untrack(() => {
+			const message =
+				notice === 'notLoggedIn' ? $t('editBlocked.notLoggedIn') : $t('editBlocked.notOwner');
+			toast.error(message, {
+				id: 'list-edit-blocked',
+				position: 'bottom-center',
+				closeButton: true
+			});
+		});
+	});
 	const highlightedIndex = $derived(
 		highlightUid === null ? -1 : editor.tags.findIndex((entry) => entry.uid === highlightUid)
 	);
@@ -119,7 +138,7 @@
 >
 	<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-4">
 		<div class="min-w-0">
-			<ListHeader draft={editor.draft} tab={editor.tab} onedit={() => editor.openListEdit()} />
+			<ListHeader draft={editor.draft} tab={editor.tab} onedit={() => void editor.openListEdit()} />
 
 			<PublicPrivateTabs
 				tab={editor.tab}

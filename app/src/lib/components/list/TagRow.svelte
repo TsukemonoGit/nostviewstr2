@@ -31,7 +31,12 @@
 		type="checkbox"
 		class="mt-2"
 		checked={selected}
-		onchange={onselect}
+		onchange={(event) => {
+			// 権限チェックで編集がブロックされた場合、ブラウザが切り替えた見た目を元に戻す。
+			// 許可された場合は選択状態の更新で checked が改めて反映される
+			event.currentTarget.checked = selected;
+			onselect();
+		}}
 		aria-label={$t('tagRow.select')}
 	/>
 	<div class="min-w-0 flex-1">

@@ -38,9 +38,9 @@
 	{#if editor.selectedCount > 0}
 		<SelectionBar
 			count={editor.selectedCount}
-			onselectall={() => editor.selectAll()}
+			onselectall={() => void editor.selectAll()}
 			onclearall={() => editor.clearSelection()}
-			onexecute={(returnTo: HTMLElement) => editor.openSelection(returnTo)}
+			onexecute={(returnTo: HTMLElement) => void editor.openSelection(returnTo)}
 		/>
 	{/if}
 </div>

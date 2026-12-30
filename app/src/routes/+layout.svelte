@@ -2,6 +2,7 @@
 	import './layout.css';
 	import RelayStatus from '#lib/components/ui/RelayStatus.svelte';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
+	import Toast from '#lib/components/ui/Toast.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 	import '#lib/i18n/index.ts';
@@ -23,3 +24,4 @@
 {@render children()}
 <RelayStatus />
 <ThemeToggle />
+<Toast />

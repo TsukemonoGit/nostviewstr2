@@ -85,6 +85,10 @@
 		"actions": "What would you like to do with these tags?",
 		"jumped": "Moved to item {index}"
 	},
+	"editBlocked": {
+		"notLoggedIn": "Log in to edit",
+		"notOwner": "Only the list author can edit"
+	},
 	"unsaved": {
 		"message": "You have unsaved changes",
 		"write": "Publish",
@@ -139,5 +143,8 @@
 	},
 	"json": {
 		"title": "Raw JSON"
+	},
+	"toast": {
+		"region": "Notifications"
 	}
 }
