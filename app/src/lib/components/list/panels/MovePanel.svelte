@@ -3,10 +3,16 @@
      ユーザーから見て1つの「移動」としてここにまとめる。
      単体でも複数選択でも同じパネルを使う。レイアウト調整はここ -->
 <script lang="ts">
+	import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
+	import type { Event as NostrEvent } from 'nostr-tools';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
+	import { toast } from '#lib/components/ui/toast.svelte.ts';
 	import type { PrivateState } from '#lib/components/list/listEditor.svelte.ts';
+	import { eventStore } from '#lib/nostr/eventStore.ts';
+	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 
 	let {
 		side,
@@ -14,11 +20,15 @@
 		canMoveToSide,
 		privateState,
 		privateError = null,
+		kind,
+		pubkey,
+		identifier,
 		returnTo,
 		onclose,
 		onreorder,
 		onmovetoside,
-		onretryprivate
+		onretryprivate,
+		onmovetolist
 	}: {
 		side: 'public' | 'private';
 		count: number;
@@ -26,17 +36,70 @@
 		// 未指定なら従来の「未復号」表示にする
 		privateState?: PrivateState;
 		privateError?: string | null;
+		// 移動先候補として、同じ作者・同じkindの別リストを読む
+		kind: number;
+		pubkey: string;
+		identifier: string;
 		returnTo: HTMLElement | null;
 		onclose: () => void;
 		onreorder: () => void;
 		onmovetoside: () => void;
 		onretryprivate?: () => void;
+		onmovetolist: (target: NostrEvent) => Promise<boolean>;
 	} = $props();
 
 	const title = $derived(count > 1 ? $t('move.titleCount', { count }) : $t('move.title'));
 	const reorderLabel = $derived(
 		count > 1 ? $t('move.reorderMulti', { count }) : $t('move.reorder')
 	);
+
+	const filter = $derived({ authors: [pubkey], kinds: [kind] });
+	$effect(() => {
+		const { sub } = subscribeForward([filter]);
+		return () => sub.unsubscribe();
+	});
+	const lists$ = $derived(eventStore.timeline([filter]));
+	// 現在のリストを除き、identifierごとに最新だけを移動先候補にする
+	const otherLists = $derived.by(() => {
+		const byIdentifier = new SvelteMap<string, NostrEvent>();
+		for (const list of $lists$ ?? []) {
+			const id = getReplaceableIdentifier(list) ?? '';
+			if (id === identifier) continue;
+			const current = byIdentifier.get(id);
+			if (!current || list.created_at > current.created_at) byIdentifier.set(id, list);
+		}
+		return [...byIdentifier.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([id, list]) => ({
+				identifier: id,
+				list,
+				label: getTagValue(list, 'title') || id || `kind ${list.kind}`
+			}));
+	});
+
+	let moving = $state(false);
+
+	async function moveTo(target: NostrEvent, label: string) {
+		if (moving) return;
+		moving = true;
+		try {
+			if (await onmovetolist(target)) {
+				toast.success($t('move.moved', { title: label }), {
+					id: 'list-move-to-list',
+					position: 'bottom-center'
+				});
+			}
+		} catch (error) {
+			toast.error($t('move.moveFailed'), {
+				id: 'list-move-to-list',
+				position: 'bottom-center',
+				description: error instanceof Error ? error.message : undefined,
+				closeButton: true
+			});
+		} finally {
+			moving = false;
+		}
+	}
 </script>
 
 <SidePanel label={title} {returnTo} {onclose}>
@@ -73,8 +136,24 @@
 				<p class="text-xs text-on-surface-variant">{$t('tagEdit.moveUnavailable')}</p>
 			{/if}
 		{/if}
-		<button type="button" class="btn-option" disabled>
-			{$t('move.toAnotherList')}
-		</button>
+		{#if otherLists.length > 0}
+			<div class="space-y-2 border-t border-outline-variant pt-2">
+				<p class="text-xs text-on-surface-variant">{$t('move.toAnotherList')}</p>
+				{#each otherLists as item (item.identifier)}
+					<button
+						type="button"
+						class="btn-option"
+						disabled={moving}
+						onclick={() => void moveTo(item.list, item.label)}
+					>
+						{item.label}
+					</button>
+				{/each}
+			</div>
+		{:else}
+			<button type="button" class="btn-option" disabled>
+				{$t('move.noOtherLists')}
+			</button>
+		{/if}
 	</div>
 </SidePanel>

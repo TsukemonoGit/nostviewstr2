@@ -3,6 +3,7 @@
 // （パネルを閉じた後にフォーカスを戻す要素の参照だけは panel に持つ）。
 // 下書きの中身は ListDraft に任せ、ここでは「どちらのタブか」「どのパネルを開くか」
 // 「並べ替え対象はどれか」といった画面の進行だけを持つ。
+import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
@@ -473,6 +474,52 @@ export class ListEditor {
 		this.draft.deselectTags(uids);
 		this.removeFromMoving(uids);
 		this.panel = null;
+	}
+
+	// 移動パネルから、同じ作者の別リストへタグを移す。
+	// 移動先リストはその場で書き込み、元のリストは下書きから取り除くだけ（書き込みは利用者が行う）。
+	// 移動先への書き込みに失敗した場合は元のリストを変更しない
+	async moveToAnotherList(target: NostrEvent): Promise<boolean> {
+		if (this.moveEntries.length === 0) return false;
+		const draft = this.draft;
+		const tab = this.tab;
+		if (!(await this.#ensureEditable())) return false;
+		if (!this.#sameContext(draft, tab)) return false;
+		const entries = this.moveEntries;
+		if (entries.length === 0) return false;
+		// 自分自身へは移動できない
+		if (
+			target.kind === draft.kind &&
+			target.pubkey === draft.pubkey &&
+			(getReplaceableIdentifier(target) ?? '') === draft.identifier
+		) {
+			return false;
+		}
+
+		const targetDraft = new ListDraft(target);
+		// 非公開タグを移す場合は、移動先の非公開タグも復号してから追記する
+		if (tab === 'private' && target.content) {
+			const decrypted = await decryptPrivateTags(target.content);
+			targetDraft.setPrivateTags(decrypted);
+		}
+		// 移動先の復号待ちの間に元の下書きが変わっていたら中断する
+		if (this.draft !== draft || this.tab !== tab) return false;
+		const tags = entries.map((entry) => [...entry.tag]);
+		for (const tag of tags) {
+			const length =
+				tab === 'public' ? targetDraft.publicTags.length : (targetDraft.privateTags?.length ?? 0);
+			targetDraft.insertTag(tab, length, tag);
+		}
+
+		const result = await publishDraft(targetDraft);
+		eventStore.add(result.event);
+
+		if (this.draft !== draft) return false;
+		const uids = entries.map((entry) => entry.uid);
+		this.draft.deleteTags(uids);
+		this.removeFromMoving(uids);
+		this.panel = null;
+		return true;
 	}
 
 	// 編集パネルの適用。下書きへ反映してパネルを閉じる
