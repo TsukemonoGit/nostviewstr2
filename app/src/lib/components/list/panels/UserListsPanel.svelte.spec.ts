@@ -57,6 +57,7 @@ describe('UserListsPanel.svelte', () => {
 
 		await render(UserListsPanel, {
 			pubkey: PUBKEY,
+			kind: 30000,
 			onclose: vi.fn()
 		});
 
@@ -72,9 +73,29 @@ describe('UserListsPanel.svelte', () => {
 	it('リストが無ければ空である旨を表示する', async () => {
 		await render(UserListsPanel, {
 			pubkey: 'd'.repeat(64),
+			kind: 30000,
 			onclose: vi.fn()
 		});
 
 		await expect.element(page.getByText('リストがありません')).toBeVisible();
+	});
+
+	it('引き継いだkindのリストだけを表示する', async () => {
+		const otherKind: NostrEvent = {
+			...makeList('4', 'otherkind', '別kindのリスト', 4),
+			kind: 30001
+		};
+		eventStore.add(otherKind);
+		eventStore.add(makeList('3', 'other', '別のリスト', 3));
+
+		await render(UserListsPanel, {
+			pubkey: PUBKEY,
+			kind: 30001,
+			onclose: vi.fn()
+		});
+
+		await expect.element(page.getByText('別kindのリスト')).toBeVisible();
+		expect(document.body.textContent).not.toContain('別のリスト');
+		eventStore.remove(otherKind);
 	});
 });

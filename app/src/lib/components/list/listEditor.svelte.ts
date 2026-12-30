@@ -3,7 +3,7 @@
 // （パネルを閉じた後にフォーカスを戻す要素の参照だけは panel に持つ）。
 // 下書きの中身は ListDraft に任せ、ここでは「どちらのタブか」「どのパネルを開くか」
 // 「並べ替え対象はどれか」といった画面の進行だけを持つ。
-import { getReplaceableIdentifier } from 'applesauce-core/helpers';
+import { getReplaceableIdentifier, type ProfileContent } from 'applesauce-core/helpers';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
@@ -30,7 +30,16 @@ export type DetailPanel =
 	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 	| { kind: 'selection'; returnTo: HTMLElement | null }
 	// fromPrivate は非公開タグのメニューから開いたかどうか（ログアウト時に閉じる判定に使う）
-	| (TagMenuAction & { returnTo: HTMLElement | null; fromPrivate: boolean });
+	| { kind: 'profile'; profile: ProfileContent; returnTo: HTMLElement | null; fromPrivate: boolean }
+	// どのkindのリストを見せるかは、メニューを開いた側のリストから引き継ぐ
+	| {
+			kind: 'userLists';
+			pubkey: string;
+			listKind: number;
+			returnTo: HTMLElement | null;
+			fromPrivate: boolean;
+	  }
+	| { kind: 'json'; event: NostrEvent; returnTo: HTMLElement | null; fromPrivate: boolean };
 
 export class ListEditor {
 	// 下書き。未保存の変更がある間は、元イベントが更新されても作り直さない
@@ -589,7 +598,12 @@ export class ListEditor {
 
 	// タグカードのメニューから開くパネル（プロフィール・リスト一覧・生JSON）
 	openAction(action: TagMenuAction, returnTo: HTMLElement | null) {
-		this.panel = { ...action, returnTo, fromPrivate: this.tab === 'private' };
+		const fromPrivate = this.tab === 'private';
+		if (action.kind === 'userLists') {
+			this.panel = { ...action, listKind: this.draft.kind, returnTo, fromPrivate };
+			return;
+		}
+		this.panel = { ...action, returnTo, fromPrivate };
 	}
 
 	closePanel() {

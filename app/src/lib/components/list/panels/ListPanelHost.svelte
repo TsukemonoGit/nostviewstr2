@@ -85,6 +85,7 @@
 		{:else if panel?.kind === 'userLists'}
 			<UserListsPanel
 				pubkey={panel.pubkey}
+				kind={panel.listKind}
 				returnTo={panel.returnTo}
 				onclose={() => editor.closePanel()}
 			/>

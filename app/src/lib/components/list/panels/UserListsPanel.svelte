@@ -12,16 +12,20 @@
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 
-	// このアプリでリストとして扱うイベントのkind（identifier付きのアドレス可能イベント）
-	const LIST_KIND = 30000;
-
 	let {
 		pubkey,
+		kind,
 		returnTo = null,
 		onclose
-	}: { pubkey: string; returnTo?: HTMLElement | null; onclose: () => void } = $props();
+	}: {
+		pubkey: string;
+		// メニューを開いた側のリストと同じkindを表示する
+		kind: number;
+		returnTo?: HTMLElement | null;
+		onclose: () => void;
+	} = $props();
 
-	const filter = $derived({ authors: [pubkey], kinds: [LIST_KIND] });
+	const filter = $derived({ authors: [pubkey], kinds: [kind] });
 
 	$effect(() => {
 		const { sub } = subscribeForward([filter]);
