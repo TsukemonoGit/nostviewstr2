@@ -8,7 +8,8 @@
 		onpublish,
 		publishing = false,
 		progress = null,
-		blockedReason = null
+		blockedReason = null,
+		discardDisabled = false
 	}: {
 		ondiscard: () => void;
 		onpublish: () => void;
@@ -17,6 +18,7 @@
 		progress?: { done: number; total: number } | null;
 		// 書き込めない理由。null なら書き込み可能。案内はトーストで別途通知する
 		blockedReason?: 'notLoggedIn' | 'notOwner' | null;
+		discardDisabled?: boolean;
 	} = $props();
 
 	const canPublish = $derived(blockedReason === null);
@@ -41,7 +43,12 @@
 	>
 		{publishLabel}
 	</button>
-	<button type="button" class="btn-compact" disabled={publishing} onclick={ondiscard}>
+	<button
+		type="button"
+		class="btn-compact"
+		disabled={publishing || discardDisabled}
+		onclick={ondiscard}
+	>
 		{$t('unsaved.discard')}
 	</button>
 </div>

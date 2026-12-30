@@ -3,6 +3,7 @@
 // （パネルを閉じた後にフォーカスを戻す要素の参照だけは panel に持つ）。
 // 下書きの中身は ListDraft に任せ、ここでは「どちらのタブか」「どのパネルを開くか」
 // 「並べ替え対象はどれか」といった画面の進行だけを持つ。
+import { getReplaceableIdentifier, type ProfileContent } from 'applesauce-core/helpers';
 import type { Event as NostrEvent } from 'nostr-tools';
 import { SvelteSet } from 'svelte/reactivity';
 import { ListDraft, type DraftTag } from '#lib/list/draft.svelte.ts';
@@ -13,6 +14,31 @@ import { eventStore } from '#lib/nostr/eventStore.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 export type ListSide = 'public' | 'private';
+// 別リスト移動の結果。cancelled は権限確認などで何もせず終了した場合
+export type MoveToListResult = 'moved' | 'sourceFailed' | 'cancelled';
+
+function sameTag(a: string[], b: string[]): boolean {
+	return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+type Source = NonNullable<DraftTag['source']>;
+
+// 元イベントから取り除く行を元の位置で特定する。
+// 位置が使えない場合は値が1件だけ一致するときに限る。特定できなければ null
+function findSourceUids(tags: DraftTag[], removals: Source[], samePosition: boolean) {
+	const uids: number[] = [];
+	for (const source of removals) {
+		const at = samePosition ? tags[source.index] : undefined;
+		if (at && sameTag(at.tag, source.tag)) {
+			uids.push(at.uid);
+			continue;
+		}
+		const matches = tags.filter((entry) => sameTag(entry.tag, source.tag));
+		if (matches.length > 1) return null;
+		if (matches.length === 1) uids.push(matches[0].uid);
+	}
+	return uids;
+}
 export type PrivateState = 'ready' | 'idle' | 'loading' | 'error' | 'notLoggedIn' | 'notOwner';
 // 編集操作をブロックした理由
 export type EditBlockedNotice = 'notLoggedIn' | 'notOwner';
@@ -29,7 +55,16 @@ export type DetailPanel =
 	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 	| { kind: 'selection'; returnTo: HTMLElement | null }
 	// fromPrivate は非公開タグのメニューから開いたかどうか（ログアウト時に閉じる判定に使う）
-	| (TagMenuAction & { returnTo: HTMLElement | null; fromPrivate: boolean });
+	| { kind: 'profile'; profile: ProfileContent; returnTo: HTMLElement | null; fromPrivate: boolean }
+	// どのkindのリストを見せるかは、メニューを開いた側のリストから引き継ぐ
+	| {
+			kind: 'userLists';
+			pubkey: string;
+			listKind: number;
+			returnTo: HTMLElement | null;
+			fromPrivate: boolean;
+	  }
+	| { kind: 'json'; event: NostrEvent; returnTo: HTMLElement | null; fromPrivate: boolean };
 
 export class ListEditor {
 	// 下書き。未保存の変更がある間は、元イベントが更新されても作り直さない
@@ -61,6 +96,8 @@ export class ListEditor {
 	#decryptGeneration = 0;
 	// 編集可否の確認中 promise。重ねて操作されてもログインUIを二重に開かない
 	#editCheck: Promise<boolean> | null = null;
+	// 別リスト移動の実行中。移動中の編集や同時移動を止める
+	#listMoveInProgress = $state(false);
 
 	constructor(list: NostrEvent) {
 		this.#source = list;
@@ -94,9 +131,15 @@ export class ListEditor {
 		return this.publishBlockedReason === null;
 	}
 
+	// 別リスト移動の実行中か。パネルを開き直してもボタンを止められるよう公開する
+	get moveInProgress(): boolean {
+		return this.#listMoveInProgress;
+	}
+
 	// 編集操作を始めてよいか確認する。true なら編集を続けてよい。
 	// 未ログインならログインUIを開き、ログイン後に作者かどうかを判定する
 	#ensureEditable(): Promise<boolean> {
+		if (this.#listMoveInProgress) return Promise.resolve(false);
 		if (!this.#editCheck) {
 			const check = this.#checkEditable().finally(() => {
 				// 別の確認が始まっていたらそちらの参照は消さない
@@ -154,10 +197,13 @@ export class ListEditor {
 
 	// 下書きを署名してリレーへ送信する。成功したら下書きを公開済みの状態にする
 	async publish() {
+		if (this.#listMoveInProgress) return;
 		if (this.publishStatus === 'publishing') return;
 		if (!this.draft.dirty || !this.canPublish) return;
 		const draft = this.draft;
 		const revision = draft.revision;
+		const sentSources = draft.captureSources();
+		const sentPrivate = draft.privateTags?.map((entry) => [...entry.tag]);
 		this.publishStatus = 'publishing';
 		this.publishError = null;
 		this.publishRelays = [];
@@ -175,8 +221,9 @@ export class ListEditor {
 			if (draft.revision === revision) {
 				draft.markPublished(result.event);
 			} else {
-				// dirty は残すが、次の書き込みが今回のイベントより新しくなるよう時刻だけ反映する
-				draft.recordKnownCreatedAt(result.event.created_at);
+				// dirty は残し、基準だけ今回送信した内容へ更新する
+				draft.updatePublishedBaseline(result.event, sentPrivate);
+				draft.applySources(sentSources);
 			}
 			this.#source = result.event;
 			// 楽観的にストアへ追加し、リレーからの最新イベント購読と合わせて画面に反映する
@@ -361,6 +408,7 @@ export class ListEditor {
 	}
 
 	changeTab(next: ListSide) {
+		if (this.#listMoveInProgress) return;
 		if (next === this.tab) return;
 		this.tab = next;
 		// 選択はタブをまたがない。移動モードやパネルもタブ切り替えで閉じる
@@ -475,6 +523,161 @@ export class ListEditor {
 		this.panel = null;
 	}
 
+	#canStartListMove(): boolean {
+		return !this.#listMoveInProgress && this.publishStatus !== 'publishing';
+	}
+
+	#moveEntriesUnchanged(entries: { uid: number; tag: string[] }[]): boolean {
+		const tags = this.tags;
+		return entries.every((entry) => {
+			const current = tags.find((candidate) => candidate.uid === entry.uid);
+			return current !== undefined && sameTag(current.tag, entry.tag);
+		});
+	}
+
+	// 移動対象を元イベントから取り除いた、元リスト書き込み用の下書きを作る。
+	// 未保存の別編集を巻き込まないよう、現在の下書きではなく最後に公開したイベントを基にする
+	async #sourceDraftWithout(entries: { source?: Source }[]): Promise<{
+		draft: ListDraft;
+		changed: boolean;
+		privateBaseline?: string[][] | null;
+	} | null> {
+		const draft = new ListDraft(this.#source);
+		const publicRemovals: Source[] = [];
+		const privateRemovals: Source[] = [];
+		// 下書きの基準と元イベントが同じなら、元の位置をそのまま使える
+		const samePosition = this.draft.sourceId === this.#source.id;
+		for (const entry of entries) {
+			if (!entry.source) continue;
+			if (entry.source.side === 'public') publicRemovals.push(entry.source);
+			else privateRemovals.push(entry.source);
+		}
+		let changed = false;
+		let privateBaseline: string[][] | null | undefined;
+		if (privateRemovals.length > 0) {
+			const baseline = this.#source.content ? await decryptPrivateTags(this.#source.content) : [];
+			draft.setPrivateTags(baseline);
+			const uids = findSourceUids(draft.privateTags ?? [], privateRemovals, samePosition);
+			if (!uids) return null;
+			if (uids.length > 0) {
+				draft.deleteTags(uids);
+				changed = true;
+				privateBaseline = (draft.privateTags ?? []).map((entry) => [...entry.tag]);
+			}
+		}
+		if (publicRemovals.length > 0) {
+			const uids = findSourceUids(draft.publicTags, publicRemovals, samePosition);
+			if (!uids) return null;
+			if (uids.length > 0) {
+				draft.deleteTags(uids);
+				changed = true;
+			}
+		}
+		return { draft, changed, privateBaseline };
+	}
+
+	// 移動パネルから、同じ作者の別リストへタグを移す。
+	// 移動先への書き込みが成功した場合だけ、元のリストから取り除いて書き込む。
+	// 移動先に失敗した場合は元のリストを一切変更しない
+	async moveToAnotherList(target: NostrEvent): Promise<MoveToListResult> {
+		if (this.moveEntries.length === 0) return 'cancelled';
+		if (!this.#canStartListMove()) return 'cancelled';
+		const draft = this.draft;
+		const tab = this.tab;
+		if (!(await this.#ensureEditable())) return 'cancelled';
+		if (!this.#canStartListMove()) return 'cancelled';
+		if (!this.#sameContext(draft, tab)) return 'cancelled';
+		if (this.moveEntries.length === 0) return 'cancelled';
+		// 自分自身へは移動できない
+		if (
+			target.kind === draft.kind &&
+			target.pubkey === draft.pubkey &&
+			(getReplaceableIdentifier(target) ?? '') === draft.identifier
+		) {
+			return 'cancelled';
+		}
+
+		this.#listMoveInProgress = true;
+		try {
+			const entries = this.moveEntries.map((entry) => ({
+				uid: entry.uid,
+				tag: [...entry.tag],
+				source: entry.source ? { ...entry.source, tag: [...entry.source.tag] } : undefined
+			}));
+			const keepContext = () =>
+				this.#sameContext(draft, tab) && this.#moveEntriesUnchanged(entries);
+
+			const targetDraft = new ListDraft(target);
+			// 非公開タグを移す場合は、移動先の非公開タグも復号してから追記する
+			if (tab === 'private' && target.content) {
+				const decrypted = await decryptPrivateTags(target.content);
+				targetDraft.setPrivateTags(decrypted);
+			}
+			if (!keepContext()) return 'cancelled';
+			const sourcePlan = await this.#sourceDraftWithout(entries);
+			if (!keepContext()) return 'cancelled';
+			if (!sourcePlan) {
+				this.#setPublishOutcome({
+					kind: 'failure',
+					error: '同じタグが複数あり対象の行を特定できないため、移動を中止しました',
+					relays: []
+				});
+				return 'cancelled';
+			}
+			for (const entry of entries) {
+				const length =
+					tab === 'public' ? targetDraft.publicTags.length : (targetDraft.privateTags?.length ?? 0);
+				targetDraft.insertTag(tab, length, entry.tag);
+			}
+
+			// 先に移動先へ書き込む。ここで失敗した場合は元のリストに触れない
+			const result = await publishDraft(targetDraft);
+			eventStore.add(result.event);
+			if (!keepContext()) return 'cancelled';
+
+			// 移動先の書き込みが成功したら、元のリストから取り除く
+			const hadUnsavedChanges = draft.dirty;
+			const samePosition = draft.sourceId === this.#source.id;
+			const uids = entries.map((entry) => entry.uid);
+			draft.deleteTags(uids);
+			this.removeFromMoving(uids);
+			this.panel = null;
+			if (!sourcePlan.changed) return 'moved';
+
+			try {
+				const sourceResult = await publishDraft(sourcePlan.draft);
+				eventStore.add(sourceResult.event);
+				this.#source = sourceResult.event;
+				// 下書きが差し替わっていたら、古い結果は反映しない
+				if (this.draft !== draft) return 'moved';
+				// 移動前から別の未保存変更があった場合は、それを残したまま基準だけ更新する
+				if (hadUnsavedChanges) {
+					draft.updatePublishedBaseline(sourceResult.event, sourcePlan.privateBaseline);
+					draft.shiftSources(
+						samePosition ? entries.flatMap((entry) => (entry.source ? [entry.source] : [])) : null
+					);
+				} else {
+					draft.markPublished(sourceResult.event);
+				}
+				this.publishStatus = 'idle';
+				this.publishError = null;
+				this.publishRelays = sourceResult.relays;
+				this.#setPublishOutcome({ kind: 'success', relays: sourceResult.relays });
+				return 'moved';
+			} catch (error) {
+				if (this.draft !== draft) return 'sourceFailed';
+				this.publishStatus = 'error';
+				this.publishError = error instanceof Error ? error.message : '不明なエラー';
+				const relays = error instanceof PublishFailedError ? error.relays : [];
+				if (error instanceof PublishFailedError) this.publishRelays = relays;
+				this.#setPublishOutcome({ kind: 'failure', error: this.publishError, relays });
+				return 'sourceFailed';
+			}
+		} finally {
+			this.#listMoveInProgress = false;
+		}
+	}
+
 	// 編集パネルの適用。下書きへ反映してパネルを閉じる
 	async saveEditingTag(tag: string[]) {
 		if (!this.editingEntry) return;
@@ -542,7 +745,12 @@ export class ListEditor {
 
 	// タグカードのメニューから開くパネル（プロフィール・リスト一覧・生JSON）
 	openAction(action: TagMenuAction, returnTo: HTMLElement | null) {
-		this.panel = { ...action, returnTo, fromPrivate: this.tab === 'private' };
+		const fromPrivate = this.tab === 'private';
+		if (action.kind === 'userLists') {
+			this.panel = { ...action, listKind: this.draft.kind, returnTo, fromPrivate };
+			return;
+		}
+		this.panel = { ...action, returnTo, fromPrivate };
 	}
 
 	closePanel() {
@@ -551,6 +759,7 @@ export class ListEditor {
 
 	// 未保存の変更をすべて捨てて、最後に受け取った元イベントから作り直す
 	discard() {
+		if (this.#listMoveInProgress) return;
 		this.resetTransientState();
 		this.draft = new ListDraft(this.#source);
 		this.#resetPrivateDecrypt();

@@ -8,6 +8,7 @@
 	import CardMenu from '#lib/components/list/CardMenu.svelte';
 
 	let {
+		tag,
 		selected,
 		moving,
 		onselect,
@@ -16,6 +17,7 @@
 		ondelete,
 		children
 	}: {
+		tag: string[];
 		selected: boolean;
 		moving: boolean;
 		onselect: () => void;
@@ -46,6 +48,6 @@
 		<button type="button" class="btn-compact" aria-label={$t('tagEdit.title')} onclick={onedit}>
 			<Pencil size={14} />
 		</button>
-		<CardMenu {onmove} {ondelete} />
+		<CardMenu {tag} {onmove} {ondelete} />
 	</div>
 </div>

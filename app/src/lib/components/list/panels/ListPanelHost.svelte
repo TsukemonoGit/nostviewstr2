@@ -8,6 +8,7 @@
 	import ProfilePanel from '#lib/components/list/panels/ProfilePanel.svelte';
 	import UserListsPanel from '#lib/components/list/panels/UserListsPanel.svelte';
 	import JsonPanel from '#lib/components/list/panels/JsonPanel.svelte';
+	import type { Event as NostrEvent } from 'nostr-tools';
 	import type { ListEditor } from '#lib/components/list/listEditor.svelte.ts';
 
 	let {
@@ -51,11 +52,16 @@
 				canMoveToSide={privateState === 'ready'}
 				{privateState}
 				privateError={editor.privateDecryptError}
+				moveInProgress={editor.moveInProgress}
+				kind={editor.draft.kind}
+				pubkey={editor.draft.pubkey}
+				identifier={editor.draft.identifier}
 				returnTo={movePanel.returnTo}
 				onclose={() => editor.closePanel()}
 				onreorder={() => void editor.startReorder()}
 				onmovetoside={() => void editor.moveToOtherSide()}
 				onretryprivate={() => void editor.decryptPrivate()}
+				onmovetolist={(list: NostrEvent) => editor.moveToAnotherList(list)}
 			/>
 		{/if}
 
@@ -80,6 +86,7 @@
 		{:else if panel?.kind === 'userLists'}
 			<UserListsPanel
 				pubkey={panel.pubkey}
+				kind={panel.listKind}
 				returnTo={panel.returnTo}
 				onclose={() => editor.closePanel()}
 			/>

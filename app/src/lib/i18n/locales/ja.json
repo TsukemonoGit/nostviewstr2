@@ -49,20 +49,27 @@
 		"title": "メニュー",
 		"move": "移動",
 		"delete": "削除",
-		"copyValue": "値をコピー",
-		"openIn": "○○で開く",
+		"openIn": "njumpで開く",
 		"rawJson": "生JSONを見る",
+		"copied": "コピーしました",
+		"copyFailed": "コピーできませんでした",
 		"author": "ユーザー",
 		"viewProfile": "プロフィールを見る",
 		"viewLists": "この人のリストを見る",
-		"copyNpub": "npubをコピー"
+		"copyNpub": "npubをコピー",
+		"copyNevent": "neventをコピー",
+		"copyNaddr": "naddrをコピー"
 	},
 	"move": {
 		"title": "移動",
 		"titleCount": "{count}件を移動",
 		"reorder": "同じリスト内で位置を変える",
 		"reorderMulti": "選択した{count}件をまとめて並べ替える",
-		"toAnotherList": "別のリストへ移す（未実装）",
+		"toAnotherList": "別のリストへ移す",
+		"noOtherLists": "移動できる別のリストがありません",
+		"moved": "「{title}」へ移しました",
+		"sourceFailed": "「{title}」へ移しましたが、このリストの書き込みに失敗しました",
+		"moveFailed": "別のリストへ移せませんでした",
 		"moving": "移動中",
 		"movingCount": "移動中（{count}件）",
 		"cancel": "中止",
@@ -116,6 +123,13 @@
 		"description": "説明",
 		"image": "画像URL"
 	},
+	"listMenu": {
+		"title": "リストメニュー",
+		"share": "共有",
+		"shared": "共有しました",
+		"urlCopied": "URLをコピーしました",
+		"shareFailed": "共有できませんでした"
+	},
 	"relayStatus": {
 		"title": "リレー接続状況",
 		"userRelays": "リストのユーザーのリレー",
@@ -139,10 +153,21 @@
 	},
 	"userLists": {
 		"title": "この人のリスト",
-		"notImplemented": "（未実装）"
+		"loading": "読み込み中…",
+		"empty": "リストがありません"
 	},
 	"json": {
 		"title": "生JSON"
+	},
+	"settings": {
+		"title": "設定",
+		"openInTemplate": "外部ビューアのURLテンプレート",
+		"openInHint": "{entity} の部分に npub / nevent / naddr が入ります",
+		"invalid": "http(s)のURLで、{entity} を含めてください",
+		"save": "保存",
+		"reset": "既定に戻す",
+		"saved": "設定を保存しました",
+		"storageFailed": "設定を保存できませんでした（この画面では反映されます）"
 	},
 	"toast": {
 		"region": "通知"

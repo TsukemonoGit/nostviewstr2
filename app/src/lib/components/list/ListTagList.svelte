@@ -74,6 +74,7 @@
 					: ''}"
 			>
 				<TagRow
+					tag={entry.tag}
 					selected={editor.draft.selected.has(entry.uid)}
 					moving={moving?.includes(entry.uid) ?? false}
 					onselect={() => void editor.toggleSelect(entry.uid)}

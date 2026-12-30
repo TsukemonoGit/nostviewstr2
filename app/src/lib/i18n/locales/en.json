@@ -49,20 +49,27 @@
 		"title": "Menu",
 		"move": "Move",
 		"delete": "Delete",
-		"copyValue": "Copy value",
-		"openIn": "Open in…",
+		"openIn": "Open in njump",
 		"rawJson": "View raw JSON",
+		"copied": "Copied",
+		"copyFailed": "Could not copy",
 		"author": "User",
 		"viewProfile": "View profile",
 		"viewLists": "View this person's lists",
-		"copyNpub": "Copy npub"
+		"copyNpub": "Copy npub",
+		"copyNevent": "Copy nevent",
+		"copyNaddr": "Copy naddr"
 	},
 	"move": {
 		"title": "Move",
 		"titleCount": "Move {count} tags",
 		"reorder": "Change position in this list",
 		"reorderMulti": "Reorder the {count} selected tags together",
-		"toAnotherList": "Move to another list (not implemented)",
+		"toAnotherList": "Move to another list",
+		"noOtherLists": "No other list available to move to",
+		"moved": "Moved to \"{title}\"",
+		"sourceFailed": "Moved to \"{title}\", but publishing this list failed",
+		"moveFailed": "Could not move to another list",
 		"moving": "Moving",
 		"movingCount": "Moving ({count})",
 		"cancel": "Cancel",
@@ -116,6 +123,13 @@
 		"description": "Description",
 		"image": "Image URL"
 	},
+	"listMenu": {
+		"title": "List menu",
+		"share": "Share",
+		"shared": "Shared",
+		"urlCopied": "URL copied",
+		"shareFailed": "Could not share"
+	},
 	"relayStatus": {
 		"title": "Relay connection status",
 		"userRelays": "List author's relays",
@@ -139,10 +153,21 @@
 	},
 	"userLists": {
 		"title": "Lists by this user",
-		"notImplemented": "(Not implemented)"
+		"loading": "Loading…",
+		"empty": "No lists"
 	},
 	"json": {
 		"title": "Raw JSON"
+	},
+	"settings": {
+		"title": "Settings",
+		"openInTemplate": "External viewer URL template",
+		"openInHint": "{entity} is replaced with npub / nevent / naddr",
+		"invalid": "Use an http(s) URL containing {entity}",
+		"save": "Save",
+		"reset": "Reset to default",
+		"saved": "Settings saved",
+		"storageFailed": "Could not save the setting (it still applies on this screen)"
 	},
 	"toast": {
 		"region": "Notifications"

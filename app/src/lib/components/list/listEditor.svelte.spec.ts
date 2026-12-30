@@ -543,6 +543,290 @@ describe('ListEditor', () => {
 		expect(editor.dockVisible).toBe(false);
 	});
 
+	it('移動パネルから別リストへ移すと、移動先に成功後に元リストも書き込む', async () => {
+		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			return Promise.resolve({
+				event:
+					call === 1
+						? { ...target, id: 'published-target', tags: draft.buildPublicTags() }
+						: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+				relays: [{ url: 'wss://relay.example', status: 'ok' }]
+			});
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('moved');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(2);
+		const targetPublished = publishMock.publishDraft.mock.calls[0][0] as {
+			buildPublicTags(): string[][];
+		};
+		expect(targetPublished.buildPublicTags()).toContainEqual(['word', 'target-item']);
+		expect(targetPublished.buildPublicTags()).toContainEqual(['word', 'one']);
+		const sourcePublished = publishMock.publishDraft.mock.calls[1][0] as {
+			buildPublicTags(): string[][];
+		};
+		expect(sourcePublished.buildPublicTags()).toContainEqual(['word', 'two']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['word', 'one']);
+		expect(words(editor)).toEqual(['two']);
+		expect(editor.draft.dirty).toBe(false);
+		expect(editor.panel).toBeNull();
+		expect(addSpy).toHaveBeenCalledTimes(2);
+	});
+
+	it('移動元の公開には移動したタグの削除だけを反映し、別の未保存変更は残す', async () => {
+		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			return Promise.resolve({
+				event:
+					call === 1
+						? { ...target, id: 'published-target', tags: draft.buildPublicTags() }
+						: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+				relays: [{ url: 'wss://relay.example', status: 'ok' }]
+			});
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		makeDirty(editor);
+		editor.draft.updateTag(uidOf(editor, 'two'), ['word', 'two-edited']);
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('moved');
+		const sourcePublished = publishMock.publishDraft.mock.calls[1][0] as {
+			buildPublicTags(): string[][];
+		};
+		// 元リストには削除の反映だけを書き、未保存の別編集は送らない
+		expect(sourcePublished.buildPublicTags()).toContainEqual(['word', 'two']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['word', 'two-edited']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['title', '題']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['word', 'one']);
+		// 下書きには別の未保存変更が残り、基準イベントだけが更新される
+		expect(words(editor)).toEqual(['two-edited']);
+		expect(editor.draft.title).toBe('題');
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.draft.sourceId).toBe('published-source');
+		expect(editor.panel).toBeNull();
+		expect(editor.publishStatus).toBe('idle');
+		expect(addSpy).toHaveBeenCalledTimes(2);
+	});
+
+	it('別リスト移動中は編集と別の移動を止める', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let resolveTarget!: () => void;
+		let resolveSource!: () => void;
+		let call = 0;
+		publishMock.publishDraft.mockImplementation(
+			(draft: { buildPublicTags(): string[][] }) =>
+				new Promise<PublishResult>((resolve) => {
+					call += 1;
+					const current = call;
+					const finish = () =>
+						resolve({
+							event:
+								current === 1
+									? { ...target, id: 'published-target', tags: draft.buildPublicTags() }
+									: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+							relays: [{ url: 'wss://relay.example', status: 'ok' }]
+						});
+					if (current === 1) resolveTarget = finish;
+					else resolveSource = finish;
+				})
+		);
+		const editor = new ListEditor(makeList('one', 'two'));
+		const one = uidOf(editor, 'one');
+		const two = uidOf(editor, 'two');
+		await editor.openMove([one], null);
+
+		const movePromise = editor.moveToAnotherList(target);
+		await vi.waitFor(() => expect(publishMock.publishDraft).toHaveBeenCalledTimes(1));
+		expect(editor.moveInProgress).toBe(true);
+
+		// 移動中はタグの編集操作を受け付けない
+		await editor.deleteEntry(two);
+		expect(words(editor)).toEqual(['one', 'two']);
+		// パネルを開き直しても同時の移動は始まらない
+		const concurrent = await editor.moveToAnotherList(target);
+		expect(concurrent).toBe('cancelled');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(1);
+
+		resolveTarget();
+		await vi.waitFor(() => expect(publishMock.publishDraft).toHaveBeenCalledTimes(2));
+		resolveSource();
+		expect(await movePromise).toBe('moved');
+		expect(editor.moveInProgress).toBe(false);
+		expect(words(editor)).toEqual(['two']);
+	});
+
+	it('移動先の書き込み中にログアウトしたら元リストの書き込み失敗として返す', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let resolveTarget!: () => void;
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			if (call === 1) {
+				return new Promise<PublishResult>((resolve) => {
+					resolveTarget = () =>
+						resolve({
+							event: { ...target, id: 'published-target', tags: draft.buildPublicTags() },
+							relays: [{ url: 'wss://relay.example', status: 'ok' }]
+						});
+				});
+			}
+			if (!auth.pubkey) {
+				return Promise.reject(new Error('ログインしていないため書き込めません'));
+			}
+			return Promise.resolve({
+				event: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+				relays: [{ url: 'wss://relay.example', status: 'ok' }]
+			});
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const promise = editor.moveToAnotherList(target);
+		await vi.waitFor(() => expect(publishMock.publishDraft).toHaveBeenCalledTimes(1));
+		auth.pubkey = undefined;
+		resolveTarget();
+
+		expect(await promise).toBe('sourceFailed');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(2);
+		expect(editor.publishStatus).toBe('error');
+		expect(editor.draft.dirty).toBe(true);
+	});
+
+	it('通常の書き込み中は別リストへ移動しない', async () => {
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let resolvePublish!: (result: PublishResult) => void;
+		publishMock.publishDraft.mockImplementation(
+			() =>
+				new Promise<PublishResult>((resolve) => {
+					resolvePublish = resolve;
+				})
+		);
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+		makeDirty(editor);
+		const publishing = editor.publish();
+		expect(editor.publishStatus).toBe('publishing');
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('cancelled');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(1);
+		expect(words(editor)).toEqual(['one', 'two']);
+		resolvePublish({
+			event: makePublishedEvent(),
+			relays: [{ url: 'wss://relay.example', status: 'ok' }]
+		});
+		await publishing;
+	});
+
+	it('別リストへの書き込みに失敗したら元の下書きを変更せず、元リストも書き込まない', async () => {
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		publishMock.publishDraft.mockRejectedValue(new Error('rejected'));
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		await expect(editor.moveToAnotherList(target)).rejects.toThrow('rejected');
+
+		expect(publishMock.publishDraft).toHaveBeenCalledOnce();
+		expect(words(editor)).toEqual(['one', 'two']);
+		expect(editor.draft.dirty).toBe(false);
+		expect(editor.panel).not.toBeNull();
+	});
+
+	it('移動先への書き込み後に元リストの書き込みが失敗したら未保存のままにする', async () => {
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			if (call === 1) {
+				return Promise.resolve({
+					event: { ...target, id: 'published-target', tags: draft.buildPublicTags() },
+					relays: [{ url: 'wss://relay.example', status: 'ok' }]
+				});
+			}
+			return Promise.reject(new Error('source rejected'));
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('sourceFailed');
+		expect(words(editor)).toEqual(['two']);
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.panel).toBeNull();
+		expect(editor.publishStatus).toBe('error');
+	});
+
 	it('全リレー失敗時は未保存のままエラーとリレー別結果を残す', async () => {
 		auth.pubkey = OWNER;
 		const relays = [
@@ -601,7 +885,7 @@ describe('ListEditor', () => {
 
 		expect(editor.publishStatus).toBe('idle');
 		expect(editor.draft.dirty).toBe(true);
-		expect(editor.draft.sourceId).toBe('list-1');
+		expect(editor.draft.sourceId).toBe('published-id');
 		// dirty は残るが、次の書き込みが今回のイベントより新しくなるよう時刻は反映する
 		expect(editor.draft.sourceCreatedAt).toBe(700);
 		expect(addSpy).toHaveBeenCalledWith(event);
@@ -633,6 +917,42 @@ describe('ListEditor', () => {
 
 		// 非公開タグの登録先が残らないよう閉じる
 		expect(editor.panel).toBeNull();
+	});
+
+	it('送信中の追加編集後もタグの基準は送信内容になる', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((e) => e);
+		let done!: (r: PublishResult) => void;
+		publishMock.publishDraft.mockImplementation(
+			() => new Promise<PublishResult>((r) => (done = r))
+		);
+		const editor = new ListEditor(makeList('one'));
+		editor.draft.updateTag(uidOf(editor, 'one'), ['word', 'two']);
+		const p = editor.publish();
+		editor.draft.updateMetadata({ title: 'x', description: '', image: '' });
+		done({ event: { ...makeList('two'), id: 'new' }, relays: [] });
+		await p;
+		expect(editor.draft.publicTags[0].source?.tag).toEqual(['word', 'two']);
+		expect(editor.draft.sourceId).toBe('new');
+		expect(editor.draft.dirty).toBe(true);
+	});
+
+	it('別リストへ移すとき、同じタグがあっても指定した行を元リストから取り除く', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((e) => e);
+		const sent: string[][] = [];
+		publishMock.publishDraft.mockImplementation((draft: ListEditor['draft']) => {
+			sent.push(draft.publicTags.map((entry) => entry.tag[1]));
+			return Promise.resolve({ event: { ...makeList(), id: `p${sent.length}` }, relays: [] });
+		});
+		const editor = new ListEditor(makeList('a', 'b', 'a', 'c', 'a'));
+		makeDirty(editor);
+		await editor.openMove([editor.tags[2].uid], null);
+		await editor.moveToAnotherList({ ...makeList(), tags: [['d', 'other']] });
+		expect(sent[1]).toEqual(['a', 'b', 'c', 'a']);
+
+		// 未保存の変更が残る状態で続けて移しても、位置がずれない
+		await editor.openMove([editor.tags[3].uid], null);
+		await editor.moveToAnotherList({ ...makeList(), tags: [['d', 'other']] });
+		expect(words(editor)).toEqual(['a', 'b', 'c']);
 	});
 
 	describe('編集開始時の権限チェック', () => {
