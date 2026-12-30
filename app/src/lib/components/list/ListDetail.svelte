@@ -171,27 +171,35 @@
 		});
 	});
 
-	// 非公開タグの復号に失敗したらトーストで知らせ、再試行もそこから行えるようにする。
-	// 復号を待たないと再開できない表示なので自動消去はしない
+	// 非公開タグの復号に失敗したらトーストで知らせる。
+	// 再試行の入口はタブ・移動パネル内にも残すため、トーストは自動消去してよい
 	$effect(() => {
 		const wantsPrivate = editor.tab === 'private' || editor.panel?.kind === 'move';
-		if (!wantsPrivate || editor.privateState !== 'error') return;
-		untrack(() => {
-			toast.error($t('list.privateDecryptFailed'), {
-				id: 'list-private-decrypt-error',
-				position: 'bottom-center',
-				description: editor.privateDecryptError ?? undefined,
-				action: {
-					label: $t('list.privateRetry'),
-					// 押した直後にトーストを閉じ、再試行後も失敗したら新しいトーストを出す
-					onclick: () => {
-						void editor.decryptPrivate();
-					}
-				},
-				closeButton: true,
-				duration: Infinity
+		if (wantsPrivate && editor.privateState === 'error') {
+			untrack(() => {
+				toast.error($t('list.privateDecryptFailed'), {
+					id: 'list-private-decrypt-error',
+					position: 'bottom-center',
+					description: editor.privateDecryptError ?? undefined,
+					closeButton: true
+				});
 			});
-		});
+		} else {
+			untrack(() => toast.dismiss('list-private-decrypt-error'));
+		}
+	});
+
+	// 別のリストへ切り替わったときや画面を離れたとき、前のリスト向けの通知を残さない。
+	// editor.draft の差し替え（リスト切り替え・破棄）を監視して閉じる
+	$effect(() => {
+		const draft = editor.draft;
+		return () => {
+			void draft;
+			toast.dismiss('list-edit-blocked');
+			toast.dismiss('list-publish-result');
+			toast.dismiss('list-publish-blocked');
+			toast.dismiss('list-private-decrypt-error');
+		};
 	});
 
 	const highlightedIndex = $derived(

@@ -309,11 +309,57 @@ describe('ListDetail.svelte 複数選択', () => {
 		await render(Toast);
 
 		await page.getByRole('tab', { name: 'プライベート' }).click();
-		await expect.element(page.getByText('プライベートタグを復号できませんでした')).toBeVisible();
-		await expect.element(page.getByText('signer failed')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: '再試行' })).toBeVisible();
+		const toast = document.querySelector('[data-toast-position="bottom-center"]');
+		expect(toast?.textContent).toContain('プライベートタグを復号できませんでした');
+		expect(toast?.textContent).toContain('signer failed');
 
 		await page.getByRole('button', { name: '再試行' }).click();
 		await expect.poll(() => rowWords()).toEqual(['secret']);
+	});
+
+	it('復号エラーのトーストを閉じてもタブ内の再試行から復号できる', async () => {
+		auth.pubkey = OWNER;
+		const decrypt = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('signer failed'))
+			.mockResolvedValueOnce('[["word","secret"]]');
+		stubDecrypt(decrypt);
+		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });
+		await render(Toast);
+
+		await page.getByRole('tab', { name: 'プライベート' }).click();
+		await expect.element(page.getByRole('button', { name: '再試行' })).toBeVisible();
+
+		const closeButton = document.querySelector<HTMLButtonElement>(
+			'[role="alert"] button[aria-label="閉じる"]'
+		);
+		expect(closeButton).not.toBeNull();
+		closeButton?.click();
+		await expect.poll(() => document.querySelector('[role="alert"]')).toBeNull();
+
+		// 通知を閉じてもタブ内の再試行ボタンは残る
+		await page.getByRole('button', { name: '再試行' }).click();
+		await expect.poll(() => rowWords()).toEqual(['secret']);
+	});
+
+	it('別のリストへ切り替わると前のリストの復号エラートーストを閉じる', async () => {
+		auth.pubkey = OWNER;
+		stubDecrypt(vi.fn().mockRejectedValue(new Error('signer failed')));
+		const rendered = await render(ListDetail, {
+			list: makeEncryptedList('cipher', 'alpha')
+		});
+		await render(Toast);
+
+		await page.getByRole('tab', { name: 'プライベート' }).click();
+		await expect
+			.poll(() => document.querySelector('[role="alert"]')?.textContent ?? '')
+			.toContain('signer failed');
+
+		await rendered.rerender({ list: { ...makeList('beta'), id: 'list-2' } });
+		await expect.poll(() => document.querySelector('[role="alert"]')).toBeNull();
+		await page.getByRole('tab', { name: 'パブリック' }).click();
+		await expect.poll(() => rowWords()).toEqual(['beta']);
 	});
 
 	it('空contentのリストへ保存した後、ログアウトで非公開表示が消える', async () => {
@@ -483,7 +529,7 @@ describe('ListDetail.svelte 複数選択', () => {
 		expect(decrypt).toHaveBeenCalledWith(OWNER, 'cipher');
 	});
 
-	it('移動パネルで復号に失敗したらトーストで失敗理由と再試行を表示する', async () => {
+	it('移動パネルで復号に失敗したらトーストとパネル内に失敗理由と再試行を表示する', async () => {
 		auth.pubkey = OWNER;
 		const decrypt = vi
 			.fn()
@@ -497,11 +543,16 @@ describe('ListDetail.svelte 複数選択', () => {
 		await page.getByRole('button', { name: '実行' }).click();
 		await page.getByRole('button', { name: '移動' }).click();
 
-		await expect.element(page.getByText('プライベートタグを復号できませんでした')).toBeVisible();
-		await expect.element(page.getByText('signer failed')).toBeVisible();
+		const toast = document.querySelector('[data-toast-position="bottom-center"]');
+		expect(toast?.textContent).toContain('プライベートタグを復号できませんでした');
+		expect(toast?.textContent).toContain('signer failed');
 		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeDisabled();
+		// キーボードでも再試行できるよう、再試行ボタンはダイアログの内側にある
+		const retry = page.getByRole('button', { name: '再試行' });
+		await expect.element(retry).toBeVisible();
+		expect((retry.element() as HTMLElement).closest('[role="dialog"]')).not.toBeNull();
 
-		await page.getByRole('button', { name: '再試行' }).click();
+		await retry.click();
 		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeEnabled();
 		expect(decrypt).toHaveBeenCalledTimes(2);
 	});

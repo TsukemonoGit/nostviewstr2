@@ -13,20 +13,24 @@
 		count,
 		canMoveToSide,
 		privateState,
+		privateError = null,
 		returnTo,
 		onclose,
 		onreorder,
-		onmovetoside
+		onmovetoside,
+		onretryprivate
 	}: {
 		side: 'public' | 'private';
 		count: number;
 		canMoveToSide: boolean;
 		// 未指定なら従来の「未復号」表示にする
 		privateState?: PrivateState;
+		privateError?: string | null;
 		returnTo: HTMLElement | null;
 		onclose: () => void;
 		onreorder: () => void;
 		onmovetoside: () => void;
+		onretryprivate?: () => void;
 	} = $props();
 
 	const title = $derived(count > 1 ? $t('move.titleCount', { count }) : $t('move.title'));
@@ -55,7 +59,24 @@
 			{side === 'public' ? $t('tagEdit.moveToPrivate') : $t('tagEdit.moveToPublic')}
 		</button>
 		{#if !canMoveToSide}
-			{#if privateState === 'loading' || privateState === 'idle'}
+			{#if privateState === 'error'}
+				<!-- トーストを閉じても再試行できるよう、Dialog 内にも入口を残す（キーボード操作のため） -->
+				<div class="space-y-2">
+					<p class="text-xs text-error">{$t('list.privateDecryptFailed')}</p>
+					{#if privateError}
+						<p class="text-xs text-on-surface-variant">{privateError}</p>
+					{/if}
+					{#if onretryprivate}
+						<button
+							type="button"
+							class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+							onclick={onretryprivate}
+						>
+							{$t('list.privateRetry')}
+						</button>
+					{/if}
+				</div>
+			{:else if privateState === 'loading' || privateState === 'idle'}
 				<p class="text-xs text-on-surface-variant">{$t('list.privateDecrypting')}</p>
 			{:else if privateState === 'notLoggedIn'}
 				<p class="text-xs text-on-surface-variant">{$t('list.privateLoginRequired')}</p>
