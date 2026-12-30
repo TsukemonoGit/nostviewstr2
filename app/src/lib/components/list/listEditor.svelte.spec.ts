@@ -543,7 +543,7 @@ describe('ListEditor', () => {
 		expect(editor.dockVisible).toBe(false);
 	});
 
-	it('移動パネルから別リストへ移すと移動先を書き込み、元の下書きから取り除く', async () => {
+	it('移動パネルから別リストへ移すと、移動先に成功後に元リストも書き込む', async () => {
 		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
 		const target: NostrEvent = {
 			...makeList('target-item'),
@@ -553,32 +553,42 @@ describe('ListEditor', () => {
 				['word', 'target-item']
 			]
 		};
-		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) =>
-			Promise.resolve({
-				event: { ...target, id: 'published-target', tags: draft.buildPublicTags() },
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			return Promise.resolve({
+				event:
+					call === 1
+						? { ...target, id: 'published-target', tags: draft.buildPublicTags() }
+						: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
 				relays: [{ url: 'wss://relay.example', status: 'ok' }]
-			})
-		);
+			});
+		});
 		const editor = new ListEditor(makeList('one', 'two'));
 		const uid = uidOf(editor, 'one');
 		await editor.openMove([uid], null);
 
-		const ok = await editor.moveToAnotherList(target);
+		const result = await editor.moveToAnotherList(target);
 
-		expect(ok).toBe(true);
-		expect(publishMock.publishDraft).toHaveBeenCalledOnce();
-		const published = publishMock.publishDraft.mock.calls[0][0] as {
+		expect(result).toBe('moved');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(2);
+		const targetPublished = publishMock.publishDraft.mock.calls[0][0] as {
 			buildPublicTags(): string[][];
 		};
-		expect(published.buildPublicTags()).toContainEqual(['word', 'target-item']);
-		expect(published.buildPublicTags()).toContainEqual(['word', 'one']);
+		expect(targetPublished.buildPublicTags()).toContainEqual(['word', 'target-item']);
+		expect(targetPublished.buildPublicTags()).toContainEqual(['word', 'one']);
+		const sourcePublished = publishMock.publishDraft.mock.calls[1][0] as {
+			buildPublicTags(): string[][];
+		};
+		expect(sourcePublished.buildPublicTags()).toContainEqual(['word', 'two']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['word', 'one']);
 		expect(words(editor)).toEqual(['two']);
-		expect(editor.draft.dirty).toBe(true);
+		expect(editor.draft.dirty).toBe(false);
 		expect(editor.panel).toBeNull();
-		expect(addSpy).toHaveBeenCalledOnce();
+		expect(addSpy).toHaveBeenCalledTimes(2);
 	});
 
-	it('別リストへの書き込みに失敗したら元の下書きを変更しない', async () => {
+	it('別リストへの書き込みに失敗したら元の下書きを変更せず、元リストも書き込まない', async () => {
 		const target: NostrEvent = {
 			...makeList('target-item'),
 			id: 'list-2',
@@ -594,9 +604,43 @@ describe('ListEditor', () => {
 
 		await expect(editor.moveToAnotherList(target)).rejects.toThrow('rejected');
 
+		expect(publishMock.publishDraft).toHaveBeenCalledOnce();
 		expect(words(editor)).toEqual(['one', 'two']);
 		expect(editor.draft.dirty).toBe(false);
 		expect(editor.panel).not.toBeNull();
+	});
+
+	it('移動先への書き込み後に元リストの書き込みが失敗したら未保存のままにする', async () => {
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			if (call === 1) {
+				return Promise.resolve({
+					event: { ...target, id: 'published-target', tags: draft.buildPublicTags() },
+					relays: [{ url: 'wss://relay.example', status: 'ok' }]
+				});
+			}
+			return Promise.reject(new Error('source rejected'));
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('sourceFailed');
+		expect(words(editor)).toEqual(['two']);
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.panel).toBeNull();
+		expect(editor.publishStatus).toBe('error');
 	});
 
 	it('全リレー失敗時は未保存のままエラーとリレー別結果を残す', async () => {

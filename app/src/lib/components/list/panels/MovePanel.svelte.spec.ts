@@ -51,7 +51,7 @@ function props(count: number, canMoveToSide = true) {
 		onclose: vi.fn(),
 		onreorder: vi.fn(),
 		onmovetoside: vi.fn(),
-		onmovetolist: vi.fn().mockResolvedValue(true)
+		onmovetolist: vi.fn().mockResolvedValue('moved')
 	};
 }
 

@@ -14,6 +14,8 @@ import { eventStore } from '#lib/nostr/eventStore.ts';
 import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 export type ListSide = 'public' | 'private';
+// 別リスト移動の結果。cancelled は権限確認などで何もせず終了した場合
+export type MoveToListResult = 'moved' | 'sourceFailed' | 'cancelled';
 export type PrivateState = 'ready' | 'idle' | 'loading' | 'error' | 'notLoggedIn' | 'notOwner';
 // 編集操作をブロックした理由
 export type EditBlockedNotice = 'notLoggedIn' | 'notOwner';
@@ -486,23 +488,23 @@ export class ListEditor {
 	}
 
 	// 移動パネルから、同じ作者の別リストへタグを移す。
-	// 移動先リストはその場で書き込み、元のリストは下書きから取り除くだけ（書き込みは利用者が行う）。
-	// 移動先への書き込みに失敗した場合は元のリストを変更しない
-	async moveToAnotherList(target: NostrEvent): Promise<boolean> {
-		if (this.moveEntries.length === 0) return false;
+	// 移動先への書き込みが成功した場合だけ、元のリストから取り除いて書き込む。
+	// 移動先に失敗した場合は元のリストを一切変更しない
+	async moveToAnotherList(target: NostrEvent): Promise<MoveToListResult> {
+		if (this.moveEntries.length === 0) return 'cancelled';
 		const draft = this.draft;
 		const tab = this.tab;
-		if (!(await this.#ensureEditable())) return false;
-		if (!this.#sameContext(draft, tab)) return false;
+		if (!(await this.#ensureEditable())) return 'cancelled';
+		if (!this.#sameContext(draft, tab)) return 'cancelled';
 		const entries = this.moveEntries;
-		if (entries.length === 0) return false;
+		if (entries.length === 0) return 'cancelled';
 		// 自分自身へは移動できない
 		if (
 			target.kind === draft.kind &&
 			target.pubkey === draft.pubkey &&
 			(getReplaceableIdentifier(target) ?? '') === draft.identifier
 		) {
-			return false;
+			return 'cancelled';
 		}
 
 		const targetDraft = new ListDraft(target);
@@ -512,7 +514,7 @@ export class ListEditor {
 			targetDraft.setPrivateTags(decrypted);
 		}
 		// 移動先の復号待ちの間に元の下書きが変わっていたら中断する
-		if (this.draft !== draft || this.tab !== tab) return false;
+		if (this.draft !== draft || this.tab !== tab) return 'cancelled';
 		const tags = entries.map((entry) => [...entry.tag]);
 		for (const tag of tags) {
 			const length =
@@ -520,15 +522,18 @@ export class ListEditor {
 			targetDraft.insertTag(tab, length, tag);
 		}
 
+		// 先に移動先へ書き込む。ここで失敗した場合は元のリストに触れない
 		const result = await publishDraft(targetDraft);
 		eventStore.add(result.event);
+		if (this.draft !== draft) return 'cancelled';
 
-		if (this.draft !== draft) return false;
+		// 移動先の書き込みが成功したら、元のリストから取り除いて書き込む
 		const uids = entries.map((entry) => entry.uid);
 		this.draft.deleteTags(uids);
 		this.removeFromMoving(uids);
 		this.panel = null;
-		return true;
+		await this.publish();
+		return this.publishStatus === 'error' ? 'sourceFailed' : 'moved';
 	}
 
 	// 編集パネルの適用。下書きへ反映してパネルを閉じる

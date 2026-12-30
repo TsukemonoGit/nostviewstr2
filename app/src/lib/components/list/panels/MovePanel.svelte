@@ -10,7 +10,7 @@
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 	import { toast } from '#lib/components/ui/toast.svelte.ts';
-	import type { PrivateState } from '#lib/components/list/listEditor.svelte.ts';
+	import type { MoveToListResult, PrivateState } from '#lib/components/list/listEditor.svelte.ts';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 
@@ -45,7 +45,7 @@
 		onreorder: () => void;
 		onmovetoside: () => void;
 		onretryprivate?: () => void;
-		onmovetolist: (target: NostrEvent) => Promise<boolean>;
+		onmovetolist: (target: NostrEvent) => Promise<MoveToListResult>;
 	} = $props();
 
 	const title = $derived(count > 1 ? $t('move.titleCount', { count }) : $t('move.title'));
@@ -83,10 +83,18 @@
 		if (moving) return;
 		moving = true;
 		try {
-			if (await onmovetolist(target)) {
+			const result = await onmovetolist(target);
+			if (result === 'moved') {
 				toast.success($t('move.moved', { title: label }), {
 					id: 'list-move-to-list',
 					position: 'bottom-center'
+				});
+			} else if (result === 'sourceFailed') {
+				toast.warning($t('move.sourceFailed', { title: label }), {
+					id: 'list-move-to-list',
+					position: 'bottom-center',
+					closeButton: true,
+					duration: 8000
 				});
 			}
 		} catch (error) {
