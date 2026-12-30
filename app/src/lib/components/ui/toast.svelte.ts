@@ -4,6 +4,8 @@
 // （位置は Toaster の prop、個別トーストは options.position で上書きできる）。
 
 import { SvelteMap } from 'svelte/reactivity';
+import { cubicIn, cubicOut } from 'svelte/easing';
+import type { TransitionConfig } from 'svelte/transition';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -42,6 +44,45 @@ export interface ToastItem {
 }
 
 export const DEFAULT_TOAST_DURATION = 4000;
+
+export interface ToastTransitionParams {
+	// 画面端からの移動距離（px）。負なら上から、正なら下から
+	y?: number;
+	// 動きを抑える設定ならスライド・拡大縮小をやめ、短いフェードだけにする
+	reduced?: boolean;
+}
+
+// 入場: 画面端からスライド＋わずかに拡大＋フェードで視線を引く
+export function toastIn(
+	_node: Element,
+	{ y = 16, reduced = false }: ToastTransitionParams = {}
+): TransitionConfig {
+	if (reduced) {
+		return { duration: 120, easing: cubicOut, css: (t) => `opacity: ${t};` };
+	}
+	return {
+		duration: 320,
+		easing: cubicOut,
+		css: (t) =>
+			`opacity: ${t}; transform: translateY(${((1 - t) * y).toFixed(2)}px) scale(${(0.96 + 0.04 * t).toFixed(4)}); will-change: transform, opacity;`
+	};
+}
+
+// 退場: 少し縮みながら画面端へ戻ってフェードで消す
+export function toastOut(
+	_node: Element,
+	{ y = 8, reduced = false }: ToastTransitionParams = {}
+): TransitionConfig {
+	if (reduced) {
+		return { duration: 120, easing: cubicOut, css: (t) => `opacity: ${t};` };
+	}
+	return {
+		duration: 200,
+		easing: cubicIn,
+		css: (t) =>
+			`opacity: ${t}; transform: translateY(${((1 - t) * y).toFixed(2)}px) scale(${(0.96 + 0.04 * t).toFixed(4)}); will-change: transform, opacity;`
+	};
+}
 
 class ToastStore {
 	items = $state<ToastItem[]>([]);

@@ -6,7 +6,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { fade, fly } from 'svelte/transition';
 	import { CircleCheck, CircleX, Info, TriangleAlert, X } from '@lucide/svelte';
 	import { t } from '@konemono/svelte5-i18n';
 	import {
@@ -15,6 +14,8 @@
 		pauseToast,
 		resumeAllToasts,
 		resumeToast,
+		toastIn,
+		toastOut,
 		toastStore,
 		type ToastItem,
 		type ToastPosition,
@@ -61,19 +62,30 @@
 		return p.startsWith('top-');
 	}
 
-	// 最新のトーストが画面端（上下）に来るよう、上側は配列を逆にして表示する
+	const positions: ToastPosition[] = [
+		'top-left',
+		'top-center',
+		'top-right',
+		'bottom-left',
+		'bottom-center',
+		'bottom-right'
+	];
+
+	// 最新のトーストが画面端（上下）に来るよう、上側は配列を逆にして表示する。
+	// 位置ごとの領域は常に置いておき、消えるときの退場アニメーションが
+	// 親要素ごと消えて打ち切られないようにする
 	const groups = $derived.by(() => {
 		const visible = toastStore.items.slice(-Math.max(0, visibleToasts));
 		const map = new SvelteMap<ToastPosition, ToastItem[]>();
+		for (const p of positions) map.set(p, []);
 		for (const item of visible) {
 			const p = item.position ?? position;
-			const list = map.get(p);
-			if (list) list.push(item);
-			else map.set(p, [item]);
+			map.get(p)?.push(item);
 		}
-		return [...map.entries()].map(
-			([p, items]) => [p, isTop(p) ? [...items].reverse() : items] as const
-		);
+		for (const p of positions) {
+			if (isTop(p)) map.set(p, [...(map.get(p) ?? [])].reverse());
+		}
+		return map;
 	});
 
 	const justifyClass: Record<ToastPosition, string> = {
@@ -107,13 +119,13 @@
 		}
 	}
 
-	function motionDuration(ms: number): number {
-		return reducedMotion ? 0 : ms;
+	// 下側のトーストは下から、上側は上から入る（退場は逆方向へ戻る）
+	function enterY(p: ToastPosition): number {
+		return isTop(p) ? -24 : 24;
 	}
 
-	// 下側のトーストは下から、上側は上から入る
-	function enterY(p: ToastPosition): number {
-		return isTop(p) ? -8 : 8;
+	function exitY(p: ToastPosition): number {
+		return isTop(p) ? -16 : 16;
 	}
 
 	async function runAction(item: ToastItem) {
@@ -123,68 +135,73 @@
 	}
 </script>
 
-{#each groups as [groupPosition, items] (groupPosition)}
-	<section
-		aria-label={label ?? $t('toast.region')}
-		aria-live="polite"
-		aria-relevant="additions text"
-		class="pointer-events-none fixed inset-0 z-[100] flex flex-col gap-3.5 p-4 sm:p-6 {justifyClass[
-			groupPosition
-		]} {itemsClass[groupPosition]}"
-	>
-		{#each items as item (item.id)}
-			<div
-				role={item.tone === 'error' ? 'alert' : 'status'}
-				aria-atomic="true"
-				in:fly={{ y: enterY(groupPosition), duration: motionDuration(180), opacity: 0 }}
-				out:fade={{ duration: motionDuration(140) }}
-				class="pointer-events-auto flex w-full max-w-[356px] items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 text-sm text-on-surface shadow-lg {toneBorder(
-					item.tone
-				)}"
-				onmouseenter={() => pauseToast(item.id)}
-				onmouseleave={() => resumeToast(item.id)}
-				onfocusin={() => pauseToast(item.id)}
-				onfocusout={(event) => {
-					if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-						resumeToast(item.id);
-					}
-				}}
-			>
-				{#if item.tone === 'success'}
-					<CircleCheck size={18} class="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-				{:else if item.tone === 'warning'}
-					<TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-				{:else if item.tone === 'error'}
-					<CircleX size={18} class="mt-0.5 shrink-0 text-error" aria-hidden="true" />
-				{:else}
-					<Info size={18} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-				{/if}
-				<div class="min-w-0 flex-1">
-					<p class="break-words">{item.message}</p>
-					{#if item.description}
-						<p class="mt-0.5 text-xs break-words text-on-surface-variant">{item.description}</p>
+<section
+	aria-label={label ?? $t('toast.region')}
+	aria-live="polite"
+	aria-relevant="additions text"
+	class="pointer-events-none fixed inset-0 z-[100]"
+>
+	{#each positions as groupPosition (groupPosition)}
+		<div
+			data-toast-position={groupPosition}
+			class="pointer-events-none fixed inset-0 flex flex-col gap-3.5 p-4 sm:p-6 {justifyClass[
+				groupPosition
+			]} {itemsClass[groupPosition]}"
+		>
+			{#each groups.get(groupPosition) ?? [] as item (item.id)}
+				<div
+					role={item.tone === 'error' ? 'alert' : 'status'}
+					aria-atomic="true"
+					in:toastIn={{ y: enterY(groupPosition), reduced: reducedMotion }}
+					out:toastOut={{ y: exitY(groupPosition), reduced: reducedMotion }}
+					class="pointer-events-auto flex w-full max-w-[356px] items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 text-sm text-on-surface shadow-lg {toneBorder(
+						item.tone
+					)}"
+					onmouseenter={() => pauseToast(item.id)}
+					onmouseleave={() => resumeToast(item.id)}
+					onfocusin={() => pauseToast(item.id)}
+					onfocusout={(event) => {
+						if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+							resumeToast(item.id);
+						}
+					}}
+				>
+					{#if item.tone === 'success'}
+						<CircleCheck size={18} class="mt-0.5 shrink-0 text-success" aria-hidden="true" />
+					{:else if item.tone === 'warning'}
+						<TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+					{:else if item.tone === 'error'}
+						<CircleX size={18} class="mt-0.5 shrink-0 text-error" aria-hidden="true" />
+					{:else}
+						<Info size={18} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
 					{/if}
-					{#if item.action}
+					<div class="min-w-0 flex-1">
+						<p class="break-words">{item.message}</p>
+						{#if item.description}
+							<p class="mt-0.5 text-xs break-words text-on-surface-variant">{item.description}</p>
+						{/if}
+						{#if item.action}
+							<button
+								type="button"
+								class="mt-2 rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
+								onclick={() => void runAction(item)}
+							>
+								{item.action.label}
+							</button>
+						{/if}
+					</div>
+					{#if item.closeButton}
 						<button
 							type="button"
-							class="mt-2 rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-							onclick={() => void runAction(item)}
+							class="shrink-0 rounded p-0.5 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+							aria-label={$t('common.close')}
+							onclick={() => dismissToast(item.id)}
 						>
-							{item.action.label}
+							<X size={16} aria-hidden="true" />
 						</button>
 					{/if}
 				</div>
-				{#if item.closeButton}
-					<button
-						type="button"
-						class="shrink-0 rounded p-0.5 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-						aria-label={$t('common.close')}
-						onclick={() => dismissToast(item.id)}
-					>
-						<X size={16} aria-hidden="true" />
-					</button>
-				{/if}
-			</div>
-		{/each}
-	</section>
-{/each}
+			{/each}
+		</div>
+	{/each}
+</section>

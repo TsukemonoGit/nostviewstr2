@@ -43,6 +43,8 @@ export class ListEditor {
 	publishRelays = $state<RelayPublishResult[]>([]);
 	// 編集操作をブロックした案内。null なら表示しない
 	editNotice = $state<EditBlockedNotice | null>(null);
+	// 案内を出すたびに進む連番。同じ案内が続けて起きてもトーストを再表示できるようにする
+	editNoticeSerial = $state(0);
 
 	// 最後に受け取った元イベント。破棄して作り直すときの元になる
 	#source: NostrEvent;
@@ -99,15 +101,20 @@ export class ListEditor {
 	async #checkEditable(): Promise<boolean> {
 		const pubkey = auth.pubkey ?? (await requestLogin());
 		if (!pubkey) {
-			this.editNotice = 'notLoggedIn';
+			this.#blockEdit('notLoggedIn');
 			return false;
 		}
 		if (pubkey !== this.draft.pubkey) {
-			this.editNotice = 'notOwner';
+			this.#blockEdit('notOwner');
 			return false;
 		}
 		this.editNotice = null;
 		return true;
+	}
+
+	#blockEdit(notice: EditBlockedNotice) {
+		this.editNotice = notice;
+		this.editNoticeSerial++;
 	}
 
 	// 編集できない案内を閉じる

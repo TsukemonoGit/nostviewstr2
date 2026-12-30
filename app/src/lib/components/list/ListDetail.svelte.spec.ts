@@ -5,6 +5,8 @@ import type { Event as NostrEvent } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { auth } from '#lib/nostr/auth.svelte.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
+import Toast from '#lib/components/ui/Toast.svelte';
+import { clearToasts } from '#lib/components/ui/toast.svelte.ts';
 import ListDetail from './ListDetail.svelte';
 
 const publishMock = vi.hoisted(() => ({
@@ -90,6 +92,7 @@ describe('ListDetail.svelte 複数選択', () => {
 
 	afterEach(() => {
 		auth.pubkey = undefined;
+		clearToasts();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 		publishMock.publishDraft.mockReset();
@@ -138,30 +141,40 @@ describe('ListDetail.svelte 複数選択', () => {
 		const getPublicKey = vi.fn().mockRejectedValue(new Error('Rejected by user'));
 		vi.stubGlobal('nostr', { getPublicKey });
 		await render(ListDetail, { list: makeList('alpha', 'beta') });
+		await render(Toast);
 
 		checkbox(0).click();
 
 		await expect.element(page.getByText('編集するにはログインが必要です')).toBeVisible();
-		// リストのレイアウトを押し下げない画面固定のトーストとして表示する
-		expect(document.querySelector('[role="alert"]')?.className).toContain('fixed');
+		// 汎用トーストで画面下中央に表示する
+		const viewport = document.querySelector<HTMLElement>('[data-toast-position="bottom-center"]');
+		expect(viewport?.textContent).toContain('編集するにはログインが必要です');
+		expect(viewport?.className).toContain('justify-end');
+		expect(viewport?.className).toContain('items-center');
 		expect(getPublicKey).toHaveBeenCalled();
 		expect(checkbox(0).checked).toBe(false);
 		expect(dockText()).not.toContain('件選択中');
 
-		// 閉じるボタンで案内を消せる
-		await page.getByRole('alert').getByRole('button', { name: '閉じる' }).click();
+		// 閉じるボタンで手動でも消せる（指定時間で自動消去もされる）
+		const closeButton = document.querySelector<HTMLButtonElement>('[role="alert"] button');
+		expect(closeButton).not.toBeNull();
+		closeButton?.click();
 		await expect.poll(() => document.querySelector('[role="alert"]')).toBeNull();
 	});
 
 	it('作者以外が編集操作を押すと案内を表示して編集を始めない', async () => {
 		auth.pubkey = 'b'.repeat(64);
 		await render(ListDetail, { list: makeList('alpha', 'beta') });
+		await render(Toast);
 
 		checkbox(0).click();
 
 		await expect
 			.element(page.getByText('このリストの作者ではないため編集できません'))
 			.toBeVisible();
+		const alert = document.querySelector('[role="alert"]');
+		expect(alert).not.toBeNull();
+		expect(alert?.className).toContain('border-error/60');
 		expect(checkbox(0).checked).toBe(false);
 		expect(dockText()).not.toContain('件選択中');
 	});

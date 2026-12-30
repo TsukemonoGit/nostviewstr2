@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import Toast from './Toast.svelte';
-import { clearToasts, toast, toastStore } from './toast.svelte.ts';
+import { clearToasts, toast, toastIn, toastOut, toastStore } from './toast.svelte.ts';
 
 setupJaLocale();
 
@@ -73,16 +73,17 @@ describe('Toast.svelte', () => {
 
 	it('ホバー中は自動消去を止め、離すと再開する', async () => {
 		await render(Toast);
-		toast.info('読んでね', { duration: 160 });
+		// 入場アニメーション（320ms）が終わってからホバーできるよう長めにする
+		toast.info('読んでね', { duration: 900 });
 		const target = page.getByText('読んでね');
 		await expect.element(target).toBeVisible();
 
 		await userEvent.hover(target);
-		await new Promise((resolve) => setTimeout(resolve, 260));
+		await new Promise((resolve) => setTimeout(resolve, 300));
 		expect(toastStore.items).toHaveLength(1);
 
 		await userEvent.unhover(target);
-		await expect.poll(() => toastStore.items).toHaveLength(0);
+		await expect.poll(() => toastStore.items, { timeout: 2000 }).toHaveLength(0);
 	});
 
 	it('位置を選択でき、トーストごとに上書きできる', async () => {
@@ -92,20 +93,37 @@ describe('Toast.svelte', () => {
 		await expect.element(page.getByText('左上')).toBeVisible();
 		await expect.element(page.getByText('右下')).toBeVisible();
 
-		const sections = [...document.querySelectorAll<HTMLElement>('section[aria-label="通知"]')];
-		expect(sections).toHaveLength(2);
-		expect(
-			sections.some(
-				(section) =>
-					section.className.includes('justify-start') && section.className.includes('items-start')
-			)
-		).toBe(true);
-		expect(
-			sections.some(
-				(section) =>
-					section.className.includes('justify-end') && section.className.includes('items-end')
-			)
-		).toBe(true);
+		expect(document.querySelectorAll('section[aria-label="通知"]')).toHaveLength(1);
+		const topLeft = document.querySelector<HTMLElement>('[data-toast-position="top-left"]');
+		expect(topLeft?.textContent).toContain('左上');
+		expect(topLeft?.className).toContain('justify-start');
+		expect(topLeft?.className).toContain('items-start');
+		const bottomRight = document.querySelector<HTMLElement>('[data-toast-position="bottom-right"]');
+		expect(bottomRight?.textContent).toContain('右下');
+		expect(bottomRight?.className).toContain('justify-end');
+		expect(bottomRight?.className).toContain('items-end');
+	});
+
+	it('入退場はスライド＋フェードで、動きを抑える設定ではフェードだけになる', () => {
+		const node = document.createElement('div');
+		const enterCss = toastIn(node, { y: 24 }).css as (t: number) => string;
+		const exitCss = toastOut(node, { y: 16 }).css as (t: number) => string;
+
+		expect(toastIn(node, { y: 24 }).duration).toBe(320);
+		expect(enterCss(0)).toContain('translateY(24.00px)');
+		expect(enterCss(0)).toContain('opacity: 0');
+		expect(enterCss(1)).toContain('translateY(0.00px)');
+		expect(enterCss(1)).toContain('scale(1.0000)');
+
+		expect(toastOut(node, { y: 16 }).duration).toBe(200);
+		expect(exitCss(1)).toContain('translateY(0.00px)');
+		expect(exitCss(0)).toContain('translateY(16.00px)');
+
+		const reduced = toastIn(node, { y: 24, reduced: true });
+		const reducedCss = reduced.css as (t: number) => string;
+		expect(reduced.duration).toBe(120);
+		expect(reducedCss(0.5)).toBe('opacity: 0.5;');
+		expect(toastOut(node, { y: 16, reduced: true }).duration).toBe(120);
 	});
 
 	it('visibleToasts を超えた分は隠し、新しいものが消えると古いものが現れる', async () => {
@@ -119,8 +137,8 @@ describe('Toast.svelte', () => {
 		expect(document.body.textContent).not.toContain('1件目');
 
 		// 上側の位置では新しいトーストを画面端（上）に出す
-		const section = document.querySelector<HTMLElement>('section[aria-label="通知"]')!;
-		expect(section.firstElementChild?.textContent).toContain('3件目');
+		const group = document.querySelector<HTMLElement>('[data-toast-position="top-center"]')!;
+		expect(group.firstElementChild?.textContent).toContain('3件目');
 
 		toast.dismiss('third');
 		await expect.element(page.getByText('1件目')).toBeVisible();
