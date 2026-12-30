@@ -885,7 +885,7 @@ describe('ListEditor', () => {
 
 		expect(editor.publishStatus).toBe('idle');
 		expect(editor.draft.dirty).toBe(true);
-		expect(editor.draft.sourceId).toBe('list-1');
+		expect(editor.draft.sourceId).toBe('published-id');
 		// dirty は残るが、次の書き込みが今回のイベントより新しくなるよう時刻は反映する
 		expect(editor.draft.sourceCreatedAt).toBe(700);
 		expect(addSpy).toHaveBeenCalledWith(event);
@@ -917,6 +917,42 @@ describe('ListEditor', () => {
 
 		// 非公開タグの登録先が残らないよう閉じる
 		expect(editor.panel).toBeNull();
+	});
+
+	it('送信中の追加編集後もタグの基準は送信内容になる', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((e) => e);
+		let done!: (r: PublishResult) => void;
+		publishMock.publishDraft.mockImplementation(
+			() => new Promise<PublishResult>((r) => (done = r))
+		);
+		const editor = new ListEditor(makeList('one'));
+		editor.draft.updateTag(uidOf(editor, 'one'), ['word', 'two']);
+		const p = editor.publish();
+		editor.draft.updateMetadata({ title: 'x', description: '', image: '' });
+		done({ event: { ...makeList('two'), id: 'new' }, relays: [] });
+		await p;
+		expect(editor.draft.publicTags[0].source?.tag).toEqual(['word', 'two']);
+		expect(editor.draft.sourceId).toBe('new');
+		expect(editor.draft.dirty).toBe(true);
+	});
+
+	it('別リストへ移すとき、同じタグがあっても指定した行を元リストから取り除く', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((e) => e);
+		const sent: string[][] = [];
+		publishMock.publishDraft.mockImplementation((draft: ListEditor['draft']) => {
+			sent.push(draft.publicTags.map((entry) => entry.tag[1]));
+			return Promise.resolve({ event: { ...makeList(), id: `p${sent.length}` }, relays: [] });
+		});
+		const editor = new ListEditor(makeList('a', 'b', 'a', 'c', 'a'));
+		makeDirty(editor);
+		await editor.openMove([editor.tags[2].uid], null);
+		await editor.moveToAnotherList({ ...makeList(), tags: [['d', 'other']] });
+		expect(sent[1]).toEqual(['a', 'b', 'c', 'a']);
+
+		// 未保存の変更が残る状態で続けて移しても、位置がずれない
+		await editor.openMove([editor.tags[3].uid], null);
+		await editor.moveToAnotherList({ ...makeList(), tags: [['d', 'other']] });
+		expect(words(editor)).toEqual(['a', 'b', 'c']);
 	});
 
 	describe('編集開始時の権限チェック', () => {

@@ -5,7 +5,7 @@
 // 未復号の間は privateTags が null になり、側移動などの操作はできない。
 // 公開側だけの編集では復号せず、sourceContent をそのまま付け直す。
 import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
-import { SvelteSet } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Event as NostrEvent } from 'nostr-tools';
 
 export type DraftTag = {
@@ -13,15 +13,15 @@ export type DraftTag = {
 	tag: string[];
 	// 元イベントにあったタグの位置と値。新しく追加したタグには無い。
 	// 元リストだけを書き換えるとき、編集後の値ではなく元の値を特定するために使う
-	source?: { side: 'public' | 'private'; tag: string[] };
+	source?: { side: 'public' | 'private'; index: number; tag: string[] };
 };
 
 let nextUid = 1;
 const toDraftTags = (tags: string[][], side: 'public' | 'private'): DraftTag[] =>
-	tags.map((tag) => ({
+	tags.map((tag, index) => ({
 		uid: nextUid++,
 		tag: [...tag],
-		source: { side, tag: [...tag] }
+		source: { side, index, tag: [...tag] }
 	}));
 
 // ヘッダー行きのメタ情報タグ。それ以外がリストの中身
@@ -237,16 +237,55 @@ export class ListDraft {
 		}
 	}
 
+	// 送信する時点のタグを控える。書き込み中に編集された場合の基準更新に使う
+	captureSources() {
+		const sources = new SvelteMap<number, NonNullable<DraftTag['source']>>();
+		this.publicTags.forEach(({ uid, tag }, index) =>
+			sources.set(uid, { side: 'public', index, tag: [...tag] })
+		);
+		this.privateTags?.forEach(({ uid, tag }, index) =>
+			sources.set(uid, { side: 'private', index, tag: [...tag] })
+		);
+		return sources;
+	}
+
+	// 送信した内容をタグの基準にする。現在の値は変えない
+	applySources(sources: ReturnType<ListDraft['captureSources']>) {
+		const apply = (entry: DraftTag) => ({
+			...entry,
+			source: sources.get(entry.uid) ?? entry.source
+		});
+		this.publicTags = this.publicTags.map(apply);
+		if (this.privateTags !== null) this.privateTags = this.privateTags.map(apply);
+	}
+
+	// 元リストから行を取り除いて公開した後、残った行の元位置を詰める。
+	// removed が null なら位置は不明（-1）にする
+	shiftSources(removed: { side: 'public' | 'private'; index: number }[] | null) {
+		const apply = (entry: DraftTag): DraftTag => {
+			const source = entry.source;
+			if (!source) return entry;
+			const index =
+				removed === null || source.index < 0
+					? -1
+					: source.index -
+						removed.filter((r) => r.side === source.side && r.index < source.index).length;
+			return { ...entry, source: { ...source, index } };
+		};
+		this.publicTags = this.publicTags.map(apply);
+		if (this.privateTags !== null) this.privateTags = this.privateTags.map(apply);
+	}
+
 	// 公開済みイベントと同じ内容になったタグを、次の基準として記録する
 	#syncSourceTags() {
-		this.publicTags = this.publicTags.map((entry) => ({
+		this.publicTags = this.publicTags.map((entry, index) => ({
 			...entry,
-			source: { side: 'public', tag: [...entry.tag] }
+			source: { side: 'public', index, tag: [...entry.tag] }
 		}));
 		if (this.privateTags !== null) {
-			this.privateTags = this.privateTags.map((entry) => ({
+			this.privateTags = this.privateTags.map((entry, index) => ({
 				...entry,
-				source: { side: 'private', tag: [...entry.tag] }
+				source: { side: 'private', index, tag: [...entry.tag] }
 			}));
 		}
 	}

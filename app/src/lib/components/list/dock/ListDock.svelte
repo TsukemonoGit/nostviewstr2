@@ -28,6 +28,7 @@
 			publishing={editor.publishStatus === 'publishing'}
 			progress={editor.publishProgress}
 			blockedReason={editor.publishBlockedReason}
+			discardDisabled={editor.moveInProgress}
 		/>
 	{/if}
 	{#if editor.selectedCount > 0}

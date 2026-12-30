@@ -21,15 +21,21 @@ function sameTag(a: string[], b: string[]): boolean {
 	return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-// 元イベントにあるタグのうち、移動対象と同じ値を1件ずつ削除対象にする
-function matchingUids(tags: DraftTag[], removals: string[][]): number[] {
-	const remaining = removals.map((tag) => [...tag]);
+type Source = NonNullable<DraftTag['source']>;
+
+// 元イベントから取り除く行を元の位置で特定する。
+// 位置が使えない場合は値が1件だけ一致するときに限る。特定できなければ null
+function findSourceUids(tags: DraftTag[], removals: Source[], samePosition: boolean) {
 	const uids: number[] = [];
-	for (const entry of tags) {
-		const index = remaining.findIndex((tag) => sameTag(tag, entry.tag));
-		if (index === -1) continue;
-		uids.push(entry.uid);
-		remaining.splice(index, 1);
+	for (const source of removals) {
+		const at = samePosition ? tags[source.index] : undefined;
+		if (at && sameTag(at.tag, source.tag)) {
+			uids.push(at.uid);
+			continue;
+		}
+		const matches = tags.filter((entry) => sameTag(entry.tag, source.tag));
+		if (matches.length > 1) return null;
+		if (matches.length === 1) uids.push(matches[0].uid);
 	}
 	return uids;
 }
@@ -196,6 +202,8 @@ export class ListEditor {
 		if (!this.draft.dirty || !this.canPublish) return;
 		const draft = this.draft;
 		const revision = draft.revision;
+		const sentSources = draft.captureSources();
+		const sentPrivate = draft.privateTags?.map((entry) => [...entry.tag]);
 		this.publishStatus = 'publishing';
 		this.publishError = null;
 		this.publishRelays = [];
@@ -213,8 +221,9 @@ export class ListEditor {
 			if (draft.revision === revision) {
 				draft.markPublished(result.event);
 			} else {
-				// dirty は残すが、次の書き込みが今回のイベントより新しくなるよう時刻だけ反映する
-				draft.recordKnownCreatedAt(result.event.created_at);
+				// dirty は残し、基準だけ今回送信した内容へ更新する
+				draft.updatePublishedBaseline(result.event, sentPrivate);
+				draft.applySources(sentSources);
 			}
 			this.#source = result.event;
 			// 楽観的にストアへ追加し、リレーからの最新イベント購読と合わせて画面に反映する
@@ -528,23 +537,28 @@ export class ListEditor {
 
 	// 移動対象を元イベントから取り除いた、元リスト書き込み用の下書きを作る。
 	// 未保存の別編集を巻き込まないよう、現在の下書きではなく最後に公開したイベントを基にする
-	async #sourceDraftWithout(
-		entries: { source?: { side: ListSide; tag: string[] } }[]
-	): Promise<{ draft: ListDraft; changed: boolean; privateBaseline?: string[][] | null }> {
+	async #sourceDraftWithout(entries: { source?: Source }[]): Promise<{
+		draft: ListDraft;
+		changed: boolean;
+		privateBaseline?: string[][] | null;
+	} | null> {
 		const draft = new ListDraft(this.#source);
-		const publicRemovals: string[][] = [];
-		const privateRemovals: string[][] = [];
+		const publicRemovals: Source[] = [];
+		const privateRemovals: Source[] = [];
+		// 下書きの基準と元イベントが同じなら、元の位置をそのまま使える
+		const samePosition = this.draft.sourceId === this.#source.id;
 		for (const entry of entries) {
 			if (!entry.source) continue;
-			if (entry.source.side === 'public') publicRemovals.push([...entry.source.tag]);
-			else privateRemovals.push([...entry.source.tag]);
+			if (entry.source.side === 'public') publicRemovals.push(entry.source);
+			else privateRemovals.push(entry.source);
 		}
 		let changed = false;
 		let privateBaseline: string[][] | null | undefined;
 		if (privateRemovals.length > 0) {
 			const baseline = this.#source.content ? await decryptPrivateTags(this.#source.content) : [];
 			draft.setPrivateTags(baseline);
-			const uids = matchingUids(draft.privateTags ?? [], privateRemovals);
+			const uids = findSourceUids(draft.privateTags ?? [], privateRemovals, samePosition);
+			if (!uids) return null;
 			if (uids.length > 0) {
 				draft.deleteTags(uids);
 				changed = true;
@@ -552,7 +566,8 @@ export class ListEditor {
 			}
 		}
 		if (publicRemovals.length > 0) {
-			const uids = matchingUids(draft.publicTags, publicRemovals);
+			const uids = findSourceUids(draft.publicTags, publicRemovals, samePosition);
+			if (!uids) return null;
 			if (uids.length > 0) {
 				draft.deleteTags(uids);
 				changed = true;
@@ -587,7 +602,7 @@ export class ListEditor {
 			const entries = this.moveEntries.map((entry) => ({
 				uid: entry.uid,
 				tag: [...entry.tag],
-				source: entry.source ? { side: entry.source.side, tag: [...entry.source.tag] } : undefined
+				source: entry.source ? { ...entry.source, tag: [...entry.source.tag] } : undefined
 			}));
 			const keepContext = () =>
 				this.#sameContext(draft, tab) && this.#moveEntriesUnchanged(entries);
@@ -601,6 +616,14 @@ export class ListEditor {
 			if (!keepContext()) return 'cancelled';
 			const sourcePlan = await this.#sourceDraftWithout(entries);
 			if (!keepContext()) return 'cancelled';
+			if (!sourcePlan) {
+				this.#setPublishOutcome({
+					kind: 'failure',
+					error: '同じタグが複数あり対象の行を特定できないため、移動を中止しました',
+					relays: []
+				});
+				return 'cancelled';
+			}
 			for (const entry of entries) {
 				const length =
 					tab === 'public' ? targetDraft.publicTags.length : (targetDraft.privateTags?.length ?? 0);
@@ -614,6 +637,7 @@ export class ListEditor {
 
 			// 移動先の書き込みが成功したら、元のリストから取り除く
 			const hadUnsavedChanges = draft.dirty;
+			const samePosition = draft.sourceId === this.#source.id;
 			const uids = entries.map((entry) => entry.uid);
 			draft.deleteTags(uids);
 			this.removeFromMoving(uids);
@@ -624,9 +648,14 @@ export class ListEditor {
 				const sourceResult = await publishDraft(sourcePlan.draft);
 				eventStore.add(sourceResult.event);
 				this.#source = sourceResult.event;
+				// 下書きが差し替わっていたら、古い結果は反映しない
+				if (this.draft !== draft) return 'moved';
 				// 移動前から別の未保存変更があった場合は、それを残したまま基準だけ更新する
 				if (hadUnsavedChanges) {
-					this.draft.updatePublishedBaseline(sourceResult.event, sourcePlan.privateBaseline);
+					draft.updatePublishedBaseline(sourceResult.event, sourcePlan.privateBaseline);
+					draft.shiftSources(
+						samePosition ? entries.flatMap((entry) => (entry.source ? [entry.source] : [])) : null
+					);
 				} else {
 					draft.markPublished(sourceResult.event);
 				}
@@ -730,6 +759,7 @@ export class ListEditor {
 
 	// 未保存の変更をすべて捨てて、最後に受け取った元イベントから作り直す
 	discard() {
+		if (this.#listMoveInProgress) return;
 		this.resetTransientState();
 		this.draft = new ListDraft(this.#source);
 		this.#resetPrivateDecrypt();
