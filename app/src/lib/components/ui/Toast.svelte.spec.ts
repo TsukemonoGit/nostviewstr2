@@ -12,6 +12,16 @@ describe('Toast.svelte', () => {
 		clearToasts();
 	});
 
+	it('説明文の改行を保持して表示する', async () => {
+		await render(Toast);
+		toast.error('失敗', { description: '1行目\n2行目' });
+		await expect.element(page.getByText(/1行目/)).toBeVisible();
+		const description = document.querySelector('[role="alert"] p.text-xs');
+		expect(description?.className).toContain('whitespace-pre-line');
+		expect(description?.textContent).toContain('1行目');
+		expect(description?.textContent).toContain('2行目');
+	});
+
 	it('種類と説明文を表示し、error は alert、それ以外は status になる', async () => {
 		await render(Toast, { visibleToasts: 10 });
 		toast.error('失敗しました', { description: '理由の詳細' });

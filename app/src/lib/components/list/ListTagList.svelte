@@ -30,19 +30,7 @@
 	{:else if editor.privateState === 'notOwner'}
 		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateNotOwner')}</p>
 	{:else if editor.privateState === 'error'}
-		<div class="mt-4 space-y-2">
-			<p class="text-sm text-error">{$t('list.privateDecryptFailed')}</p>
-			{#if editor.privateDecryptError}
-				<p class="text-xs text-on-surface-variant">{editor.privateDecryptError}</p>
-			{/if}
-			<button
-				type="button"
-				class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-				onclick={() => void editor.decryptPrivate()}
-			>
-				{$t('list.privateRetry')}
-			</button>
-		</div>
+		<!-- 復号エラーと再試行はトーストで通知する（ListDetail 側で表示） -->
 	{:else}
 		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.privateDecrypting')}</p>
 	{/if}

@@ -49,19 +49,18 @@ describe('MovePanel.svelte', () => {
 			.toBeVisible();
 	});
 
-	it('復号失敗時は失敗理由と再試行ボタンを出す', async () => {
-		const onretryprivate = vi.fn();
+	it('復号失敗時は移動を無効にし、失敗理由と再試行はパネルに出さない（トースト側で扱う）', async () => {
 		await render(MovePanel, {
 			...props(1, false),
-			privateState: 'error' as const,
-			privateError: 'signer failed',
-			onretryprivate
+			privateState: 'error' as const
 		});
 
-		await expect.element(page.getByText('プライベートタグを復号できませんでした')).toBeVisible();
-		await expect.element(page.getByText('signer failed')).toBeVisible();
-
-		await page.getByRole('button', { name: '再試行' }).click();
-		expect(onretryprivate).toHaveBeenCalledOnce();
+		await expect.element(page.getByRole('button', { name: 'プライベートへ移す' })).toBeDisabled();
+		expect(document.body.textContent).not.toContain('プライベートタグを復号できませんでした');
+		expect(
+			[...document.querySelectorAll('button')].some((button) =>
+				button.textContent?.includes('再試行')
+			)
+		).toBe(false);
 	});
 });

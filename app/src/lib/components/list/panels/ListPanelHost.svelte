@@ -50,12 +50,10 @@
 				count={moveEntries.length}
 				canMoveToSide={privateState === 'ready'}
 				{privateState}
-				privateError={editor.privateDecryptError}
 				returnTo={movePanel.returnTo}
 				onclose={() => editor.closePanel()}
 				onreorder={() => void editor.startReorder()}
 				onmovetoside={() => void editor.moveToOtherSide()}
-				onretryprivate={() => void editor.decryptPrivate()}
 			/>
 		{/if}
 

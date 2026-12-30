@@ -5,6 +5,7 @@ import type { Event as NostrEvent } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { auth } from '#lib/nostr/auth.svelte.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
+import { PublishFailedError } from '#lib/list/publish.ts';
 import Toast from '#lib/components/ui/Toast.svelte';
 import { clearToasts } from '#lib/components/ui/toast.svelte.ts';
 import ListDetail from './ListDetail.svelte';
@@ -297,7 +298,7 @@ describe('ListDetail.svelte 複数選択', () => {
 		expect(decrypt).toHaveBeenCalledWith(OWNER, 'cipher');
 	});
 
-	it('復号に失敗したらエラーを表示し、再試行で表示できる', async () => {
+	it('復号に失敗したらトーストでエラーを表示し、再試行で表示できる', async () => {
 		auth.pubkey = OWNER;
 		const decrypt = vi
 			.fn()
@@ -305,6 +306,7 @@ describe('ListDetail.svelte 複数選択', () => {
 			.mockResolvedValueOnce('[["word","secret"]]');
 		stubDecrypt(decrypt);
 		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });
+		await render(Toast);
 
 		await page.getByRole('tab', { name: 'プライベート' }).click();
 		await expect.element(page.getByText('プライベートタグを復号できませんでした')).toBeVisible();
@@ -323,6 +325,7 @@ describe('ListDetail.svelte 複数選択', () => {
 			relays: [{ url: 'wss://relay.example', status: 'ok' }]
 		});
 		await render(ListDetail, { list: makeList('alpha') });
+		await render(Toast);
 
 		// 空contentなので未復号でもプライベートタブを開ける
 		await page.getByRole('tab', { name: 'プライベート' }).click();
@@ -334,6 +337,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		await page.getByRole('button', { name: '適用' }).click();
 		await page.getByRole('button', { name: '書き込む' }).click();
 		await expect.element(page.getByText('書き込みました')).toBeVisible();
+		const toast = document.querySelector('[data-toast-position="bottom-center"]');
+		expect(toast?.textContent).toContain('wss://relay.example 成功');
 		expect(addSpy).toHaveBeenCalledWith(published);
 
 		// 保存でcontentが空→暗号文に変わっても、ログアウトを監視して非公開表示を消す
@@ -341,6 +346,99 @@ describe('ListDetail.svelte 複数選択', () => {
 		await expect
 			.element(page.getByText('ログインするとプライベートタグを表示できます'))
 			.toBeVisible();
+	});
+
+	it('一部リレーだけ成功した書き込みは警告トーストでリレー別結果を表示する', async () => {
+		auth.pubkey = OWNER;
+		vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const relays = [
+			{ url: 'wss://relay-a.example', status: 'ok' as const },
+			{ url: 'wss://relay-b.example', status: 'rejected' as const, notice: 'blocked' },
+			{ url: 'wss://relay-c.example', status: 'timeout' as const }
+		];
+		publishMock.publishDraft.mockResolvedValue({
+			event: { ...makeList('alpha'), id: 'published-id' },
+			relays
+		});
+		await render(ListDetail, { list: makeList('alpha') });
+		await render(Toast);
+
+		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
+		await page.getByRole('button', { name: '適用' }).click();
+		await page.getByRole('button', { name: '書き込む' }).click();
+
+		await expect.element(page.getByText('書き込みました（1/3 件のリレーで成功）')).toBeVisible();
+		const toast = document.querySelector('[data-toast-position="bottom-center"]');
+		expect(toast?.textContent).toContain('wss://relay-a.example 成功');
+		expect(toast?.textContent).toContain('× wss://relay-b.example 拒否 blocked');
+		expect(toast?.textContent).toContain('− wss://relay-c.example 応答なし');
+		// 下ドックには結果バーを出さない（未保存が解けたのでドック自体が消える）
+		expect(dockText()).not.toContain('書き込みました');
+	});
+
+	it('全リレー失敗時はエラートーストに理由とリレー別結果を表示する', async () => {
+		auth.pubkey = OWNER;
+		const relays = [
+			{ url: 'wss://relay-a.example', status: 'rejected' as const, notice: 'blocked' },
+			{ url: 'wss://relay-b.example', status: 'timeout' as const }
+		];
+		publishMock.publishDraft.mockRejectedValue(
+			new PublishFailedError('すべてのリレーに拒否されました', relays)
+		);
+		await render(ListDetail, { list: makeList('alpha') });
+		await render(Toast);
+
+		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
+		await page.getByRole('button', { name: '適用' }).click();
+		await page.getByRole('button', { name: '書き込む' }).click();
+
+		await expect.element(page.getByText('書き込めませんでした')).toBeVisible();
+		const alert = document.querySelector('[role="alert"]');
+		expect(alert?.textContent).toContain('すべてのリレーに拒否されました');
+		expect(alert?.textContent).toContain('× wss://relay-a.example 拒否 blocked');
+		expect(alert?.textContent).toContain('− wss://relay-b.example 応答なし');
+		// 失敗しても下書きは残り、ドック内に重複した失敗表示は出さない
+		expect(dockText()).not.toContain('書き込めませんでした');
+		await expect.element(page.getByRole('button', { name: '書き込む' })).toBeEnabled();
+	});
+
+	it('リレー以外の理由で書き込みに失敗したらエラートーストに詳細を表示する', async () => {
+		auth.pubkey = OWNER;
+		publishMock.publishDraft.mockRejectedValue(new Error('署名機能が利用できません'));
+		await render(ListDetail, { list: makeList('alpha') });
+		await render(Toast);
+
+		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
+		await page.getByRole('button', { name: '適用' }).click();
+		await page.getByRole('button', { name: '書き込む' }).click();
+
+		await expect.element(page.getByText('書き込みに失敗しました')).toBeVisible();
+		await expect.element(page.getByText('署名機能が利用できません')).toBeVisible();
+	});
+
+	it('未保存の変更がある状態で書き込めないアカウントになるとトーストで通知する', async () => {
+		auth.pubkey = OWNER;
+		await render(ListDetail, { list: makeList('alpha') });
+		await render(Toast);
+
+		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
+		await page.getByRole('button', { name: '適用' }).click();
+		await expect.element(page.getByRole('button', { name: '書き込む' })).toBeEnabled();
+
+		auth.pubkey = 'b'.repeat(64);
+		await expect
+			.element(page.getByText('このリストの作者ではないため書き込めません'))
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: '書き込む' })).toBeDisabled();
+
+		auth.pubkey = undefined;
+		await expect.element(page.getByText('ログインすると書き込めます')).toBeVisible();
+		// 未保存変更がドックに残っている間はインラインで重複表示しない
+		expect(dockText()).not.toContain('ログインすると書き込めます');
 	});
 
 	it('未ログインではプライベートタグを復号せず案内を表示する', async () => {
@@ -385,7 +483,7 @@ describe('ListDetail.svelte 複数選択', () => {
 		expect(decrypt).toHaveBeenCalledWith(OWNER, 'cipher');
 	});
 
-	it('移動パネルで復号に失敗したら失敗理由と再試行を表示する', async () => {
+	it('移動パネルで復号に失敗したらトーストで失敗理由と再試行を表示する', async () => {
 		auth.pubkey = OWNER;
 		const decrypt = vi
 			.fn()
@@ -393,6 +491,7 @@ describe('ListDetail.svelte 複数選択', () => {
 			.mockResolvedValueOnce('[]');
 		stubDecrypt(decrypt);
 		await render(ListDetail, { list: makeEncryptedList('cipher', 'alpha') });
+		await render(Toast);
 
 		checkbox(0).click();
 		await page.getByRole('button', { name: '実行' }).click();

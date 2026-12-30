@@ -8,7 +8,6 @@
 		onpublish,
 		publishing = false,
 		progress = null,
-		error = null,
 		blockedReason = null
 	}: {
 		ondiscard: () => void;
@@ -16,8 +15,7 @@
 		publishing?: boolean;
 		// 応答済みリレー数 / 対象リレー数
 		progress?: { done: number; total: number } | null;
-		error?: string | null;
-		// 書き込めない理由。null なら書き込み可能
+		// 書き込めない理由。null なら書き込み可能。案内はトーストで別途通知する
 		blockedReason?: 'notLoggedIn' | 'notOwner' | null;
 	} = $props();
 
@@ -51,15 +49,4 @@
 	>
 		{$t('unsaved.discard')}
 	</button>
-	{#if blockedReason === 'notLoggedIn'}
-		<p class="w-full text-xs text-on-surface-variant">{$t('unsaved.loginRequired')}</p>
-	{:else if blockedReason === 'notOwner'}
-		<p class="w-full text-xs text-on-surface-variant">{$t('unsaved.notOwner')}</p>
-	{/if}
-	{#if error}
-		<div class="w-full space-y-1" role="alert">
-			<p class="text-xs text-error">{$t('unsaved.writeFailed')}</p>
-			<p class="text-xs text-on-surface-variant">{error}</p>
-		</div>
-	{/if}
 </div>
