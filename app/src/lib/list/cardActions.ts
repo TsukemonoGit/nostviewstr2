@@ -3,12 +3,12 @@
 // クリップボードや別ウィンドウなどブラウザAPIに触るが、通知やUI状態は呼び出し側に任せる。
 import { parseReplaceableAddress } from 'applesauce-core/helpers';
 import { nip19 } from 'nostr-tools';
-import { loadOpenInUrlTemplate } from '#lib/openInSettings.ts';
+import { getOpenInUrlTemplate } from '#lib/openInSettings.ts';
 
 // タグを外部ビューアで開くためのURL。対応していないタグや値が壊れている場合は null
 export function getOpenInUrl(
 	tag: string[],
-	template: string = loadOpenInUrlTemplate()
+	template: string = getOpenInUrlTemplate()
 ): string | null {
 	const type = tag[0];
 	const value = tag[1];
@@ -75,9 +75,11 @@ export async function copyNaddr(kind: number, pubkey: string, identifier: string
 	await navigator.clipboard.writeText(nip19.naddrEncode({ kind, pubkey, identifier }));
 }
 
-// 表示中のリストのURLを共有する。Web Share APIが使えなければURLをコピーする
-export async function shareList(): Promise<'shared' | 'copied'> {
-	const url = globalThis.location.href;
+// リストのURLを共有する。Web Share APIが使えなければURLをコピーする。
+// 表示中のページURLではなく、共有したいリストのURLを呼び出し側から渡す
+export async function shareList(
+	url: string = globalThis.location.href
+): Promise<'shared' | 'copied'> {
 	if (typeof navigator.share === 'function') {
 		await navigator.share({ title: document.title, url });
 		return 'shared';

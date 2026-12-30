@@ -8,31 +8,50 @@
 	import { toast } from '#lib/components/ui/toast.svelte.ts';
 	import {
 		DEFAULT_OPEN_IN_URL_TEMPLATE,
+		isValidOpenInUrlTemplate,
 		loadOpenInUrlTemplate,
 		saveOpenInUrlTemplate
 	} from '#lib/openInSettings.ts';
 
 	let template = $state(DEFAULT_OPEN_IN_URL_TEMPLATE);
 	let invalid = $state(false);
+	let storageFailed = $state(false);
 
 	onMount(() => {
 		template = loadOpenInUrlTemplate();
 	});
 
 	function save() {
-		if (!saveOpenInUrlTemplate(template)) {
+		if (!isValidOpenInUrlTemplate(template)) {
 			invalid = true;
+			storageFailed = false;
 			return;
 		}
 		invalid = false;
+		storageFailed = !saveOpenInUrlTemplate(template);
 		template = template.trim();
+		if (storageFailed) {
+			// 保存はできなくても現在の画面では新しい設定が有効なので、失敗を明記する
+			toast.error($t('settings.storageFailed'), {
+				id: 'settings-saved',
+				position: 'bottom-center'
+			});
+			return;
+		}
 		toast.success($t('settings.saved'), { id: 'settings-saved', position: 'bottom-center' });
 	}
 
 	function reset() {
 		template = DEFAULT_OPEN_IN_URL_TEMPLATE;
-		saveOpenInUrlTemplate(template);
 		invalid = false;
+		storageFailed = !saveOpenInUrlTemplate(template);
+		if (storageFailed) {
+			toast.error($t('settings.storageFailed'), {
+				id: 'settings-saved',
+				position: 'bottom-center'
+			});
+			return;
+		}
 		toast.success($t('settings.saved'), { id: 'settings-saved', position: 'bottom-center' });
 	}
 </script>
@@ -59,6 +78,8 @@
 		<p class="mt-1 text-xs text-on-surface-variant">{$t('settings.openInHint')}</p>
 		{#if invalid}
 			<p class="mt-1 text-xs text-error">{$t('settings.invalid')}</p>
+		{:else if storageFailed}
+			<p class="mt-1 text-xs text-error">{$t('settings.storageFailed')}</p>
 		{/if}
 		<div class="mt-3 flex gap-2">
 			<button type="button" class="btn-primary" onclick={save}>{$t('settings.save')}</button>

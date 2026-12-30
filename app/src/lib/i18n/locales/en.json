@@ -166,7 +166,8 @@
 		"invalid": "Use an http(s) URL containing {entity}",
 		"save": "Save",
 		"reset": "Reset to default",
-		"saved": "Settings saved"
+		"saved": "Settings saved",
+		"storageFailed": "Could not save the setting (it still applies on this screen)"
 	},
 	"toast": {
 		"region": "Notifications"

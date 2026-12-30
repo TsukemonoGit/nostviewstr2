@@ -6,6 +6,7 @@ import {
 	copyNpub,
 	getOpenInUrl,
 	openInClient,
+	shareList,
 	showRawJson
 } from './cardActions.ts';
 
@@ -111,5 +112,19 @@ describe('ブラウザ操作', () => {
 		expect(writeText).toHaveBeenCalledWith(
 			nip19.naddrEncode({ kind: 30000, pubkey: PUBKEY, identifier: 'mylist' })
 		);
+	});
+
+	it('shareListは渡したURLを共有し、Web Shareが無ければコピーする', async () => {
+		const url = 'https://example.com/list';
+		vi.stubGlobal('document', { title: 'テスト' });
+		const share = vi.fn().mockResolvedValue(undefined);
+		vi.stubGlobal('navigator', { share });
+		await expect(shareList(url)).resolves.toBe('shared');
+		expect(share).toHaveBeenCalledWith({ title: 'テスト', url });
+
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		vi.stubGlobal('navigator', { clipboard: { writeText } });
+		await expect(shareList(url)).resolves.toBe('copied');
+		expect(writeText).toHaveBeenCalledWith(url);
 	});
 });

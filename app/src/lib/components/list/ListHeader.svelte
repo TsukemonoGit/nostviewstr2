@@ -1,6 +1,8 @@
 <!-- src/lib/components/list/ListHeader.svelte -->
 <!-- リストのヘッダー表示。レイアウト調整はここ -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { nip19 } from 'nostr-tools';
 	import { t } from '@konemono/svelte5-i18n';
 	import type { ListDraft } from '#lib/list/draft.svelte.ts';
 	import Menu from '#lib/components/ui/Menu.svelte';
@@ -16,9 +18,23 @@
 		tab === 'public' ? draft.publicTags.length : (draft.privateTags?.length ?? null)
 	);
 
+	// 一覧ページは切り替えてもURLが変わらないため、表示中のリストのURLを組み立てる
+	function listPermalink(): string {
+		const npub = nip19.npubEncode(draft.pubkey);
+		const kind = String(draft.kind);
+		const path = draft.identifier
+			? resolve('/[npub=npub]/[kind=kind]/[identifier=identifier]', {
+					npub,
+					kind,
+					identifier: draft.identifier
+				})
+			: resolve('/[npub=npub]/[kind=kind]', { npub, kind });
+		return new URL(path, globalThis.location.origin).href;
+	}
+
 	async function handleShare() {
 		try {
-			const result = await shareList();
+			const result = await shareList(listPermalink());
 			toast.success($t(result === 'copied' ? 'listMenu.urlCopied' : 'listMenu.shared'), {
 				id: 'list-share-result',
 				position: 'bottom-center'

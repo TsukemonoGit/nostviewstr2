@@ -52,6 +52,7 @@
 				canMoveToSide={privateState === 'ready'}
 				{privateState}
 				privateError={editor.privateDecryptError}
+				moveInProgress={editor.moveInProgress}
 				kind={editor.draft.kind}
 				pubkey={editor.draft.pubkey}
 				identifier={editor.draft.identifier}

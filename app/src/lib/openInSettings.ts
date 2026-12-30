@@ -3,6 +3,8 @@
 
 export const DEFAULT_OPEN_IN_URL_TEMPLATE = 'https://njump.me/{entity}';
 const STORAGE_KEY = 'nostviewstr2:openInUrlTemplate';
+// localStorageが使えない環境でも、その場の設定変更を反映するためのキャッシュ
+let currentTemplate: string | null = null;
 
 // URLとして解釈でき、http(s)で、{entity}を含むテンプレートだけを許可する
 export function isValidOpenInUrlTemplate(template: string): boolean {
@@ -20,20 +22,31 @@ export function isValidOpenInUrlTemplate(template: string): boolean {
 export function loadOpenInUrlTemplate(): string {
 	try {
 		const raw = localStorage.getItem(STORAGE_KEY);
-		if (raw && isValidOpenInUrlTemplate(raw)) return raw.trim();
+		if (raw && isValidOpenInUrlTemplate(raw)) {
+			currentTemplate = raw.trim();
+			return currentTemplate;
+		}
 	} catch {
 		// ストレージが使えない環境では既定値を使う
 	}
-	return DEFAULT_OPEN_IN_URL_TEMPLATE;
+	currentTemplate = DEFAULT_OPEN_IN_URL_TEMPLATE;
+	return currentTemplate;
+}
+
+// 設定変更を即時反映するため、読み込み済みの値を優先して返す
+export function getOpenInUrlTemplate(): string {
+	return currentTemplate ?? loadOpenInUrlTemplate();
 }
 
 export function saveOpenInUrlTemplate(template: string): boolean {
 	const trimmed = template.trim();
 	if (!isValidOpenInUrlTemplate(trimmed)) return false;
+	// 保存に失敗しても現在の画面では新しい設定を使えるようにする
+	currentTemplate = trimmed;
 	try {
 		localStorage.setItem(STORAGE_KEY, trimmed);
+		return true;
 	} catch {
-		// 保存できなくても呼び出し側で失敗にはしない
+		return false;
 	}
-	return true;
 }

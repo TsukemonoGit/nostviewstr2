@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { Event as NostrEvent } from 'nostr-tools';
+import { nip19, type Event as NostrEvent } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { ListDraft } from '#lib/list/draft.svelte.ts';
 import ListHeader from './ListHeader.svelte';
 
 setupJaLocale();
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 function makeList(content = ''): NostrEvent {
 	return {
@@ -59,5 +63,19 @@ describe('ListHeader.svelte', () => {
 		await expect.element(page.getByRole('menuitem', { name: 'naddrをコピー' })).toBeEnabled();
 		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
 		expect(onedit).toHaveBeenCalledOnce();
+	});
+
+	it('共有メニューは現在のページではなく表示中のリストのURLを共有する', async () => {
+		const share = vi.fn().mockResolvedValue(undefined);
+		vi.stubGlobal('navigator', { share });
+		const draft = new ListDraft(makeList());
+		await render(ListHeader, { draft, tab: 'public', onedit: () => {} });
+
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await page.getByRole('menuitem', { name: '共有' }).click();
+
+		await expect.poll(() => share).toHaveBeenCalledOnce();
+		const { url } = share.mock.calls[0][0] as { url: string };
+		expect(url).toContain(`/${nip19.npubEncode('a'.repeat(64))}/30000/mylist`);
 	});
 });

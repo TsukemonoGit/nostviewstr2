@@ -11,11 +11,18 @@ import type { Event as NostrEvent } from 'nostr-tools';
 export type DraftTag = {
 	uid: number;
 	tag: string[];
+	// 元イベントにあったタグの位置と値。新しく追加したタグには無い。
+	// 元リストだけを書き換えるとき、編集後の値ではなく元の値を特定するために使う
+	source?: { side: 'public' | 'private'; tag: string[] };
 };
 
 let nextUid = 1;
-const toDraftTags = (tags: string[][]): DraftTag[] =>
-	tags.map((tag) => ({ uid: nextUid++, tag: [...tag] }));
+const toDraftTags = (tags: string[][], side: 'public' | 'private'): DraftTag[] =>
+	tags.map((tag) => ({
+		uid: nextUid++,
+		tag: [...tag],
+		source: { side, tag: [...tag] }
+	}));
 
 // ヘッダー行きのメタ情報タグ。それ以外がリストの中身
 const METADATA_TAGS = new Set(['d', 'title', 'description', 'image']);
@@ -65,7 +72,10 @@ export class ListDraft {
 		this.title = getTagValue(list, 'title') ?? '';
 		this.description = getTagValue(list, 'description') ?? '';
 		this.image = getTagValue(list, 'image') ?? '';
-		this.publicTags = toDraftTags(list.tags.filter((tag) => !isMetadataTag(tag[0])));
+		this.publicTags = toDraftTags(
+			list.tags.filter((tag) => !isMetadataTag(tag[0])),
+			'public'
+		);
 		// contentが空ならプライベートは空（復号不要）。ある場合は復号するまでnull
 		this.privateTags = list.content ? null : [];
 		this.#originalPrivateJson = list.content ? null : '[]';
@@ -203,7 +213,7 @@ export class ListDraft {
 					t.tag.length === tag.length && t.tag.every((value, index) => value === tag[index]);
 				if (same) return t;
 				changed = true;
-				return { uid, tag: [...tag] };
+				return { ...t, uid, tag: [...tag] };
 			});
 		const publicTags = apply(this.publicTags);
 		const privateTags = this.privateTags ? apply(this.privateTags) : this.privateTags;
@@ -214,7 +224,7 @@ export class ListDraft {
 	}
 
 	setPrivateTags(tags: string[][]) {
-		this.privateTags = toDraftTags(tags);
+		this.privateTags = toDraftTags(tags, 'private');
 		// 復号直後の内容を「変更なし」の基準として覚えておく
 		this.#originalPrivateJson = JSON.stringify(tags);
 	}
@@ -227,6 +237,20 @@ export class ListDraft {
 		}
 	}
 
+	// 公開済みイベントと同じ内容になったタグを、次の基準として記録する
+	#syncSourceTags() {
+		this.publicTags = this.publicTags.map((entry) => ({
+			...entry,
+			source: { side: 'public', tag: [...entry.tag] }
+		}));
+		if (this.privateTags !== null) {
+			this.privateTags = this.privateTags.map((entry) => ({
+				...entry,
+				source: { side: 'private', tag: [...entry.tag] }
+			}));
+		}
+	}
+
 	// 書き込み成功後に、公開イベントの内容を下書きの基準へ反映する
 	markPublished(event: NostrEvent) {
 		this.sourceId = event.id;
@@ -235,6 +259,18 @@ export class ListDraft {
 		this.dirty = false;
 		if (this.privateTags !== null) {
 			this.#originalPrivateJson = JSON.stringify(this.privateTags.map((entry) => entry.tag));
+		}
+		this.#syncSourceTags();
+	}
+
+	// 別の操作で元イベントだけを書き込んだとき、未保存の編集を残したまま基準だけ更新する。
+	// privateBaseline を渡した場合は、その内容を非公開タグの基準として覚え直す
+	updatePublishedBaseline(event: NostrEvent, privateBaseline?: string[][] | null) {
+		this.sourceId = event.id;
+		this.sourceContent = event.content;
+		this.recordKnownCreatedAt(event.created_at);
+		if (privateBaseline !== undefined) {
+			this.#originalPrivateJson = privateBaseline === null ? null : JSON.stringify(privateBaseline);
 		}
 	}
 

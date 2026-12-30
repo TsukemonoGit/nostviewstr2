@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	DEFAULT_OPEN_IN_URL_TEMPLATE,
+	getOpenInUrlTemplate,
 	isValidOpenInUrlTemplate,
 	loadOpenInUrlTemplate,
 	saveOpenInUrlTemplate
@@ -50,5 +51,19 @@ describe('openInSettings', () => {
 			'nostviewstr2:openInUrlTemplate',
 			'https://example.com/{entity}'
 		);
+	});
+
+	it('保存に失敗しても現在の画面では新しい設定を反映する', () => {
+		stubStorage();
+		loadOpenInUrlTemplate();
+		vi.stubGlobal('localStorage', {
+			getItem: vi.fn(() => null),
+			setItem: vi.fn(() => {
+				throw new Error('denied');
+			})
+		});
+
+		expect(saveOpenInUrlTemplate('https://example.com/{entity}')).toBe(false);
+		expect(getOpenInUrlTemplate()).toBe('https://example.com/{entity}');
 	});
 });

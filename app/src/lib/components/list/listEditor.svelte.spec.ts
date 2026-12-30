@@ -588,6 +588,190 @@ describe('ListEditor', () => {
 		expect(addSpy).toHaveBeenCalledTimes(2);
 	});
 
+	it('移動元の公開には移動したタグの削除だけを反映し、別の未保存変更は残す', async () => {
+		const addSpy = vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			return Promise.resolve({
+				event:
+					call === 1
+						? { ...target, id: 'published-target', tags: draft.buildPublicTags() }
+						: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+				relays: [{ url: 'wss://relay.example', status: 'ok' }]
+			});
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		makeDirty(editor);
+		editor.draft.updateTag(uidOf(editor, 'two'), ['word', 'two-edited']);
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('moved');
+		const sourcePublished = publishMock.publishDraft.mock.calls[1][0] as {
+			buildPublicTags(): string[][];
+		};
+		// 元リストには削除の反映だけを書き、未保存の別編集は送らない
+		expect(sourcePublished.buildPublicTags()).toContainEqual(['word', 'two']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['word', 'two-edited']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['title', '題']);
+		expect(sourcePublished.buildPublicTags()).not.toContainEqual(['word', 'one']);
+		// 下書きには別の未保存変更が残り、基準イベントだけが更新される
+		expect(words(editor)).toEqual(['two-edited']);
+		expect(editor.draft.title).toBe('題');
+		expect(editor.draft.dirty).toBe(true);
+		expect(editor.draft.sourceId).toBe('published-source');
+		expect(editor.panel).toBeNull();
+		expect(editor.publishStatus).toBe('idle');
+		expect(addSpy).toHaveBeenCalledTimes(2);
+	});
+
+	it('別リスト移動中は編集と別の移動を止める', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let resolveTarget!: () => void;
+		let resolveSource!: () => void;
+		let call = 0;
+		publishMock.publishDraft.mockImplementation(
+			(draft: { buildPublicTags(): string[][] }) =>
+				new Promise<PublishResult>((resolve) => {
+					call += 1;
+					const current = call;
+					const finish = () =>
+						resolve({
+							event:
+								current === 1
+									? { ...target, id: 'published-target', tags: draft.buildPublicTags() }
+									: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+							relays: [{ url: 'wss://relay.example', status: 'ok' }]
+						});
+					if (current === 1) resolveTarget = finish;
+					else resolveSource = finish;
+				})
+		);
+		const editor = new ListEditor(makeList('one', 'two'));
+		const one = uidOf(editor, 'one');
+		const two = uidOf(editor, 'two');
+		await editor.openMove([one], null);
+
+		const movePromise = editor.moveToAnotherList(target);
+		await vi.waitFor(() => expect(publishMock.publishDraft).toHaveBeenCalledTimes(1));
+		expect(editor.moveInProgress).toBe(true);
+
+		// 移動中はタグの編集操作を受け付けない
+		await editor.deleteEntry(two);
+		expect(words(editor)).toEqual(['one', 'two']);
+		// パネルを開き直しても同時の移動は始まらない
+		const concurrent = await editor.moveToAnotherList(target);
+		expect(concurrent).toBe('cancelled');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(1);
+
+		resolveTarget();
+		await vi.waitFor(() => expect(publishMock.publishDraft).toHaveBeenCalledTimes(2));
+		resolveSource();
+		expect(await movePromise).toBe('moved');
+		expect(editor.moveInProgress).toBe(false);
+		expect(words(editor)).toEqual(['two']);
+	});
+
+	it('移動先の書き込み中にログアウトしたら元リストの書き込み失敗として返す', async () => {
+		vi.spyOn(eventStore, 'add').mockImplementation((event) => event);
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let resolveTarget!: () => void;
+		let call = 0;
+		publishMock.publishDraft.mockImplementation((draft: { buildPublicTags(): string[][] }) => {
+			call += 1;
+			if (call === 1) {
+				return new Promise<PublishResult>((resolve) => {
+					resolveTarget = () =>
+						resolve({
+							event: { ...target, id: 'published-target', tags: draft.buildPublicTags() },
+							relays: [{ url: 'wss://relay.example', status: 'ok' }]
+						});
+				});
+			}
+			if (!auth.pubkey) {
+				return Promise.reject(new Error('ログインしていないため書き込めません'));
+			}
+			return Promise.resolve({
+				event: { ...makeList('two'), id: 'published-source', tags: draft.buildPublicTags() },
+				relays: [{ url: 'wss://relay.example', status: 'ok' }]
+			});
+		});
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+
+		const promise = editor.moveToAnotherList(target);
+		await vi.waitFor(() => expect(publishMock.publishDraft).toHaveBeenCalledTimes(1));
+		auth.pubkey = undefined;
+		resolveTarget();
+
+		expect(await promise).toBe('sourceFailed');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(2);
+		expect(editor.publishStatus).toBe('error');
+		expect(editor.draft.dirty).toBe(true);
+	});
+
+	it('通常の書き込み中は別リストへ移動しない', async () => {
+		const target: NostrEvent = {
+			...makeList('target-item'),
+			id: 'list-2',
+			tags: [
+				['d', 'other'],
+				['word', 'target-item']
+			]
+		};
+		let resolvePublish!: (result: PublishResult) => void;
+		publishMock.publishDraft.mockImplementation(
+			() =>
+				new Promise<PublishResult>((resolve) => {
+					resolvePublish = resolve;
+				})
+		);
+		const editor = new ListEditor(makeList('one', 'two'));
+		const uid = uidOf(editor, 'one');
+		await editor.openMove([uid], null);
+		makeDirty(editor);
+		const publishing = editor.publish();
+		expect(editor.publishStatus).toBe('publishing');
+
+		const result = await editor.moveToAnotherList(target);
+
+		expect(result).toBe('cancelled');
+		expect(publishMock.publishDraft).toHaveBeenCalledTimes(1);
+		expect(words(editor)).toEqual(['one', 'two']);
+		resolvePublish({
+			event: makePublishedEvent(),
+			relays: [{ url: 'wss://relay.example', status: 'ok' }]
+		});
+		await publishing;
+	});
+
 	it('別リストへの書き込みに失敗したら元の下書きを変更せず、元リストも書き込まない', async () => {
 		const target: NostrEvent = {
 			...makeList('target-item'),

@@ -5,6 +5,7 @@ import type { Event as NostrEvent } from 'nostr-tools';
 import { nip19 } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
+import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 import UserListsPanel from './UserListsPanel.svelte';
 
 vi.mock('#lib/nostr/rx-nostr.ts', () => ({
@@ -36,6 +37,7 @@ const originalVerifyEvent = eventStore.verifyEvent;
 
 beforeEach(() => {
 	eventStore.verifyEvent = () => true;
+	vi.mocked(subscribeForward).mockClear();
 });
 
 afterEach(() => {
@@ -97,5 +99,61 @@ describe('UserListsPanel.svelte', () => {
 		await expect.element(page.getByText('別kindのリスト')).toBeVisible();
 		expect(document.body.textContent).not.toContain('別のリスト');
 		eventStore.remove(otherKind);
+	});
+
+	it('identifierの無いリストはkindページへリンクする', async () => {
+		const replaceable: NostrEvent = {
+			id: '5'.repeat(64),
+			pubkey: PUBKEY,
+			created_at: 5,
+			kind: 10003,
+			tags: [['title', '置換リスト']],
+			content: '',
+			sig: ''
+		};
+		eventStore.add(replaceable);
+
+		await render(UserListsPanel, {
+			pubkey: PUBKEY,
+			kind: 10003,
+			onclose: vi.fn()
+		});
+
+		const link = page.getByRole('link', { name: '置換リスト' });
+		await expect.element(link).toBeVisible();
+		const href = link.element().getAttribute('href') ?? '';
+		expect(href).toContain(nip19.npubEncode(PUBKEY));
+		expect(href).toContain('10003');
+		eventStore.remove(replaceable);
+	});
+
+	it('対象ユーザーのwriteリレーへ購読する', async () => {
+		const relayList: NostrEvent = {
+			id: '6'.repeat(64),
+			pubkey: PUBKEY,
+			created_at: 6,
+			kind: 10002,
+			tags: [
+				['r', 'wss://write.example'],
+				['r', 'wss://read.example', 'read']
+			],
+			content: '',
+			sig: ''
+		};
+		eventStore.add(relayList);
+
+		await render(UserListsPanel, {
+			pubkey: PUBKEY,
+			kind: 30000,
+			onclose: vi.fn()
+		});
+
+		await vi.waitFor(() => {
+			expect(subscribeForward).toHaveBeenCalledWith(
+				[expect.objectContaining({ authors: [PUBKEY], kinds: [30000] })],
+				['wss://write.example']
+			);
+		});
+		eventStore.remove(relayList);
 	});
 });

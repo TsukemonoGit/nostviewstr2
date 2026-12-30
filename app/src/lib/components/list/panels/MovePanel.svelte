@@ -20,6 +20,7 @@
 		canMoveToSide,
 		privateState,
 		privateError = null,
+		moveInProgress = false,
 		kind,
 		pubkey,
 		identifier,
@@ -36,6 +37,8 @@
 		// 未指定なら従来の「未復号」表示にする
 		privateState?: PrivateState;
 		privateError?: string | null;
+		// 移動中はパネルを開き直しても操作を止める
+		moveInProgress?: boolean;
 		// 移動先候補として、同じ作者・同じkindの別リストを読む
 		kind: number;
 		pubkey: string;
@@ -114,10 +117,20 @@
 	<PanelHeader {title} {onclose} />
 
 	<div class="mt-3 space-y-2">
-		<button type="button" class="btn-option" onclick={onreorder}>
+		<button
+			type="button"
+			class="btn-option"
+			disabled={moving || moveInProgress}
+			onclick={onreorder}
+		>
 			{reorderLabel}
 		</button>
-		<button type="button" class="btn-option" disabled={!canMoveToSide} onclick={onmovetoside}>
+		<button
+			type="button"
+			class="btn-option"
+			disabled={!canMoveToSide || moving || moveInProgress}
+			onclick={onmovetoside}
+		>
 			{side === 'public' ? $t('tagEdit.moveToPrivate') : $t('tagEdit.moveToPublic')}
 		</button>
 		{#if !canMoveToSide}
@@ -151,7 +164,7 @@
 					<button
 						type="button"
 						class="btn-option"
-						disabled={moving}
+						disabled={moving || moveInProgress}
 						onclick={() => void moveTo(item.list, item.label)}
 					>
 						{item.label}

@@ -166,7 +166,8 @@
 		"invalid": "http(s)のURLで、{entity} を含めてください",
 		"save": "保存",
 		"reset": "既定に戻す",
-		"saved": "設定を保存しました"
+		"saved": "設定を保存しました",
+		"storageFailed": "設定を保存できませんでした（この画面では反映されます）"
 	},
 	"toast": {
 		"region": "通知"

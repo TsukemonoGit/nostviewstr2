@@ -11,6 +11,8 @@
 	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
+	import { search10002Relays } from '#lib/nostr/relays.ts';
+	import { writeRelayUrlsFromRelayList } from '#lib/nostr/relayUrls.ts';
 
 	let {
 		pubkey,
@@ -27,8 +29,14 @@
 
 	const filter = $derived({ authors: [pubkey], kinds: [kind] });
 
+	// 対象ユーザーのwriteリレーからリストを読む。取得できなければ既定リレーに任せる
+	const relayList$ = $derived(
+		eventStore.replaceable({ kind: 10002, pubkey, relays: search10002Relays })
+	);
+	const relays = $derived(writeRelayUrlsFromRelayList($relayList$));
+
 	$effect(() => {
-		const { sub } = subscribeForward([filter]);
+		const { sub } = subscribeForward([filter], relays.length > 0 ? relays : undefined);
 		return () => sub.unsubscribe();
 	});
 
@@ -56,8 +64,15 @@
 	});
 
 	function hrefFor(list: NostrEvent): string | undefined {
+		if (!npub) return undefined;
 		const identifier = getReplaceableIdentifier(list);
-		if (!npub || !identifier) return undefined;
+		// identifierを持たないreplaceableリストはkindページへリンクする
+		if (!identifier) {
+			return resolve('/[npub=npub]/[kind=kind]', {
+				npub,
+				kind: String(list.kind)
+			});
+		}
 		return resolve('/[npub=npub]/[kind=kind]/[identifier=identifier]', {
 			npub,
 			kind: String(list.kind),

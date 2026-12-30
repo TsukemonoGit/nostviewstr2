@@ -1,6 +1,7 @@
 // src/lib/nostr/relayUrls.ts
 // リレーURLと接続状態の純粋関数。Svelteのリアクティブ状態を持たないので
 // 状態側（relayStatus.svelte.ts）からもテストからもそのまま使える
+import type { Event as NostrEvent } from 'nostr-tools';
 import type { ConnectionState } from 'rx-nostr';
 
 // ws/wss のホスト付きURLだけを受け付ける
@@ -11,6 +12,21 @@ export function isValidRelayUrl(url: string): boolean {
 	} catch {
 		return false;
 	}
+}
+
+// kind 10002のリレー一覧から、そのユーザーのイベントを読むためのwrite系リレーを取り出す。
+// read専用と分かっているものは除き、markerなしはread/write両用として扱う
+export function writeRelayUrlsFromRelayList(event: NostrEvent | undefined): string[] {
+	if (!event) return [];
+	const urls: string[] = [];
+	for (const tag of event.tags) {
+		if (tag[0] !== 'r' || !tag[1]) continue;
+		if (tag[2] === 'read') continue;
+		const url = cleanRelayUrl(tag[1]);
+		if (!isValidRelayUrl(url) || urls.includes(url)) continue;
+		urls.push(url);
+	}
+	return urls;
 }
 
 // 状態マップのキーは末尾スラッシュなし
