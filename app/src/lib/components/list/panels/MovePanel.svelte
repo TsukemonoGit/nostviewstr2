@@ -60,6 +60,7 @@
 		</button>
 		{#if !canMoveToSide}
 			{#if privateState === 'error'}
+				<!-- トーストを閉じても再試行できるよう、Dialog 内にも入口を残す（キーボード操作のため） -->
 				<div class="space-y-2">
 					<p class="text-xs text-error">{$t('list.privateDecryptFailed')}</p>
 					{#if privateError}

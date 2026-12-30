@@ -17,6 +17,11 @@ export type PrivateState = 'ready' | 'idle' | 'loading' | 'error' | 'notLoggedIn
 // 編集操作をブロックした理由
 export type EditBlockedNotice = 'notLoggedIn' | 'notOwner';
 
+// 書き込みの結果。トースト通知に使う。成否とリレー別結果をまとめて持つ
+export type PublishOutcome =
+	| { kind: 'success'; relays: RelayPublishResult[] }
+	| { kind: 'failure'; error: string; relays: RelayPublishResult[] };
+
 // 右カラムに出すパネル。同時に開くのは1枚だけ
 export type DetailPanel =
 	| { kind: 'edit'; uid: number }
@@ -41,6 +46,10 @@ export class ListEditor {
 	publishError = $state<string | null>(null);
 	// 送信したリレーごとの結果（応答待ちも含む）
 	publishRelays = $state<RelayPublishResult[]>([]);
+	// 直近の書き込み結果。通知を1回だけ出すための材料
+	publishOutcome = $state<PublishOutcome | null>(null);
+	// 書き込みが完了するたびに進む連番。同じ内容の通知を再表示できるようにする
+	publishOutcomeSerial = $state(0);
 	// 編集操作をブロックした案内。null なら表示しない
 	editNotice = $state<EditBlockedNotice | null>(null);
 	// 案内を出すたびに進む連番。同じ案内が続けて起きてもトーストを再表示できるようにする
@@ -128,14 +137,10 @@ export class ListEditor {
 		this.editNotice = null;
 	}
 
-	// 画面下のドックを出すか。未保存変更・選択・書き込み結果のいずれかがあれば出す
+	// 画面下のドックを出すか。未保存変更か選択があれば出す。
+	// 書き込み結果はトーストで通知するためドックの表示条件には含めない
 	get dockVisible(): boolean {
-		return (
-			this.draft.dirty ||
-			this.selectedCount > 0 ||
-			// 書き込み完了後は dirty が解けてもリレー別結果を閉じるまで出す
-			(this.publishStatus !== 'publishing' && this.publishRelays.length > 0)
-		);
+		return this.draft.dirty || this.selectedCount > 0;
 	}
 
 	// 書き込み中の進捗。応答済みリレー数 / 対象リレー数
@@ -178,26 +183,30 @@ export class ListEditor {
 			eventStore.add(result.event);
 			this.publishRelays = result.relays;
 			this.publishStatus = 'idle';
+			this.#setPublishOutcome({ kind: 'success', relays: result.relays });
 		} catch (error) {
 			if (this.draft !== draft) return;
 			this.publishStatus = 'error';
 			this.publishError = error instanceof Error ? error.message : '不明なエラー';
 			// 全リレー拒否・応答なしの場合は、送信時点のリレー別結果を残す
+			const relays = error instanceof PublishFailedError ? error.relays : [];
 			if (error instanceof PublishFailedError) {
-				this.publishRelays = error.relays;
+				this.publishRelays = relays;
 			}
+			this.#setPublishOutcome({ kind: 'failure', error: this.publishError, relays });
 		}
 	}
 
-	// リレー別の結果表示を閉じる
-	dismissPublishRelays() {
-		this.publishRelays = [];
+	#setPublishOutcome(outcome: PublishOutcome) {
+		this.publishOutcome = outcome;
+		this.publishOutcomeSerial++;
 	}
 
 	#resetPublish() {
 		this.publishStatus = 'idle';
 		this.publishError = null;
 		this.publishRelays = [];
+		this.publishOutcome = null;
 	}
 
 	// プライベートタグの表示状態。復号が必要な理由もここでまとめて判定する

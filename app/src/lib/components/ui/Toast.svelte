@@ -190,7 +190,9 @@
 					<div class="min-w-0 flex-1">
 						<p class="break-words">{item.message}</p>
 						{#if item.description}
-							<p class="mt-0.5 text-xs break-words text-on-surface-variant">{item.description}</p>
+							<p class="mt-0.5 text-xs break-words whitespace-pre-line text-on-surface-variant">
+								{item.description}
+							</p>
 						{/if}
 						{#if item.action}
 							<button

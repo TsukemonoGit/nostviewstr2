@@ -531,11 +531,15 @@ describe('ListEditor', () => {
 		]);
 		expect(editor.publishProgress).toEqual({ done: 2, total: 2 });
 		expect(addSpy).toHaveBeenCalledWith(event);
-		// dirty が解けてもリレー別結果を表示する間はドックを出す
-		expect(editor.dockVisible).toBe(true);
-
-		editor.dismissPublishRelays();
-		expect(editor.publishRelays).toEqual([]);
+		expect(editor.publishOutcome).toEqual({
+			kind: 'success',
+			relays: [
+				{ url: 'wss://relay-a.example', status: 'ok' },
+				{ url: 'wss://relay-b.example', status: 'rejected', notice: 'blocked' }
+			]
+		});
+		expect(editor.publishOutcomeSerial).toBe(1);
+		// 書き込み結果はトーストで通知するため、dirty が解けたらドックは出さない
 		expect(editor.dockVisible).toBe(false);
 	});
 
@@ -556,6 +560,12 @@ describe('ListEditor', () => {
 		expect(editor.publishStatus).toBe('error');
 		expect(editor.publishError).toBe('すべてのリレーに拒否されました');
 		expect(editor.publishRelays).toEqual(relays);
+		expect(editor.publishOutcome).toEqual({
+			kind: 'failure',
+			error: 'すべてのリレーに拒否されました',
+			relays
+		});
+		expect(editor.publishOutcomeSerial).toBe(1);
 		expect(editor.draft.dirty).toBe(true);
 
 		// 破棄すると書き込み状態もリセットされる
@@ -563,6 +573,7 @@ describe('ListEditor', () => {
 		expect(editor.publishStatus).toBe('idle');
 		expect(editor.publishError).toBeNull();
 		expect(editor.publishRelays).toEqual([]);
+		expect(editor.publishOutcome).toBeNull();
 	});
 
 	it('送信中にさらに編集された場合は dirty を残し、未保存の変更を失わない', async () => {

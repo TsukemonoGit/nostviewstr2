@@ -64,6 +64,7 @@
 			trapFocus={!desktop.current}
 			preventScroll={!desktop.current}
 			interactOutsideBehavior={desktop.current ? 'ignore' : 'close'}
+			preventBodyPointerEvents={false}
 			onCloseAutoFocus={handleCloseAutoFocus}
 		>
 			{@render children()}

@@ -10,7 +10,6 @@ function props(
 	overrides: {
 		publishing?: boolean;
 		progress?: { done: number; total: number } | null;
-		error?: string | null;
 		blockedReason?: 'notLoggedIn' | 'notOwner' | null;
 	} = {}
 ) {
@@ -19,7 +18,6 @@ function props(
 		onpublish: vi.fn(),
 		publishing: false,
 		progress: null,
-		error: null,
 		blockedReason: null,
 		...overrides
 	};
@@ -45,25 +43,15 @@ describe('UnsavedBar.svelte', () => {
 		await expect.element(page.getByRole('button', { name: '破棄' })).toBeDisabled();
 	});
 
-	it('ログイン要求・作者限定の理由を表示し、書き込むボタンを無効にする', async () => {
+	it('ログイン要求の理由では書き込むボタンを無効にする（理由はトーストで通知する）', async () => {
 		await render(UnsavedBar, props({ blockedReason: 'notLoggedIn' }));
-		await expect.element(page.getByText('ログインすると書き込めます')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: '書き込む' })).toBeDisabled();
+		expect(document.body.textContent).not.toContain('ログインすると書き込めます');
 	});
 
-	it('作者以外では作者限定の理由を表示する', async () => {
+	it('作者以外では作者限定の理由で書き込むボタンを無効にする', async () => {
 		await render(UnsavedBar, props({ blockedReason: 'notOwner' }));
-		await expect
-			.element(page.getByText('このリストの作者ではないため書き込めません'))
-			.toBeVisible();
 		await expect.element(page.getByRole('button', { name: '書き込む' })).toBeDisabled();
-	});
-
-	it('エラー時は失敗表示と詳細メッセージを出す', async () => {
-		await render(UnsavedBar, props({ error: 'すべてのリレーに拒否されました' }));
-
-		await expect.element(page.getByRole('alert')).toBeVisible();
-		await expect.element(page.getByText('書き込みに失敗しました')).toBeVisible();
-		await expect.element(page.getByText('すべてのリレーに拒否されました')).toBeVisible();
+		expect(document.body.textContent).not.toContain('このリストの作者ではないため書き込めません');
 	});
 });
