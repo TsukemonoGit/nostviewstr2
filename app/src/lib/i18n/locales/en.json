@@ -151,6 +151,15 @@
 	"json": {
 		"title": "Raw JSON"
 	},
+	"settings": {
+		"title": "Settings",
+		"openInTemplate": "External viewer URL template",
+		"openInHint": "{entity} is replaced with npub / nevent / naddr",
+		"invalid": "Use an http(s) URL containing {entity}",
+		"save": "Save",
+		"reset": "Reset to default",
+		"saved": "Settings saved"
+	},
 	"toast": {
 		"region": "Notifications"
 	}

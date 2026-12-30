@@ -3,34 +3,39 @@
 // クリップボードや別ウィンドウなどブラウザAPIに触るが、通知やUI状態は呼び出し側に任せる。
 import { parseReplaceableAddress } from 'applesauce-core/helpers';
 import { nip19 } from 'nostr-tools';
+import { loadOpenInUrlTemplate } from '#lib/openInSettings.ts';
 
-// タグを njump で開くためのURL。対応していないタグや値が壊れている場合は null
-export function getOpenInUrl(tag: string[]): string | null {
+// タグを外部ビューアで開くためのURL。対応していないタグや値が壊れている場合は null
+export function getOpenInUrl(
+	tag: string[],
+	template: string = loadOpenInUrlTemplate()
+): string | null {
 	const type = tag[0];
 	const value = tag[1];
 	if (!value) return null;
+	let entity: string;
 	try {
 		if (type === 'p') {
-			return `https://njump.me/${nip19.npubEncode(value)}`;
-		}
-		if (type === 'e') {
+			entity = nip19.npubEncode(value);
+		} else if (type === 'e') {
 			const relays = tag[2] ? [tag[2]] : undefined;
-			return `https://njump.me/${nip19.neventEncode({ id: value, relays })}`;
-		}
-		if (type === 'a') {
+			entity = nip19.neventEncode({ id: value, relays });
+		} else if (type === 'a') {
 			const pointer = parseReplaceableAddress(value);
 			if (!pointer) return null;
 			const relays = tag[2] ? [tag[2]] : undefined;
-			return `https://njump.me/${nip19.naddrEncode({ ...pointer, relays })}`;
+			entity = nip19.naddrEncode({ ...pointer, relays });
+		} else {
+			return null;
 		}
 	} catch {
 		// pubkeyやidの形式が不正な場合は開けない
 		return null;
 	}
-	return null;
+	return template.replaceAll('{entity}', entity);
 }
 
-// タグを外部ビューア（njump）で開く
+// タグを外部ビューアで開く
 export function openInClient(tag: string[]): void {
 	const url = getOpenInUrl(tag);
 	if (!url) return;
@@ -71,11 +76,12 @@ export async function copyNaddr(kind: number, pubkey: string, identifier: string
 }
 
 // 表示中のリストのURLを共有する。Web Share APIが使えなければURLをコピーする
-export async function shareList(): Promise<void> {
+export async function shareList(): Promise<'shared' | 'copied'> {
 	const url = globalThis.location.href;
 	if (typeof navigator.share === 'function') {
 		await navigator.share({ title: document.title, url });
-		return;
+		return 'shared';
 	}
 	await navigator.clipboard.writeText(url);
+	return 'copied';
 }

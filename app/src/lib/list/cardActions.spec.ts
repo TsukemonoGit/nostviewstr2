@@ -41,6 +41,12 @@ describe('getOpenInUrl', () => {
 		expect(getOpenInUrl(['a', 'broken'])).toBeNull();
 		expect(getOpenInUrl(['p'])).toBeNull();
 	});
+
+	it('設定したURLテンプレートの{entity}へ変換結果を埋め込む', () => {
+		expect(getOpenInUrl(['p', PUBKEY], 'https://example.com/u/{entity}?x=1')).toBe(
+			`https://example.com/u/${nip19.npubEncode(PUBKEY)}?x=1`
+		);
+	});
 });
 
 describe('ブラウザ操作', () => {

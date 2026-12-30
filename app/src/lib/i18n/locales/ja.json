@@ -151,6 +151,15 @@
 	"json": {
 		"title": "生JSON"
 	},
+	"settings": {
+		"title": "設定",
+		"openInTemplate": "外部ビューアのURLテンプレート",
+		"openInHint": "{entity} の部分に npub / nevent / naddr が入ります",
+		"invalid": "http(s)のURLで、{entity} を含めてください",
+		"save": "保存",
+		"reset": "既定に戻す",
+		"saved": "設定を保存しました"
+	},
 	"toast": {
 		"region": "通知"
 	}
