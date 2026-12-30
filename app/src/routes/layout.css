@@ -419,3 +419,22 @@ html.dark {
 	overflow-wrap: break-word;
 	word-break: break-word;
 }
+
+/* パネル・ドック共通のコンパクトボタン。
+   スマホの下モーダルでも大きく見えないよう、余白と文字サイズを統一する */
+@utility btn-compact {
+	@apply inline-flex shrink-0 items-center justify-center rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container disabled:opacity-40;
+}
+
+@utility btn-primary {
+	@apply inline-flex shrink-0 items-center justify-center rounded border border-transparent bg-primary px-2 py-1 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-40;
+}
+
+@utility btn-danger {
+	@apply inline-flex shrink-0 items-center justify-center rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-error hover:bg-error-container hover:text-on-error-container disabled:opacity-40;
+}
+
+/* 移動先などの選択肢を並べる全幅ボタン。行全体をタップしやすくしつつ高さを抑える */
+@utility btn-option {
+	@apply block w-full rounded border border-outline-variant bg-surface px-3 py-1.5 text-left text-sm text-on-surface hover:bg-surface-container disabled:opacity-40;
+}

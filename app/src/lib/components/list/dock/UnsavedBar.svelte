@@ -35,18 +35,13 @@
 	<span class="flex-1">{$t('unsaved.message')}</span>
 	<button
 		type="button"
-		class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container disabled:opacity-50"
+		class="btn-compact"
 		disabled={publishing || !canPublish}
 		onclick={onpublish}
 	>
 		{publishLabel}
 	</button>
-	<button
-		type="button"
-		class="rounded border border-outline-variant bg-surface px-2 py-1 hover:bg-surface-container disabled:opacity-50"
-		disabled={publishing}
-		onclick={ondiscard}
-	>
+	<button type="button" class="btn-compact" disabled={publishing} onclick={ondiscard}>
 		{$t('unsaved.discard')}
 	</button>
 </div>

@@ -59,7 +59,7 @@
 		{/if}
 		<Dialog.Content
 			bind:ref={content}
-			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-4 text-on-surface shadow-lg xl:static xl:max-h-[70dvh] xl:rounded-xl xl:shadow-none"
+			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-on-surface shadow-lg xl:static xl:max-h-[70dvh] xl:rounded-xl xl:p-4 xl:pb-4 xl:shadow-none"
 			aria-label={label}
 			trapFocus={!desktop.current}
 			preventScroll={!desktop.current}

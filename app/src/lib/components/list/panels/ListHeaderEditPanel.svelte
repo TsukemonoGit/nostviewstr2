@@ -7,6 +7,7 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
+	import PanelFooter from '#lib/components/ui/PanelFooter.svelte';
 
 	let { draft, onclose }: { draft: ListDraft; onclose: () => void } = $props();
 
@@ -54,12 +55,10 @@
 		{/if}
 	</div>
 
-	<button
-		type="button"
-		class="mt-3 rounded bg-primary px-3 py-1 text-sm text-on-primary"
-		onclick={apply}
-	>
-		{$t('tagEdit.apply')}
-	</button>
-	<p class="mt-1 text-xs text-on-surface-variant">{$t('tagEdit.applyNote')}</p>
+	<PanelFooter>
+		<button type="button" class="btn-primary" onclick={apply}>
+			{$t('tagEdit.apply')}
+		</button>
+		<p class="mt-1 text-xs text-on-surface-variant">{$t('tagEdit.applyNote')}</p>
+	</PanelFooter>
 </SidePanel>

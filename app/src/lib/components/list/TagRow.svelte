@@ -43,12 +43,7 @@
 		{@render children()}
 	</div>
 	<div class="flex shrink-0 gap-1">
-		<button
-			type="button"
-			class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-			aria-label={$t('tagEdit.title')}
-			onclick={onedit}
-		>
+		<button type="button" class="btn-compact" aria-label={$t('tagEdit.title')} onclick={onedit}>
 			<Pencil size={14} />
 		</button>
 		<CardMenu {onmove} {ondelete} />

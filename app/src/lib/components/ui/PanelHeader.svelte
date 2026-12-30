@@ -18,11 +18,7 @@
 
 <div class="flex items-center justify-between gap-2">
 	<h2 class="font-bold">{title}{@render children?.()}</h2>
-	<button
-		type="button"
-		class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-		onclick={onclose}
-	>
+	<button type="button" class="btn-compact" onclick={onclose}>
 		{$t('common.close')}
 	</button>
 </div>

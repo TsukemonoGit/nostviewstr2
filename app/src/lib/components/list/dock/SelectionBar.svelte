@@ -17,30 +17,18 @@
 </script>
 
 <div
-	class="flex items-center gap-1.5 border-t border-outline-variant bg-surface px-2 py-2 text-sm text-on-surface shadow-[0_-2px_8px_rgb(0_0_0/0.12)]"
+	class="flex flex-wrap items-center gap-1.5 border-t border-outline-variant bg-surface px-2 py-1.5 text-sm text-on-surface shadow-[0_-2px_8px_rgb(0_0_0/0.12)]"
 >
-	<span class="min-w-0 flex-1 truncate px-1.5 font-medium">
+	<span class="mr-auto min-w-0 truncate px-1.5 font-medium">
 		{$t('selection.count', { count })}
 	</span>
-	<button
-		type="button"
-		class="shrink-0 rounded border border-outline-variant px-2 py-1.5 text-xs hover:bg-surface-container"
-		onclick={onselectall}
-	>
+	<button type="button" class="btn-compact" onclick={onselectall}>
 		{$t('selection.selectAll')}
 	</button>
-	<button
-		type="button"
-		class="shrink-0 rounded border border-outline-variant px-2 py-1.5 text-xs hover:bg-surface-container"
-		onclick={onclearall}
-	>
+	<button type="button" class="btn-compact" onclick={onclearall}>
 		{$t('selection.clearAll')}
 	</button>
-	<button
-		type="button"
-		class="shrink-0 rounded bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:bg-primary-hover"
-		onclick={(event) => onexecute(event.currentTarget)}
-	>
+	<button type="button" class="btn-primary" onclick={(event) => onexecute(event.currentTarget)}>
 		{$t('selection.execute')}
 	</button>
 </div>

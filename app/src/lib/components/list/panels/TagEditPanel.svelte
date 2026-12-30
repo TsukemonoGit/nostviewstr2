@@ -7,6 +7,7 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
+	import PanelFooter from '#lib/components/ui/PanelFooter.svelte';
 
 	let {
 		entry,
@@ -52,13 +53,9 @@
 		{/each}
 	</div>
 
-	<div class="mt-4 flex flex-wrap gap-2">
-		<div class="flex flex-col gap-1">
-			<button
-				type="button"
-				class="rounded bg-primary px-3 py-1 text-sm text-on-primary hover:bg-primary-hover"
-				onclick={() => onsave(fields)}
-			>
+	<PanelFooter>
+		<div class="flex flex-col items-start gap-1">
+			<button type="button" class="btn-primary" onclick={() => onsave(fields)}>
 				{$t('tagEdit.apply')}
 			</button>
 			<!-- 誤解を防ぐための簡潔な注釈 -->
@@ -66,5 +63,5 @@
 				{$t('tagEdit.applyNote')}
 			</span>
 		</div>
-	</div>
+	</PanelFooter>
 </SidePanel>

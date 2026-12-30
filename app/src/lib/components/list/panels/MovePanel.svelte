@@ -43,19 +43,10 @@
 	<PanelHeader {title} {onclose} />
 
 	<div class="mt-3 space-y-2">
-		<button
-			type="button"
-			class="block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-left text-sm hover:bg-surface-container"
-			onclick={onreorder}
-		>
+		<button type="button" class="btn-option" onclick={onreorder}>
 			{reorderLabel}
 		</button>
-		<button
-			type="button"
-			class="block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-left text-sm hover:bg-surface-container disabled:opacity-40"
-			disabled={!canMoveToSide}
-			onclick={onmovetoside}
-		>
+		<button type="button" class="btn-option" disabled={!canMoveToSide} onclick={onmovetoside}>
 			{side === 'public' ? $t('tagEdit.moveToPrivate') : $t('tagEdit.moveToPublic')}
 		</button>
 		{#if !canMoveToSide}
@@ -67,11 +58,7 @@
 						<p class="text-xs text-on-surface-variant">{privateError}</p>
 					{/if}
 					{#if onretryprivate}
-						<button
-							type="button"
-							class="rounded border border-outline-variant bg-surface px-2 py-1 text-xs hover:bg-surface-container"
-							onclick={onretryprivate}
-						>
+						<button type="button" class="btn-compact" onclick={onretryprivate}>
 							{$t('list.privateRetry')}
 						</button>
 					{/if}
@@ -86,11 +73,7 @@
 				<p class="text-xs text-on-surface-variant">{$t('tagEdit.moveUnavailable')}</p>
 			{/if}
 		{/if}
-		<button
-			type="button"
-			class="block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-left text-sm hover:bg-surface-container disabled:opacity-40"
-			disabled
-		>
+		<button type="button" class="btn-option" disabled>
 			{$t('move.toAnotherList')}
 		</button>
 	</div>
