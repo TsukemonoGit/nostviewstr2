@@ -141,7 +141,8 @@
 	},
 	"userLists": {
 		"title": "Lists by this user",
-		"notImplemented": "(Not implemented)"
+		"loading": "Loading…",
+		"empty": "No lists"
 	},
 	"json": {
 		"title": "Raw JSON"
