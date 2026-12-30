@@ -702,6 +702,51 @@ describe('ListEditor', () => {
 			expect(editor.selectedCount).toBe(2);
 		});
 
+		it('確認中に下書きが差し替わったら古い uid では選択しない', async () => {
+			auth.pubkey = undefined;
+			let resolveKey!: (pubkey: string) => void;
+			const getPublicKey = vi.fn(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveKey = resolve;
+					})
+			);
+			vi.stubGlobal('nostr', { getPublicKey });
+			const editor = new ListEditor(makeList('one', 'two'));
+			const staleUid = uidOf(editor, 'one');
+
+			const pending = editor.toggleSelect(staleUid);
+			await vi.waitFor(() => expect(getPublicKey).toHaveBeenCalled());
+			editor.syncSource(makeListWithId('list-2', 'three', 'four'));
+			resolveKey(OWNER);
+			await pending;
+
+			expect(editor.selectedCount).toBe(0);
+			expect(words(editor)).toEqual(['three', 'four']);
+		});
+
+		it('確認中にタブが変わったらパネルを開かない', async () => {
+			auth.pubkey = undefined;
+			let resolveKey!: (pubkey: string) => void;
+			const getPublicKey = vi.fn(
+				() =>
+					new Promise<string>((resolve) => {
+						resolveKey = resolve;
+					})
+			);
+			vi.stubGlobal('nostr', { getPublicKey });
+			const editor = new ListEditor(makeList('one', 'two'));
+			const one = uidOf(editor, 'one');
+
+			const pending = editor.openEdit(one);
+			await vi.waitFor(() => expect(getPublicKey).toHaveBeenCalled());
+			editor.changeTab('private');
+			resolveKey(OWNER);
+			await pending;
+
+			expect(editor.panel).toBeNull();
+		});
+
 		it('閲覧系のメニューパネルは未ログインでも開ける', () => {
 			auth.pubkey = undefined;
 			const editor = new ListEditor(makeList('one'));

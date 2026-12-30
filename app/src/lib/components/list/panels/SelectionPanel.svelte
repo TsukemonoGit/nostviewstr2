@@ -44,7 +44,12 @@
 					class="mt-2 shrink-0"
 					checked
 					aria-label={$t('selectionPanel.remove')}
-					onchange={() => ondeselect(entry.uid)}
+					onchange={(event) => {
+						// 権限チェックで解除がブロックされた場合、ブラウザが外した見た目を戻す。
+						// 許可された場合は選択解除で行ごと消える
+						event.currentTarget.checked = true;
+						ondeselect(entry.uid);
+					}}
 				/>
 				<div class="min-w-0 flex-1">
 					<TagCard tag={entry.tag} />

@@ -179,6 +179,25 @@ describe('ListDetail.svelte 複数選択', () => {
 		expect(dockText()).not.toContain('件選択中');
 	});
 
+	it('選択パネルで解除がブロックされたらチェックを戻し、選択を残す', async () => {
+		await render(ListDetail, { list: makeList('alpha', 'beta') });
+		await render(Toast);
+		checkbox(0).click();
+		await expect.poll(() => dockText()).toContain('1件選択中');
+		await page.getByRole('button', { name: '実行' }).click();
+		await expect.element(page.getByRole('dialog', { name: '選択中のタグ' })).toBeVisible();
+
+		auth.pubkey = 'b'.repeat(64);
+		const panelCheckbox = dialogCheckboxes()[0];
+		panelCheckbox.click();
+
+		await expect
+			.element(page.getByText('このリストの作者ではないため編集できません'))
+			.toBeVisible();
+		await expect.poll(() => panelCheckbox.checked).toBe(true);
+		expect(dockText()).toContain('1件選択中');
+	});
+
 	it('タブを切り替えるとジャンプのハイライトが消える', async () => {
 		await render(ListDetail, { list: makeList('alpha', 'beta') });
 

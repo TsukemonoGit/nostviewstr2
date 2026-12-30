@@ -119,6 +119,18 @@
 		}
 	}
 
+	// visibleToasts を超えて表示待ちになっているトーストは、表示されるまでタイマーを止める
+	$effect(() => {
+		const visibleIds = toastStore.items.slice(-Math.max(0, visibleToasts)).map((item) => item.id);
+		for (const item of toastStore.items) {
+			if (visibleIds.includes(item.id)) {
+				resumeToast(item.id, 'queued');
+			} else {
+				pauseToast(item.id, 'queued');
+			}
+		}
+	});
+
 	// 下側のトーストは下から、上側は上から入る（退場は逆方向へ戻る）
 	function enterY(p: ToastPosition): number {
 		return isTop(p) ? -24 : 24;
@@ -157,12 +169,12 @@
 					class="pointer-events-auto flex w-full max-w-[356px] items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 text-sm text-on-surface shadow-lg {toneBorder(
 						item.tone
 					)}"
-					onmouseenter={() => pauseToast(item.id)}
-					onmouseleave={() => resumeToast(item.id)}
-					onfocusin={() => pauseToast(item.id)}
+					onmouseenter={() => pauseToast(item.id, 'hover')}
+					onmouseleave={() => resumeToast(item.id, 'hover')}
+					onfocusin={() => pauseToast(item.id, 'focus')}
 					onfocusout={(event) => {
 						if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-							resumeToast(item.id);
+							resumeToast(item.id, 'focus');
 						}
 					}}
 				>

@@ -117,6 +117,12 @@ export class ListEditor {
 		this.editNoticeSerial++;
 	}
 
+	// 編集確認の待機中に下書きやタブが差し替わっていないか。
+	// 変わっていたら待機前の uid や選択は現在の下書きを指さないため、操作を中断する
+	#sameContext(draft: ListDraft, tab: ListSide): boolean {
+		return this.draft === draft && this.tab === tab;
+	}
+
 	// 編集できない案内を閉じる
 	dismissEditNotice() {
 		this.editNotice = null;
@@ -355,7 +361,10 @@ export class ListEditor {
 
 	async insertAt(index: number) {
 		if (!this.moving) return;
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		// 確認中に並べ替えモードが終わっていたら反映しない
 		if (!this.moving) return;
 		this.draft.moveTags(this.moving, this.tab, index);
@@ -367,7 +376,10 @@ export class ListEditor {
 	}
 
 	async selectAll() {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		this.draft.selectTags(this.tags.map((entry) => entry.uid));
 	}
 
@@ -376,24 +388,39 @@ export class ListEditor {
 	}
 
 	async toggleSelect(uid: number) {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
+		// 確認中に対象行が消えていたら選択しない
+		if (!this.tags.some((entry) => entry.uid === uid)) return;
 		this.draft.toggleSelect(uid);
 	}
 
 	async deleteEntry(uid: number) {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
+		if (!this.tags.some((entry) => entry.uid === uid)) return;
 		this.removeFromMoving([uid]);
 		this.draft.deleteTags([uid]);
 	}
 
 	async deleteSelected() {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		this.#deleteSelectedTags();
 	}
 
 	// 選択パネルの削除操作。削除したらパネルも閉じる
 	async deleteSelectedAndClose() {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		this.#deleteSelectedTags();
 		this.panel = null;
 	}
@@ -412,7 +439,10 @@ export class ListEditor {
 
 	async startReorder() {
 		if (this.moveEntries.length === 0) return;
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		const entries = this.moveEntries;
 		if (entries.length === 0) return;
 		this.movingUids = entries.map((entry) => entry.uid);
@@ -422,7 +452,10 @@ export class ListEditor {
 	// 移動パネルから反対側（public/private）の末尾へ移す
 	async moveToOtherSide() {
 		if (this.moveEntries.length === 0) return;
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		const entries = this.moveEntries;
 		if (entries.length === 0) return;
 		const toSide = this.tab === 'public' ? 'private' : 'public';
@@ -436,7 +469,10 @@ export class ListEditor {
 	// 編集パネルの適用。下書きへ反映してパネルを閉じる
 	async saveEditingTag(tag: string[]) {
 		if (!this.editingEntry) return;
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		// 確認中にパネルが閉じられた場合は反映しない
 		const entry = this.editingEntry;
 		if (!entry) return;
@@ -448,7 +484,10 @@ export class ListEditor {
 	async openMoveFromSelection() {
 		const current = this.selectionPanel;
 		if (!current) return;
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		// 確認中に選択パネルが閉じられた場合は開かない
 		const panel = this.selectionPanel;
 		if (!panel) return;
@@ -460,22 +499,35 @@ export class ListEditor {
 	}
 
 	async openListEdit() {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		this.panel = { kind: 'listEdit' };
 	}
 
 	async openEdit(uid: number) {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
+		if (!this.tags.some((entry) => entry.uid === uid)) return;
 		this.panel = { kind: 'edit', uid };
 	}
 
 	async openMove(uids: number[], returnTo: HTMLElement | null) {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		this.panel = { kind: 'move', uids, returnTo };
 	}
 
 	async openSelection(returnTo: HTMLElement | null) {
+		const draft = this.draft;
+		const tab = this.tab;
 		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
 		this.panel = { kind: 'selection', returnTo };
 	}
 

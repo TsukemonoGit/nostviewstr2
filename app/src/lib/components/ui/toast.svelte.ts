@@ -3,7 +3,7 @@
 // 呼び出し側は toast() / toast.info() などを呼ぶだけで、表示位置や消え方はここで管理しない
 // （位置は Toaster の prop、個別トーストは options.position で上書きできる）。
 
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { cubicIn, cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 
@@ -90,14 +90,20 @@ class ToastStore {
 
 export const toastStore = new ToastStore();
 
+// タイマーを止めている理由。複数の理由が同時に立つことがある
+// （例: ホバー中にフォーカスがあり、マウスだけ外れた）
+export type ToastPauseReason = 'hover' | 'focus' | 'queued' | 'hidden';
+
 interface TimerEntry {
 	timeout: ReturnType<typeof setTimeout> | null;
 	remaining: number;
 	startedAt: number;
-	paused: boolean;
+	pauseReasons: SvelteSet<ToastPauseReason>;
 }
 
 const timers = new SvelteMap<string, TimerEntry>();
+// タブが非表示の間は、この後に作られるトーストもタイマーを進めない
+let pageHidden = false;
 let idCounter = 0;
 
 function shouldAutoDismiss(duration: number): boolean {
@@ -117,9 +123,13 @@ function startToastTimer(id: string, remaining: number) {
 		timeout: null,
 		remaining,
 		startedAt: Date.now(),
-		paused: false
+		pauseReasons: new SvelteSet<ToastPauseReason>()
 	};
 	timers.set(id, entry);
+	if (pageHidden) {
+		entry.pauseReasons.add('hidden');
+		return;
+	}
 	scheduleTimeout(id, entry);
 }
 
@@ -131,33 +141,39 @@ function scheduleTimeout(id: string, entry: TimerEntry) {
 	}, entry.remaining);
 }
 
-// 自動消去のタイマーを止める。残り時間を保持し、resumeToast で再開する
-export function pauseToast(id: string) {
+// 自動消去のタイマーを止める。残り時間を保持し、すべての理由が解除されたら再開する。
+// 同じトーストにホバーとフォーカスが重なっても、片方だけ外れて再開しないよう理由ごとに管理する
+export function pauseToast(id: string, reason: ToastPauseReason = 'hover') {
 	const entry = timers.get(id);
-	if (!entry || entry.paused) return;
+	if (!entry || entry.pauseReasons.has(reason)) return;
+	const wasPaused = entry.pauseReasons.size > 0;
+	entry.pauseReasons.add(reason);
+	if (wasPaused) return;
 	if (entry.timeout !== null) {
 		clearTimeout(entry.timeout);
 		entry.timeout = null;
 	}
 	const elapsed = Date.now() - entry.startedAt;
 	entry.remaining = Math.max(0, entry.remaining - elapsed);
-	entry.paused = true;
 }
 
-// 停止したタイマーを残り時間から再開する
-export function resumeToast(id: string) {
+// 指定した理由だけ解除する。他の理由が残っていればタイマーは止めたままにする
+export function resumeToast(id: string, reason: ToastPauseReason = 'hover') {
 	const entry = timers.get(id);
-	if (!entry || !entry.paused) return;
-	entry.paused = false;
+	if (!entry || !entry.pauseReasons.has(reason)) return;
+	entry.pauseReasons.delete(reason);
+	if (entry.pauseReasons.size > 0 || entry.timeout !== null) return;
 	scheduleTimeout(id, entry);
 }
 
 export function pauseAllToasts() {
-	for (const id of timers.keys()) pauseToast(id);
+	pageHidden = true;
+	for (const id of timers.keys()) pauseToast(id, 'hidden');
 }
 
 export function resumeAllToasts() {
-	for (const id of timers.keys()) resumeToast(id);
+	pageHidden = false;
+	for (const id of timers.keys()) resumeToast(id, 'hidden');
 }
 
 export function showToast(message: string, options: ToastOptions = {}): string {

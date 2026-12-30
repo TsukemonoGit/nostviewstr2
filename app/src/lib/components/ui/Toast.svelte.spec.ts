@@ -86,6 +86,41 @@ describe('Toast.svelte', () => {
 		await expect.poll(() => toastStore.items, { timeout: 2000 }).toHaveLength(0);
 	});
 
+	it('ホバーを外してもフォーカス中は自動消去しない', async () => {
+		await render(Toast);
+		toast.info('フォーカス中', { duration: 500, closeButton: true });
+		const closeButton = page.getByRole('button', { name: '閉じる' });
+		await expect.element(closeButton).toBeVisible();
+		const button = closeButton.element() as HTMLButtonElement;
+		button.focus();
+
+		const target = page.getByText('フォーカス中');
+		await userEvent.hover(target);
+		await userEvent.unhover(target);
+		// フォーカスが残っているので、残り時間（500ms）を過ぎても消えない
+		await new Promise((resolve) => setTimeout(resolve, 650));
+		expect(toastStore.items).toHaveLength(1);
+
+		button.blur();
+		await expect.poll(() => toastStore.items, { timeout: 2000 }).toHaveLength(0);
+	});
+
+	it('表示待ちのトーストは表示されるまで自動消去のタイマーを止める', async () => {
+		await render(Toast, { visibleToasts: 2 });
+		toast.info('待ち', { id: 'queued', duration: 150 });
+		toast.info('表示1', { id: 'visible-1', duration: Infinity });
+		toast.info('表示2', { id: 'visible-2', duration: Infinity });
+
+		await expect.element(page.getByText('表示2')).toBeVisible();
+		// 表示されていないので150msを過ぎても残る
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(toastStore.items.some((item) => item.id === 'queued')).toBe(true);
+
+		toast.dismiss('visible-2');
+		await expect.element(page.getByText('待ち')).toBeVisible();
+		await expect.poll(() => toastStore.items.some((item) => item.id === 'queued')).toBe(false);
+	});
+
 	it('位置を選択でき、トーストごとに上書きできる', async () => {
 		await render(Toast, { position: 'top-left' });
 		toast.info('左上');
