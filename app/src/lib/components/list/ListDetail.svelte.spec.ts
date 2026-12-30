@@ -378,7 +378,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		await expect.element(page.getByText('タグがありません。')).toBeVisible();
 
 		// 書き込めるようタイトルを編集して dirty にする
-		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
 		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
 		await page.getByRole('button', { name: '適用' }).click();
 		await page.getByRole('button', { name: '書き込む' }).click();
@@ -409,7 +410,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		await render(ListDetail, { list: makeList('alpha') });
 		await render(Toast);
 
-		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
 		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
 		await page.getByRole('button', { name: '適用' }).click();
 		await page.getByRole('button', { name: '書き込む' }).click();
@@ -435,7 +437,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		await render(ListDetail, { list: makeList('alpha') });
 		await render(Toast);
 
-		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
 		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
 		await page.getByRole('button', { name: '適用' }).click();
 		await page.getByRole('button', { name: '書き込む' }).click();
@@ -456,7 +459,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		await render(ListDetail, { list: makeList('alpha') });
 		await render(Toast);
 
-		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
 		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
 		await page.getByRole('button', { name: '適用' }).click();
 		await page.getByRole('button', { name: '書き込む' }).click();
@@ -470,7 +474,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		await render(ListDetail, { list: makeList('alpha') });
 		await render(Toast);
 
-		await page.getByRole('button', { name: 'リスト情報を編集' }).click();
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
 		await page.getByRole('textbox', { name: 'タイトル' }).fill('更新');
 		await page.getByRole('button', { name: '適用' }).click();
 		await expect.element(page.getByRole('button', { name: '書き込む' })).toBeEnabled();

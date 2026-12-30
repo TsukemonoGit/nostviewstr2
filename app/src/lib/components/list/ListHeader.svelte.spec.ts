@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Event as NostrEvent } from 'nostr-tools';
@@ -47,5 +47,17 @@ describe('ListHeader.svelte', () => {
 		await expect.element(page.getByText('タグ？件')).toBeVisible();
 		const count = document.querySelector('header [title]');
 		expect(count?.getAttribute('title')).toBe('プライベートタグは未復号のため件数が分かりません');
+	});
+
+	it('ヘッダーメニューから編集・共有・naddrコピーを選べる', async () => {
+		const onedit = vi.fn();
+		const draft = new ListDraft(makeList());
+		await render(ListHeader, { draft, tab: 'public', onedit });
+
+		await page.getByRole('button', { name: 'リストメニュー' }).click();
+		await expect.element(page.getByRole('menuitem', { name: '共有' })).toBeEnabled();
+		await expect.element(page.getByRole('menuitem', { name: 'naddrをコピー' })).toBeEnabled();
+		await page.getByRole('menuitem', { name: 'リスト情報を編集' }).click();
+		expect(onedit).toHaveBeenCalledOnce();
 	});
 });

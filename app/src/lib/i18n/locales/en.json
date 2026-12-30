@@ -123,6 +123,13 @@
 		"description": "Description",
 		"image": "Image URL"
 	},
+	"listMenu": {
+		"title": "List menu",
+		"share": "Share",
+		"shared": "Shared",
+		"urlCopied": "URL copied",
+		"shareFailed": "Could not share"
+	},
 	"relayStatus": {
 		"title": "Relay connection status",
 		"userRelays": "List author's relays",
