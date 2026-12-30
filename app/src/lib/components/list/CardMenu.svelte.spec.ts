@@ -20,7 +20,7 @@ describe('CardMenu.svelte', () => {
 
 		await page.getByRole('button', { name: 'メニュー' }).click();
 
-		await expect.element(page.getByRole('menuitem', { name: 'njumpで開く' })).toBeDisabled();
+		await expect.element(page.getByRole('menuitem', { name: '外部ビューアで開く' })).toBeDisabled();
 		await expect.element(page.getByRole('menuitem', { name: '生JSONを見る' })).toBeEnabled();
 		await expect.element(page.getByText('npubをコピー')).not.toBeInTheDocument();
 	});
@@ -31,7 +31,7 @@ describe('CardMenu.svelte', () => {
 		await page.getByRole('button', { name: 'メニュー' }).click();
 
 		await expect.element(page.getByRole('menuitem', { name: 'npubをコピー' })).toBeEnabled();
-		await expect.element(page.getByRole('menuitem', { name: 'njumpで開く' })).toBeEnabled();
+		await expect.element(page.getByRole('menuitem', { name: '外部ビューアで開く' })).toBeEnabled();
 	});
 
 	it('eタグはneventをコピーできる', async () => {

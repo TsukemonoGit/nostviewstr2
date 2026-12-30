@@ -49,7 +49,7 @@
 		"title": "Menu",
 		"move": "Move",
 		"delete": "Delete",
-		"openIn": "Open in njump",
+		"openIn": "Open in external viewer",
 		"rawJson": "View raw JSON",
 		"copied": "Copied",
 		"copyFailed": "Could not copy",
