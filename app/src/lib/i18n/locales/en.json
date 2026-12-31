@@ -49,6 +49,7 @@
 		"title": "Menu",
 		"move": "Move",
 		"delete": "Delete",
+		"edit": "Edit",
 		"openIn": "Open in external viewer",
 		"rawJson": "View raw JSON",
 		"copied": "Copied",
@@ -140,9 +141,7 @@
 		"remove": "Remove"
 	},
 	"tagCard": {
-		"expand": "Open",
-		"collapse": "Close",
-		"eventNotFound": "(Event not fetched) "
+		"eventNotFound": "(event Not Found)"
 	},
 	"tagRow": {
 		"select": "Select"

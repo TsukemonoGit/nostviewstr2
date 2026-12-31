@@ -49,6 +49,7 @@
 		"title": "メニュー",
 		"move": "移動",
 		"delete": "削除",
+		"edit": "編集",
 		"openIn": "外部ビューアで開く",
 		"rawJson": "生JSONを見る",
 		"copied": "コピーしました",
@@ -140,9 +141,7 @@
 		"remove": "削除"
 	},
 	"tagCard": {
-		"expand": "開く",
-		"collapse": "閉じる",
-		"eventNotFound": "（イベント未取得）"
+		"eventNotFound": "(event Not Found)"
 	},
 	"tagRow": {
 		"select": "選択"

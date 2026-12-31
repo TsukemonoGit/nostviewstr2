@@ -4,7 +4,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '@konemono/svelte5-i18n';
-	import { Pencil } from '@lucide/svelte';
 	import CardMenu from '#lib/components/list/CardMenu.svelte';
 
 	let {
@@ -28,7 +27,17 @@
 	} = $props();
 </script>
 
-<div class="flex items-start gap-2 rounded {moving ? 'outline-2 outline-primary' : ''}">
+<div
+	class=" flex items-start gap-2 rounded border border-outline-variant bg-surface p-3 {moving
+		? 'outline-2 outline-primary'
+		: ''}"
+>
+	<div class="min-w-0 flex-1">
+		{@render children()}
+	</div>
+	<div class="flex shrink-0 gap-1">
+		<CardMenu {tag} {onmove} {ondelete} {onedit} />
+	</div>
 	<input
 		type="checkbox"
 		class="mt-2"
@@ -41,13 +50,4 @@
 		}}
 		aria-label={$t('tagRow.select')}
 	/>
-	<div class="min-w-0 flex-1">
-		{@render children()}
-	</div>
-	<div class="flex shrink-0 gap-1">
-		<button type="button" class="btn-compact" aria-label={$t('tagEdit.title')} onclick={onedit}>
-			<Pencil size={14} />
-		</button>
-		<CardMenu {tag} {onmove} {ondelete} />
-	</div>
 </div>
