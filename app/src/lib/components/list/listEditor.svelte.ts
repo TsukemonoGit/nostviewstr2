@@ -55,7 +55,13 @@ export type DetailPanel =
 	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 	| { kind: 'selection'; returnTo: HTMLElement | null }
 	// fromPrivate は非公開タグのメニューから開いたかどうか（ログアウト時に閉じる判定に使う）
-	| { kind: 'profile'; profile: ProfileContent; returnTo: HTMLElement | null; fromPrivate: boolean }
+	| {
+			kind: 'profile';
+			profile: ProfileContent;
+			returnTo: HTMLElement | null;
+			fromPrivate: boolean;
+			pubkey: string;
+	  }
 	// どのkindのリストを見せるかは、メニューを開いた側のリストから引き継ぐ
 	| {
 			kind: 'userLists';

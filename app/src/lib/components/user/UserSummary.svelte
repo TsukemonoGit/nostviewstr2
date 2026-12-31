@@ -57,7 +57,8 @@
 					label: $t('cardMenu.viewProfile'),
 					disabled: !onmenuaction || !$profile$,
 					onclick: (returnTo: HTMLElement) => {
-						if ($profile$) onmenuaction?.({ kind: 'profile', profile: $profile$ }, returnTo);
+						if ($profile$)
+							onmenuaction?.({ kind: 'profile', profile: $profile$, pubkey: npub }, returnTo);
 					}
 				},
 				{
@@ -102,12 +103,14 @@
 			{/if}
 			<span class="min-w-0 flex-1">
 				<span class="block truncate font-semibold">
-					{name ?? '（プロフィール未取得）'}
+					{$profile$ ? name : '（プロフィール未取得）'}
 					{@render children?.()}
 				</span>
-				<span class="block truncate text-xs text-on-surface-variant">
-					{$profile$?.nip05 ?? `${npub.slice(0, 16)}…`}
-				</span>
+				{#if $profile$?.nip05}
+					<span class="block truncate text-xs text-on-surface-variant">
+						{$profile$?.nip05}
+					</span>
+				{/if}
 			</span>
 		</span>
 	{/snippet}
