@@ -4,6 +4,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Moon, Sun } from '@lucide/svelte';
+	import { t } from '@konemono/svelte5-i18n';
 	import { currentTheme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
 
 	onMount(initTheme);
@@ -11,11 +12,15 @@
 
 <button
 	type="button"
-	class="fixed top-3 right-3 z-50 rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs text-on-surface shadow-sm hover:bg-surface-container"
-	aria-label={currentTheme() === 'dark' ? 'ライトテーマに切り替え' : 'ダークテーマに切り替え'}
+	class="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-outline-variant/70 bg-surface px-3 text-xs font-medium text-on-surface shadow-xs transition hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+	aria-label={currentTheme() === 'dark' ? $t('theme.toLight') : $t('theme.toDark')}
 	onclick={toggleTheme}
 >
-	{#if currentTheme() === 'dark'}<span class="inline-flex items-center gap-1">
-			<Sun size={14} />ライト
-		</span>{:else}<span class="inline-flex items-center gap-1"><Moon size={14} />ダーク</span>{/if}
+	{#if currentTheme() === 'dark'}
+		<Sun size={15} aria-hidden="true" />
+		<span class="hidden sm:inline">{$t('theme.light')}</span>
+	{:else}
+		<Moon size={15} aria-hidden="true" />
+		<span class="hidden sm:inline">{$t('theme.dark')}</span>
+	{/if}
 </button>

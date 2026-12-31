@@ -33,7 +33,7 @@
 						<div
 							{...props}
 							transition:fade={{ duration: 120 }}
-							class="z-50 max-h-[70dvh] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-outline-variant bg-surface text-on-surface shadow-lg {contentClass}"
+							class="z-50 max-h-[70dvh] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-outline-variant/80 bg-surface text-on-surface shadow-lg {contentClass}"
 							aria-label={label}
 						>
 							{@render children()}

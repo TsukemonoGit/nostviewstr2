@@ -24,31 +24,29 @@
 <SidePanel label={$t('listEdit.title')} {onclose}>
 	<PanelHeader title={$t('listEdit.title')} {onclose} />
 
-	<p class="mt-2 text-xs text-on-surface-variant">
-		kind {draft.kind}{#if draft.identifier}· identifier: {draft.identifier}{/if}
-	</p>
+	<div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-on-surface-variant">
+		<span class="rounded-full bg-surface-container px-2.5 py-0.5 font-medium">
+			kind {draft.kind}
+		</span>
+		{#if draft.identifier}
+			<span class="max-w-full truncate rounded-full bg-surface-container px-2.5 py-0.5 font-medium">
+				{draft.identifier}
+			</span>
+		{/if}
+	</div>
 
 	<div class="mt-3 space-y-2">
 		<label class="block text-xs">
 			{$t('listEdit.name')}
-			<input
-				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				bind:value={title}
-			/>
+			<input class="mt-0.5 field-input" bind:value={title} />
 		</label>
 		<label class="block text-xs">
 			{$t('listEdit.description')}
-			<textarea
-				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				rows="4"
-				bind:value={description}></textarea>
+			<textarea class="mt-0.5 field-input" rows="4" bind:value={description}></textarea>
 		</label>
 		<label class="block text-xs">
 			{$t('listEdit.image')}
-			<input
-				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				bind:value={image}
-			/>
+			<input class="mt-0.5 field-input" bind:value={image} />
 		</label>
 		{#if image}
 			<img src={image} alt="" class="h-16 w-16 rounded object-cover" />

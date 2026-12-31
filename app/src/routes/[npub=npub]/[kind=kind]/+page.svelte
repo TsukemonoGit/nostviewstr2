@@ -2,7 +2,7 @@
 <!-- kindページはその場でリストを切り替えて表示する。
      identifierページは共有用URLで、ここからの移動先ではない（旧版と同じ） -->
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import { ChevronDown, FolderOpen, LoaderCircle } from '@lucide/svelte';
 	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
@@ -64,37 +64,53 @@
 </script>
 
 {#snippet listNav()}
-	<p>{lists.length}件</p>
+	<div class="mb-3 flex items-center justify-between gap-2">
+		<h2 class="text-sm font-semibold text-on-surface-variant">{$t('list.navTitle')}</h2>
+		<span
+			class="rounded-full bg-surface-container px-2 py-0.5 text-xs font-medium text-on-surface-variant"
+		>
+			{$t('list.listCount', { count: lists.length })}
+		</span>
+	</div>
 	<ul class="space-y-2">
 		{#each lists as { identifier, list } (identifier)}
 			<li>
 				<button
 					type="button"
-					class="w-full text-left"
+					class="w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 					aria-pressed={selectedList?.id === list.id}
 					onclick={() => selectList(identifier)}
 				>
-					<ListSummaryCard {list} />
+					<ListSummaryCard {list} selected={selectedList?.id === list.id} />
 				</button>
 			</li>
 		{/each}
 	</ul>
 {/snippet}
 
-<div class="mx-auto max-w-[82rem] px-4 py-4">
-	<p>pubkey: {data.pubkey}</p>
-	<p>relays: {data.relays.join(', ')}</p>
-	<p>kind: {data.kind}</p>
-
+<div class="mx-auto w-full max-w-[88rem] px-4 py-5 sm:px-6 sm:py-8">
 	{#if $lists$ === undefined}
-		<p>読み込み中…</p>
+		<div
+			class="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-on-surface-variant"
+		>
+			<LoaderCircle size={28} class="animate-spin text-primary" aria-hidden="true" />
+			<p class="text-sm">{$t('list.loading')}</p>
+		</div>
 	{:else if lists.length === 0}
-		<p>まだ何も届いてない</p>
+		<div
+			class="mx-auto mt-8 max-w-md rounded-2xl border border-dashed border-outline-variant bg-surface/70 p-8 text-center"
+		>
+			<FolderOpen size={36} class="mx-auto text-on-surface-variant" aria-hidden="true" />
+			<h2 class="mt-3 text-base font-bold">{$t('list.emptyTitle')}</h2>
+			<p class="mt-1 text-sm text-on-surface-variant">{$t('list.emptyHint')}</p>
+		</div>
 	{:else}
-		<div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+		<div
+			class="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-6 xl:grid-cols-[18rem_minmax(0,1fr)]"
+		>
 			<nav
-				class="hidden lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
-				aria-label="リスト一覧"
+				class="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1 lg:pb-4"
+				aria-label={$t('list.navTitle')}
 			>
 				{@render listNav()}
 			</nav>
@@ -103,12 +119,14 @@
 				{#if lists.length > 1 && selectedList}
 					<button
 						type="button"
-						class="mb-2 w-full text-left lg:hidden"
+						class="mb-3 w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
 						aria-haspopup="dialog"
 						onclick={() => (sheetOpen = true)}
 					>
-						<span class="inline-flex items-center gap-1 text-sm text-on-surface-variant">
-							リストを切り替える<ChevronDown size={14} />
+						<span
+							class="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant"
+						>
+							{$t('list.switchList')}<ChevronDown size={14} aria-hidden="true" />
 						</span>
 						<ListSummaryCard list={selectedList} />
 					</button>
@@ -124,7 +142,7 @@
 		</div>
 
 		{#if sheetOpen && !desktop.current}
-			<SidePanel label="リスト一覧" onclose={() => (sheetOpen = false)}>
+			<SidePanel label={$t('list.navTitle')} onclose={() => (sheetOpen = false)}>
 				{@render listNav()}
 			</SidePanel>
 		{/if}

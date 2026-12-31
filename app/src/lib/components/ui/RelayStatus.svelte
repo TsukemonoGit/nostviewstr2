@@ -78,63 +78,66 @@
 		{#if state === 'error'}
 			<button
 				type="button"
+				class="icon-button h-7 w-7"
 				aria-label={$t('relayStatus.reconnect')}
 				onclick={() => reconnectRelay(url)}
 			>
-				<RefreshCcw size={14} />
+				<RefreshCcw size={14} aria-hidden="true" />
 			</button>
 		{/if}
 		{#if removable}
-			<button type="button" aria-label={$t('relayStatus.remove')} onclick={() => remove(url)}>
-				<Trash2 size={14} />
+			<button
+				type="button"
+				class="icon-button h-7 w-7"
+				aria-label={$t('relayStatus.remove')}
+				onclick={() => remove(url)}
+			>
+				<Trash2 size={14} aria-hidden="true" />
 			</button>
 		{/if}
 	</li>
 {/snippet}
 
-<div class="fixed top-3 right-28 z-50">
-	<Popover
-		label={$t('relayStatus.title')}
-		triggerClass="flex items-end gap-0.5 rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs text-on-surface shadow-sm hover:bg-surface-container"
-	>
-		{#snippet trigger()}
-			<RadioTower size={16} class={iconColor} />
-			{#if viewerRelays.urls.length > 0}<Plus size={12} />{/if}
-			<div class="text-xs font-bold text-red-500">{errorCount !== 0 ? errorCount : ''}</div>
-		{/snippet}
-		<h2 class="font-bold">{$t('relayStatus.title')}</h2>
+<Popover
+	label={$t('relayStatus.title')}
+	triggerClass="inline-flex h-9 items-center justify-center gap-1 rounded-full border border-outline-variant/70 bg-surface px-2.5 text-on-surface shadow-xs transition hover:bg-surface-container"
+>
+	{#snippet trigger()}
+		<RadioTower size={16} class={iconColor} aria-hidden="true" />
+		{#if viewerRelays.urls.length > 0}<Plus size={12} aria-hidden="true" />{/if}
+		<div class="text-xs font-bold text-error">{errorCount !== 0 ? errorCount : ''}</div>
+	{/snippet}
+	<h2 class="font-bold">{$t('relayStatus.title')}</h2>
 
-		<h3 class="mt-3 text-xs font-bold text-on-surface-variant">{$t('relayStatus.userRelays')}</h3>
-		<ul class="mt-1 space-y-1">
-			{#each baseUrls as url (url)}
-				{@render relayItem(url, false)}
-			{/each}
-		</ul>
+	<h3 class="mt-3 text-xs font-semibold text-on-surface-variant">{$t('relayStatus.userRelays')}</h3>
+	<ul class="mt-1 space-y-1">
+		{#each baseUrls as url (url)}
+			{@render relayItem(url, false)}
+		{/each}
+	</ul>
 
-		<h3 class="mt-4 text-xs font-bold text-on-surface-variant">{$t('relayStatus.viewerRelays')}</h3>
-		<ul class="mt-1 space-y-1">
-			{#each viewerRelays.urls as url (url)}
-				{@render relayItem(url, true)}
-			{/each}
-		</ul>
+	<h3 class="mt-4 text-xs font-semibold text-on-surface-variant">
+		{$t('relayStatus.viewerRelays')}
+	</h3>
+	<ul class="mt-1 space-y-1">
+		{#each viewerRelays.urls as url (url)}
+			{@render relayItem(url, true)}
+		{/each}
+	</ul>
 
-		<div class="mt-3 flex gap-1">
-			<input
-				class="min-w-0 flex-1 rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				placeholder="wss://..."
-				bind:value={input}
-				onkeydown={(e) => e.key === 'Enter' && add()}
-			/>
-			<button
-				type="button"
-				class="rounded bg-primary px-3 py-1 text-sm text-on-primary"
-				onclick={add}
-			>
-				{$t('relayStatus.add')}
-			</button>
-		</div>
-		{#if invalid}
-			<p class="mt-1 text-xs text-red-500">{$t('relayStatus.invalid')}</p>
-		{/if}
-	</Popover>
-</div>
+	<div class="mt-3 flex gap-1.5">
+		<input
+			class="field-input min-w-0 flex-1"
+			placeholder="wss://..."
+			aria-label="relay URL"
+			bind:value={input}
+			onkeydown={(e) => e.key === 'Enter' && add()}
+		/>
+		<button type="button" class="btn-primary" onclick={add}>
+			{$t('relayStatus.add')}
+		</button>
+	</div>
+	{#if invalid}
+		<p class="mt-1 text-xs text-error">{$t('relayStatus.invalid')}</p>
+	{/if}
+</Popover>

@@ -56,34 +56,32 @@
 	}
 </script>
 
-<div class="fixed top-3 right-52 z-50">
-	<Popover
-		label={$t('settings.title')}
-		triggerClass="rounded-full border border-outline-variant bg-surface p-1.5 text-on-surface shadow-sm hover:bg-surface-container"
-	>
-		{#snippet trigger()}
-			<Settings size={16} />
-		{/snippet}
-		<h2 class="font-bold">{$t('settings.title')}</h2>
+<Popover
+	label={$t('settings.title')}
+	triggerClass="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/70 bg-surface text-on-surface shadow-xs transition hover:bg-surface-container"
+>
+	{#snippet trigger()}
+		<Settings size={16} aria-hidden="true" />
+	{/snippet}
+	<h2 class="font-bold">{$t('settings.title')}</h2>
 
-		<label class="mt-3 block text-xs text-on-surface-variant">
-			{$t('settings.openInTemplate')}
-			<input
-				class="mt-1 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				bind:value={template}
-				placeholder={DEFAULT_OPEN_IN_URL_TEMPLATE}
-				onkeydown={(e) => e.key === 'Enter' && save()}
-			/>
-		</label>
-		<p class="mt-1 text-xs text-on-surface-variant">{$t('settings.openInHint')}</p>
-		{#if invalid}
-			<p class="mt-1 text-xs text-error">{$t('settings.invalid')}</p>
-		{:else if storageFailed}
-			<p class="mt-1 text-xs text-error">{$t('settings.storageFailed')}</p>
-		{/if}
-		<div class="mt-3 flex gap-2">
-			<button type="button" class="btn-primary" onclick={save}>{$t('settings.save')}</button>
-			<button type="button" class="btn-compact" onclick={reset}>{$t('settings.reset')}</button>
-		</div>
-	</Popover>
-</div>
+	<label class="mt-3 block text-xs text-on-surface-variant">
+		{$t('settings.openInTemplate')}
+		<input
+			class="mt-1 field-input"
+			bind:value={template}
+			placeholder={DEFAULT_OPEN_IN_URL_TEMPLATE}
+			onkeydown={(e) => e.key === 'Enter' && save()}
+		/>
+	</label>
+	<p class="mt-1 text-xs text-on-surface-variant">{$t('settings.openInHint')}</p>
+	{#if invalid}
+		<p class="mt-1 text-xs text-error">{$t('settings.invalid')}</p>
+	{:else if storageFailed}
+		<p class="mt-1 text-xs text-error">{$t('settings.storageFailed')}</p>
+	{/if}
+	<div class="mt-3 flex gap-2">
+		<button type="button" class="btn-primary" onclick={save}>{$t('settings.save')}</button>
+		<button type="button" class="btn-compact" onclick={reset}>{$t('settings.reset')}</button>
+	</div>
+</Popover>

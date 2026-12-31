@@ -44,11 +44,7 @@
 					: labels[i - 1]
 						? $t(labels[i - 1])
 						: $t('tagEdit.element', { index: i })}
-				<input
-					class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-					bind:value={fields[i]}
-					disabled={i === 0}
-				/>
+				<input class="mt-0.5 field-input" bind:value={fields[i]} disabled={i === 0} />
 			</label>
 		{/each}
 	</div>

@@ -32,23 +32,25 @@
 </script>
 
 <div
-	class="flex flex-wrap items-center gap-2 border-t border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface"
+	class="border-t border-outline-variant/70 bg-surface/95 text-sm text-on-surface shadow-[0_-8px_24px_rgb(0_0_0/0.12)] backdrop-blur"
 >
-	<span class="flex-1">{$t('unsaved.message')}</span>
-	<button
-		type="button"
-		class="btn-compact"
-		disabled={publishing || !canPublish}
-		onclick={onpublish}
-	>
-		{publishLabel}
-	</button>
-	<button
-		type="button"
-		class="btn-compact"
-		disabled={publishing || discardDisabled}
-		onclick={ondiscard}
-	>
-		{$t('unsaved.discard')}
-	</button>
+	<div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-4 py-2.5">
+		<span class="flex-1 font-medium">{$t('unsaved.message')}</span>
+		<button
+			type="button"
+			class="btn-compact"
+			disabled={publishing || !canPublish}
+			onclick={onpublish}
+		>
+			{publishLabel}
+		</button>
+		<button
+			type="button"
+			class="btn-compact"
+			disabled={publishing || discardDisabled}
+			onclick={ondiscard}
+		>
+			{$t('unsaved.discard')}
+		</button>
+	</div>
 </div>

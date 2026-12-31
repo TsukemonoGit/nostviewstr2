@@ -28,10 +28,10 @@
 	} = $props();
 </script>
 
-<div class="flex items-start gap-2 rounded {moving ? 'outline-2 outline-primary' : ''}">
+<div class="flex items-start gap-2 rounded-2xl {moving ? 'outline-2 outline-primary' : ''}">
 	<input
 		type="checkbox"
-		class="mt-2"
+		class="mt-3.5 h-4 w-4 shrink-0 accent-primary"
 		checked={selected}
 		onchange={(event) => {
 			// 権限チェックで編集がブロックされた場合、ブラウザが切り替えた見た目を元に戻す。
@@ -44,9 +44,9 @@
 	<div class="min-w-0 flex-1">
 		{@render children()}
 	</div>
-	<div class="flex shrink-0 gap-1">
-		<button type="button" class="btn-compact" aria-label={$t('tagEdit.title')} onclick={onedit}>
-			<Pencil size={14} />
+	<div class="flex shrink-0 flex-col gap-1 sm:flex-row sm:items-center">
+		<button type="button" class="icon-button" aria-label={$t('tagEdit.title')} onclick={onedit}>
+			<Pencil size={15} aria-hidden="true" />
 		</button>
 		<CardMenu {tag} {onmove} {ondelete} />
 	</div>

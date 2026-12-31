@@ -1,15 +1,23 @@
 <!-- src/routes/[naddr=naddr]/+page.svelte -->
 <script lang="ts">
+	import { FolderOpen, LoaderCircle } from '@lucide/svelte';
+	import { t } from '@konemono/svelte5-i18n';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
+	import { bootstrapRelays } from '#lib/nostr/relays.ts';
 	import { subscribeForward, watchRelayList } from '#lib/nostr/rx-nostr.ts';
-	import { testRelays } from '#lib/vitest-examples/constants.ts';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	// [npub]配下ではないので、kind 10002の監視もここで始める
-	$effect(() => watchRelayList(data.address.pubkey, testRelays));
+	// [npub]配下ではないので、kind 10002の監視もここで始める。
+	// naddrにリレーのヒントがあればそれを、なければ既定のリレーを使う
+	$effect(() =>
+		watchRelayList(
+			data.address.pubkey,
+			data.address.relays?.length ? data.address.relays : bootstrapRelays
+		)
+	);
 
 	const filter = $derived({
 		authors: [data.address.pubkey],
@@ -28,14 +36,22 @@
 	const list = $derived($lists$?.[0]);
 </script>
 
-<h1>naddr</h1>
-<p>pubkey: {data.address.pubkey}</p>
-<p>kind: {data.address.kind}</p>
-<p>identifier: {data.address.identifier || '(なし)'}</p>
-<p>relays: {data.address.relays?.join(', ') ?? '-'}</p>
-
-{#if !list}
-	<p>まだ届いていない</p>
-{:else}
-	<ListDetail {list} />
-{/if}
+<div class="mx-auto w-full max-w-[88rem] px-4 py-5 sm:px-6 sm:py-8">
+	{#if $lists$ === undefined}
+		<div
+			class="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-on-surface-variant"
+		>
+			<LoaderCircle size={28} class="animate-spin text-primary" aria-hidden="true" />
+			<p class="text-sm">{$t('list.loading')}</p>
+		</div>
+	{:else if !list}
+		<div
+			class="mx-auto mt-8 max-w-md rounded-2xl border border-dashed border-outline-variant bg-surface/70 p-8 text-center"
+		>
+			<FolderOpen size={36} class="mx-auto text-on-surface-variant" aria-hidden="true" />
+			<p class="mt-3 text-sm text-on-surface-variant">{$t('list.notFound')}</p>
+		</div>
+	{:else}
+		<ListDetail {list} />
+	{/if}
+</div>

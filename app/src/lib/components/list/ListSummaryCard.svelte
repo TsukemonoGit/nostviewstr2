@@ -5,7 +5,11 @@
 	import type { Event as NostrEvent } from 'nostr-tools';
 	import { isMetadataTag } from '#lib/list/draft.svelte.ts';
 
-	let { list, href }: { list: NostrEvent; href?: string } = $props();
+	let {
+		list,
+		href,
+		selected = false
+	}: { list: NostrEvent; href?: string; selected?: boolean } = $props();
 
 	const identifier = $derived(getReplaceableIdentifier(list));
 	const title = $derived(getTagValue(list, 'title'));
@@ -15,10 +19,14 @@
 	const tagCount = $derived(list.tags.filter((tag) => !isMetadataTag(tag[0])).length);
 </script>
 
-<article class="rounded-lg border border-outline-variant bg-surface p-3">
+<article
+	class="rounded-xl border p-3.5 transition {selected
+		? 'border-primary bg-primary-container/40 ring-2 ring-primary/20'
+		: 'border-outline-variant/70 bg-surface hover:border-outline hover:shadow-sm'}"
+>
 	<div class="flex items-start gap-3">
 		{#if picture}
-			<img src={picture} alt="" class="h-12 w-12 shrink-0 rounded object-cover" />
+			<img src={picture} alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover" />
 		{/if}
 		<div class="min-w-0 flex-1">
 			<p class="truncate font-semibold">
@@ -32,12 +40,17 @@
 			{#if description}
 				<p class="line-clamp-2 text-sm text-on-surface-variant">{description}</p>
 			{/if}
-			<p class="truncate text-xs text-on-surface-variant">
-				{#if identifier}identifier: {identifier} ·
+			<div class="mt-2 flex flex-wrap items-center gap-1 text-xs text-on-surface-variant">
+				{#if identifier}
+					<span class="max-w-full truncate rounded-full bg-surface-container px-2 py-0.5">
+						{identifier}
+					</span>
 				{/if}
-				{$t('list.tagCount', { count: tagCount })} ·
-				{new Date(list.created_at * 1000).toLocaleString('ja-JP')}
-			</p>
+				<span class="rounded-full bg-surface-container px-2 py-0.5">
+					{$t('list.tagCount', { count: tagCount })}
+				</span>
+				<span class="px-0.5">{new Date(list.created_at * 1000).toLocaleString('ja-JP')}</span>
+			</div>
 		</div>
 	</div>
 </article>

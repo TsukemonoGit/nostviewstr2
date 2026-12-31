@@ -15,7 +15,15 @@
 		"privateRetry": "Retry",
 		"privateLoginRequired": "Log in to view private tags",
 		"privateNotOwner": "Private tags can only be viewed by the list author",
-		"switchDiscardConfirm": "Discard unsaved changes and switch?"
+		"switchDiscardConfirm": "Discard unsaved changes and switch?",
+		"navTitle": "Lists",
+		"listCount": "{count}",
+		"loading": "Loading lists…",
+		"emptyTitle": "No lists yet",
+		"emptyHint": "No lists for this account have arrived yet. Waiting for relays.",
+		"notFound": "List not found",
+		"redirecting": "Opening list…",
+		"switchList": "Switch list"
 	},
 	"tagEdit": {
 		"title": "Edit tag",
@@ -27,6 +35,38 @@
 		"delete": "Delete",
 		"element": "Element {index}",
 		"moveUnavailable": "Cannot move while private tags are not decrypted"
+	},
+	"tagAdd": {
+		"title": "Add tag",
+		"type": "Tag type",
+		"optional": "optional",
+		"none": "none",
+		"add": "Add",
+		"addNote": "(Added to draft)",
+		"types": {
+			"p": "User (p)",
+			"e": "Event (e)",
+			"a": "Address (a)",
+			"t": "Hashtag (t)",
+			"word": "Word (word)",
+			"relay": "Relay (relay)",
+			"r": "Reference link (r)",
+			"group": "Group (group)",
+			"emoji": "Emoji (emoji)",
+			"server": "Server (server)"
+		},
+		"errors": {
+			"required": "Fill in the required fields",
+			"invalidPubkey": "Enter a valid npub / nprofile / pubkey",
+			"invalidEventId": "Enter a valid note / nevent / event ID",
+			"invalidAddress": "Enter a valid naddr or kind:pubkey:identifier",
+			"invalidRelayUrl": "Enter a valid relay URL (ws:// or wss://)",
+			"invalidReadWrite": "Enter read or write",
+			"invalidEmojiName": "Only letters, digits, underscores and hyphens are allowed",
+			"invalidEmojiUrl": "Enter a valid image URL",
+			"invalidServerUrl": "Enter a valid URL (http:// or https://)",
+			"duplicate": "The same tag already exists"
+		}
 	},
 	"tagField": {
 		"pubkey": "pubkey",
@@ -82,7 +122,6 @@
 		"selectAll": "Select all",
 		"move": "Move",
 		"delete": "Delete",
-		"more": "More actions",
 		"execute": "Execute"
 	},
 	"selectionPanel": {
@@ -110,7 +149,6 @@
 		"done": "Published",
 		"partial": "Published ({ok}/{total} relays succeeded)",
 		"allFailed": "Could not publish",
-		"close": "Close",
 		"relayOk": "OK",
 		"relayRejected": "Rejected",
 		"relayTimeout": "No response",
@@ -171,5 +209,18 @@
 	},
 	"toast": {
 		"region": "Notifications"
+	},
+	"app": {
+		"title": "Nosutobiu",
+		"nextGen": "Next Gen"
+	},
+	"theme": {
+		"toLight": "Switch to light theme",
+		"toDark": "Switch to dark theme",
+		"light": "Light",
+		"dark": "Dark"
+	},
+	"event": {
+		"title": "Event"
 	}
 }

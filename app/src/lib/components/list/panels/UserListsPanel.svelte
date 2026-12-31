@@ -83,7 +83,7 @@
 
 <SidePanel label={$t('userLists.title')} {returnTo} {onclose}>
 	<PanelHeader title={$t('userLists.title')} {onclose} />
-	<p class="mt-3 text-xs break-all text-on-surface-variant">{pubkey}</p>
+	<p class="mt-1 text-xs break-all text-on-surface-variant">{npub}</p>
 	{#if $lists$ === undefined}
 		<p class="mt-3 text-sm text-on-surface-variant">{$t('userLists.loading')}</p>
 	{:else if lists.length === 0}

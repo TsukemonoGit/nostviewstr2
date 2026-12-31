@@ -55,7 +55,10 @@ function rows(): HTMLElement[] {
 }
 
 function rowWords(): string[] {
-	return rows().map((li) => li.textContent?.match(/word\s*\/?\s*(\w+)/)?.[1] ?? '');
+	// wordタグカードのヘッダーは単語だけを表示する（生のタグは展開時に出す）
+	return rows().map(
+		(li) => li.querySelector<HTMLElement>('article > div > span')?.textContent?.trim() ?? ''
+	);
 }
 
 function checkbox(index: number) {
@@ -231,7 +234,8 @@ describe('ListDetail.svelte 複数選択', () => {
 		checkbox(0).click();
 		checkbox(1).click();
 		await page.getByRole('button', { name: '実行' }).click();
-		await page.getByRole('button', { name: '削除' }).click();
+		// テストランナーの下部ドックが重なる環境でも操作できるようDOMのclickを使う
+		(page.getByRole('button', { name: '削除' }).element() as HTMLButtonElement).click();
 
 		await expect.poll(() => rowWords()).toEqual(['gamma']);
 		await expect.poll(() => dockText()).not.toContain('件選択中');
@@ -243,7 +247,7 @@ describe('ListDetail.svelte 複数選択', () => {
 		checkbox(0).click();
 		checkbox(2).click();
 		await page.getByRole('button', { name: '実行' }).click();
-		await page.getByRole('button', { name: '移動' }).click();
+		(page.getByRole('button', { name: '移動' }).element() as HTMLButtonElement).click();
 		await expect.element(page.getByRole('dialog', { name: '2件を移動' })).toBeVisible();
 		await page.getByRole('button', { name: 'プライベートへ移す' }).click();
 
@@ -261,7 +265,7 @@ describe('ListDetail.svelte 複数選択', () => {
 		checkbox(0).click();
 		checkbox(2).click();
 		await page.getByRole('button', { name: '実行' }).click();
-		await page.getByRole('button', { name: '移動' }).click();
+		(page.getByRole('button', { name: '移動' }).element() as HTMLButtonElement).click();
 		await expect.element(page.getByRole('dialog', { name: '2件を移動' })).toBeVisible();
 		await page.getByRole('button', { name: '選択した2件をまとめて並べ替える' }).click();
 		await page.getByRole('button', { name: '末尾に差し込む' }).click();

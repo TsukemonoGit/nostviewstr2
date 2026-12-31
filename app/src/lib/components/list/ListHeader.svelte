@@ -72,28 +72,48 @@
 	]);
 </script>
 
-<header class="flex items-start gap-3">
-	{#if draft.image}
-		<img src={draft.image} alt="" class="h-16 w-16 shrink-0 rounded object-cover" />
-	{/if}
-	<div class="min-w-0 flex-1">
-		<h2 class="truncate text-xl font-bold">
-			{draft.title || draft.identifier || `kind ${draft.kind}`}
-		</h2>
-		{#if draft.description}
-			<p class="text-sm text-body">{draft.description}</p>
+<header class="surface-card p-4 sm:p-5">
+	<div class="flex items-start gap-3 sm:gap-4">
+		{#if draft.image}
+			<img
+				src={draft.image}
+				alt=""
+				class="h-16 w-16 shrink-0 rounded-xl object-cover shadow-sm sm:h-20 sm:w-20"
+			/>
 		{/if}
-		<p class="text-xs text-on-surface-variant">
-			kind {draft.kind}
-			{#if draft.identifier}· identifier: {draft.identifier}{/if}
-			·
-			{#if tagCount === null}
-				<span title={$t('list.tagCountUnknownHint')}>{$t('list.tagCountUnknown')}</span>
-				<span class="sr-only">{$t('list.tagCountUnknownHint')}</span>
-			{:else}
-				<span>{$t('list.tagCount', { count: tagCount })}</span>
+		<div class="min-w-0 flex-1">
+			<h2 class="truncate text-xl font-bold tracking-tight sm:text-2xl">
+				{draft.title || draft.identifier || `kind ${draft.kind}`}
+			</h2>
+			{#if draft.description}
+				<p class="mt-1.5 text-sm text-body text-on-surface-variant">{draft.description}</p>
 			{/if}
-		</p>
+			<div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-on-surface-variant">
+				<span class="rounded-full bg-surface-container px-2.5 py-0.5 font-medium">
+					kind {draft.kind}
+				</span>
+				{#if draft.identifier}
+					<span
+						class="max-w-full truncate rounded-full bg-surface-container px-2.5 py-0.5 font-medium"
+					>
+						{draft.identifier}
+					</span>
+				{/if}
+				{#if tagCount === null}
+					<span
+						class="rounded-full bg-surface-container px-2.5 py-0.5 font-medium"
+						title={$t('list.tagCountUnknownHint')}
+					>
+						{$t('list.tagCountUnknown')}
+					</span>
+					<span class="sr-only">{$t('list.tagCountUnknownHint')}</span>
+				{:else}
+					<span class="rounded-full bg-surface-container px-2.5 py-0.5 font-medium">
+						{$t('list.tagCount', { count: tagCount })}
+					</span>
+				{/if}
+			</div>
+		</div>
+		<Menu label={$t('listMenu.title')} {sections} />
 	</div>
-	<Menu label={$t('listMenu.title')} {sections} />
 </header>

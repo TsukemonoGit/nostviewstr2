@@ -15,7 +15,15 @@
 		"privateRetry": "再試行",
 		"privateLoginRequired": "ログインするとプライベートタグを表示できます",
 		"privateNotOwner": "このリストの作者ではないため、プライベートタグは表示できません",
-		"switchDiscardConfirm": "未保存の変更を破棄して切り替えますか？"
+		"switchDiscardConfirm": "未保存の変更を破棄して切り替えますか？",
+		"navTitle": "リスト一覧",
+		"listCount": "{count}件",
+		"loading": "リストを読み込んでいます…",
+		"emptyTitle": "リストがまだありません",
+		"emptyHint": "このアカウントのリストがまだ届いていません。リレーからの取得を待っています。",
+		"notFound": "リストが見つかりませんでした",
+		"redirecting": "リストを開いています…",
+		"switchList": "リストを切り替える"
 	},
 	"tagEdit": {
 		"title": "タグ編集",
@@ -27,6 +35,38 @@
 		"delete": "削除",
 		"element": "要素{index}",
 		"moveUnavailable": "プライベートタグが未復号のため移動できません"
+	},
+	"tagAdd": {
+		"title": "タグを追加",
+		"type": "タグの種類",
+		"optional": "任意",
+		"none": "なし",
+		"add": "追加",
+		"addNote": "(下書きに追加）",
+		"types": {
+			"p": "ユーザー (p)",
+			"e": "イベント (e)",
+			"a": "アドレス (a)",
+			"t": "ハッシュタグ (t)",
+			"word": "ワード (word)",
+			"relay": "リレー (relay)",
+			"r": "参照リンク (r)",
+			"group": "グループ (group)",
+			"emoji": "絵文字 (emoji)",
+			"server": "サーバー (server)"
+		},
+		"errors": {
+			"required": "必須項目を入力してください",
+			"invalidPubkey": "有効なnpub / nprofile / pubkeyを入力してください",
+			"invalidEventId": "有効なnote / nevent / イベントIDを入力してください",
+			"invalidAddress": "有効なnaddrまたは kind:pubkey:identifier を入力してください",
+			"invalidRelayUrl": "有効なリレーURL（ws:// または wss://）を入力してください",
+			"invalidReadWrite": "read または write を入力してください",
+			"invalidEmojiName": "英数字・アンダースコア・ハイフンのみ使えます",
+			"invalidEmojiUrl": "有効な画像URLを入力してください",
+			"invalidServerUrl": "有効なURL（http:// または https://）を入力してください",
+			"duplicate": "同じタグがすでにあります"
+		}
 	},
 	"tagField": {
 		"pubkey": "pubkey",
@@ -82,8 +122,7 @@
 		"selectAll": "すべて選択",
 		"move": "移動",
 		"delete": "削除",
-		"execute": "実行",
-		"more": "その他の操作"
+		"execute": "実行"
 	},
 	"selectionPanel": {
 		"title": "選択中のタグ",
@@ -110,7 +149,6 @@
 		"done": "書き込みました",
 		"partial": "書き込みました（{ok}/{total} 件のリレーで成功）",
 		"allFailed": "書き込めませんでした",
-		"close": "閉じる",
 		"relayOk": "成功",
 		"relayRejected": "拒否",
 		"relayTimeout": "応答なし",
@@ -171,5 +209,18 @@
 	},
 	"toast": {
 		"region": "通知"
+	},
+	"app": {
+		"title": "のすとびうあ",
+		"nextGen": "Next Gen"
+	},
+	"theme": {
+		"toLight": "ライトテーマに切り替え",
+		"toDark": "ダークテーマに切り替え",
+		"light": "ライト",
+		"dark": "ダーク"
+	},
+	"event": {
+		"title": "イベント"
 	}
 }

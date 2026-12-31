@@ -31,9 +31,7 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
 		bind:ref={button}
-		class={trigger
-			? 'min-w-0 flex-1 text-left'
-			: 'rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container'}
+		class={trigger ? 'min-w-0 flex-1 text-left' : 'icon-button'}
 		aria-label={label}
 	>
 		{#if trigger}{@render trigger()}{:else}<Ellipsis size={16} />{/if}
@@ -53,7 +51,7 @@
 						<div
 							{...props}
 							transition:fade={{ duration: 120 }}
-							class="z-50 w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
+							class="z-50 w-48 rounded-xl border border-outline-variant/80 bg-surface p-1 text-on-surface shadow-lg"
 						>
 							{#each sections as section, si (si)}
 								{#if si > 0}
@@ -67,7 +65,7 @@
 									{/if}
 									{#each section.items as item (item.label)}
 										<DropdownMenu.Item
-											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-surface-container"
+											class="block w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-sm select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-surface-container"
 											disabled={item.disabled}
 											onSelect={() => choose(item)}
 										>

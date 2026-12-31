@@ -3,6 +3,7 @@
 <script lang="ts">
 	import ListHeaderEditPanel from '#lib/components/list/panels/ListHeaderEditPanel.svelte';
 	import TagEditPanel from '#lib/components/list/panels/TagEditPanel.svelte';
+	import TagAddPanel from '#lib/components/list/panels/TagAddPanel.svelte';
 	import MovePanel from '#lib/components/list/panels/MovePanel.svelte';
 	import SelectionPanel from '#lib/components/list/panels/SelectionPanel.svelte';
 	import ProfilePanel from '#lib/components/list/panels/ProfilePanel.svelte';
@@ -31,7 +32,7 @@
 </script>
 
 <!-- PCの右カラム。パネルが閉じていても幅を確保する -->
-<div class="xl:sticky xl:top-4">
+<div class="xl:sticky xl:top-20">
 	{#key panel}
 		{#if panel?.kind === 'listEdit'}
 			<ListHeaderEditPanel draft={editor.draft} onclose={() => editor.closePanel()} />
@@ -42,6 +43,14 @@
 				entry={editingEntry}
 				onclose={() => editor.closePanel()}
 				onsave={(tag: string[]) => void editor.saveEditingTag(tag)}
+			/>
+		{/if}
+
+		{#if panel?.kind === 'add'}
+			<TagAddPanel
+				existingTags={editor.tags.map((entry) => entry.tag)}
+				onclose={() => editor.closePanel()}
+				onadd={(tag: string[]) => void editor.addTag(tag)}
 			/>
 		{/if}
 

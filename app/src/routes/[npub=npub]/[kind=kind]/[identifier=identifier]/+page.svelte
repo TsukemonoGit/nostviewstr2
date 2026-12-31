@@ -1,5 +1,7 @@
 <!-- src/routes/[npub=npub]/[kind=kind]/[identifier=identifier]/+page.svelte -->
 <script lang="ts">
+	import { FolderOpen, LoaderCircle } from '@lucide/svelte';
+	import { t } from '@konemono/svelte5-i18n';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
@@ -23,14 +25,22 @@
 	const list = $derived($lists$?.[0]);
 </script>
 
-<h1>identifier</h1>
-<p>pubkey: {data.pubkey}</p>
-<p>relays: {data.relays.join(', ')}</p>
-<p>kind: {data.kind}</p>
-<p>identifier: {data.identifier}</p>
-
-{#if list === undefined}
-	<p>まだ届いてない</p>
-{:else}
-	<ListDetail {list} />
-{/if}
+<div class="mx-auto w-full max-w-[88rem] px-4 py-5 sm:px-6 sm:py-8">
+	{#if $lists$ === undefined}
+		<div
+			class="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-on-surface-variant"
+		>
+			<LoaderCircle size={28} class="animate-spin text-primary" aria-hidden="true" />
+			<p class="text-sm">{$t('list.loading')}</p>
+		</div>
+	{:else if list === undefined}
+		<div
+			class="mx-auto mt-8 max-w-md rounded-2xl border border-dashed border-outline-variant bg-surface/70 p-8 text-center"
+		>
+			<FolderOpen size={36} class="mx-auto text-on-surface-variant" aria-hidden="true" />
+			<p class="mt-3 text-sm text-on-surface-variant">{$t('list.notFound')}</p>
+		</div>
+	{:else}
+		<ListDetail {list} />
+	{/if}
+</div>

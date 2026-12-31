@@ -116,6 +116,28 @@ describe('ListEditor', () => {
 		expect(editor.panel).toBeNull();
 	});
 
+	it('タグ追加パネルから追加すると表示中のタブの末尾へ入り下書きがdirtyになる', async () => {
+		const editor = new ListEditor(makeList('one'));
+
+		await editor.openAdd();
+		expect(editor.panel).toEqual({ kind: 'add' });
+
+		expect(await editor.addTag(['word', 'added'])).toBe(true);
+		expect(words(editor)).toEqual(['one', 'added']);
+		expect(editor.panel).toBeNull();
+		expect(editor.draft.dirty).toBe(true);
+	});
+
+	it('プライベートタグが未復号の間はタグ追加パネルを開かず追加もしない', async () => {
+		const editor = new ListEditor(makePrivateList('cipher', 'one'));
+		editor.changeTab('private');
+
+		await editor.openAdd();
+		expect(editor.panel).toBeNull();
+		expect(await editor.addTag(['word', 'added'])).toBe(false);
+		expect(editor.tags).toHaveLength(0);
+	});
+
 	it('並べ替えを開始して差し込むと移動モードが終わる', async () => {
 		const editor = new ListEditor(makeList('one', 'two', 'three'));
 		const one = uidOf(editor, 'one');

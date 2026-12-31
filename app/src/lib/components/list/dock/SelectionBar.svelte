@@ -17,18 +17,20 @@
 </script>
 
 <div
-	class="flex flex-wrap items-center gap-1.5 border-t border-outline-variant bg-surface px-2 py-1.5 text-sm text-on-surface shadow-[0_-2px_8px_rgb(0_0_0/0.12)]"
+	class="border-t border-outline-variant/70 bg-surface/95 text-sm text-on-surface shadow-[0_-8px_24px_rgb(0_0_0/0.12)] backdrop-blur"
 >
-	<span class="mr-auto min-w-0 truncate px-1.5 font-medium">
-		{$t('selection.count', { count })}
-	</span>
-	<button type="button" class="btn-compact" onclick={onselectall}>
-		{$t('selection.selectAll')}
-	</button>
-	<button type="button" class="btn-compact" onclick={onclearall}>
-		{$t('selection.clearAll')}
-	</button>
-	<button type="button" class="btn-primary" onclick={(event) => onexecute(event.currentTarget)}>
-		{$t('selection.execute')}
-	</button>
+	<div class="mx-auto flex max-w-3xl flex-wrap items-center gap-1.5 px-4 py-2.5">
+		<span class="mr-auto min-w-0 truncate px-0.5 font-semibold">
+			{$t('selection.count', { count })}
+		</span>
+		<button type="button" class="btn-compact" onclick={onselectall}>
+			{$t('selection.selectAll')}
+		</button>
+		<button type="button" class="btn-compact" onclick={onclearall}>
+			{$t('selection.clearAll')}
+		</button>
+		<button type="button" class="btn-primary" onclick={(event) => onexecute(event.currentTarget)}>
+			{$t('selection.execute')}
+		</button>
+	</div>
 </div>

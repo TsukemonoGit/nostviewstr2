@@ -254,15 +254,18 @@
 </script>
 
 <section
+	class="relative"
 	style:padding-bottom={dockVisible ? `${dockHeight + 24}px` : undefined}
 	style:--dock-height={dockVisible ? `${dockHeight}px` : '0px'}
 >
-	<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-4">
+	<div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-6">
 		<div class="min-w-0">
 			<ListHeader draft={editor.draft} tab={editor.tab} onedit={() => void editor.openListEdit()} />
 
 			<PublicPrivateTabs
 				tab={editor.tab}
+				publicCount={editor.draft.publicTags.length}
+				privateCount={editor.draft.privateTags?.length ?? null}
 				onchange={(next: 'public' | 'private') => editor.changeTab(next)}
 			/>
 

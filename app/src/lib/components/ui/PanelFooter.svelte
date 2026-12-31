@@ -12,9 +12,9 @@
 	} = $props();
 </script>
 
-<div class="mt-4 border-t border-outline-variant pt-3">
+<div class="mt-5 border-t border-outline-variant/70 pt-4">
 	{#if label}
-		<p class="text-sm text-on-surface-variant">{label}</p>
+		<p class="text-xs font-medium text-on-surface-variant">{label}</p>
 	{/if}
 	{@render children()}
 </div>

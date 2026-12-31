@@ -51,6 +51,7 @@ export type PublishOutcome =
 // 右カラムに出すパネル。同時に開くのは1枚だけ
 export type DetailPanel =
 	| { kind: 'edit'; uid: number }
+	| { kind: 'add' }
 	| { kind: 'listEdit' }
 	| { kind: 'move'; uids: number[]; returnTo: HTMLElement | null }
 	| { kind: 'selection'; returnTo: HTMLElement | null }
@@ -716,6 +717,30 @@ export class ListEditor {
 		if (!(await this.#ensureEditable())) return;
 		if (!this.#sameContext(draft, tab)) return;
 		this.panel = { kind: 'listEdit' };
+	}
+
+	// タグ追加パネルを開く。プライベートタブでは復号済みのときだけ追加できる
+	async openAdd() {
+		const draft = this.draft;
+		const tab = this.tab;
+		if (tab === 'private' && draft.privateTags === null) return;
+		if (!(await this.#ensureEditable())) return;
+		if (!this.#sameContext(draft, tab)) return;
+		if (tab === 'private' && draft.privateTags === null) return;
+		this.panel = { kind: 'add' };
+	}
+
+	// 追加パネルの適用。下書きの表示中のタブの末尾へ追加してパネルを閉じる
+	async addTag(tag: string[]): Promise<boolean> {
+		const draft = this.draft;
+		const tab = this.tab;
+		if (tab === 'private' && draft.privateTags === null) return false;
+		if (!(await this.#ensureEditable())) return false;
+		if (!this.#sameContext(draft, tab)) return false;
+		if (tab === 'private' && draft.privateTags === null) return false;
+		this.draft.insertTag(tab, this.tags.length, tag);
+		this.panel = null;
+		return true;
 	}
 
 	async openEdit(uid: number) {

@@ -25,13 +25,15 @@
 	let expanded = $state(false);
 </script>
 
-<article class="rounded-lg border border-outline-variant bg-surface p-3">
+<article
+	class="rounded-xl border border-outline-variant/70 bg-surface p-3 shadow-xs transition hover:border-outline-variant hover:shadow-sm"
+>
 	<div class="flex items-center gap-3">
 		{@render header()}
 		{#if detail}
 			<button
 				type="button"
-				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
+				class="shrink-0 rounded-full border border-outline-variant/70 bg-surface px-2.5 py-1 text-xs text-on-surface-variant transition hover:bg-surface-container hover:text-on-surface"
 				aria-expanded={expanded}
 				onclick={() => (expanded = !expanded)}
 			>
@@ -41,13 +43,13 @@
 	</div>
 
 	{#if children}
-		<div class="mt-2 text-sm {mainClass}">
+		<div class="mt-2.5 text-sm {mainClass}">
 			{@render children()}
 		</div>
 	{/if}
 
 	{#if expanded && detail}
-		<div class="mt-3 space-y-1 text-sm {detailClass}">
+		<div class="mt-3 space-y-1 rounded-lg bg-surface-container-low p-3 text-sm {detailClass}">
 			{@render detail()}
 		</div>
 	{/if}

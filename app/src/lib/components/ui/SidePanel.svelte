@@ -55,11 +55,11 @@
 >
 	<Dialog.Portal disabled={desktop.current}>
 		{#if !desktop.current}
-			<Dialog.Overlay class="fixed inset-0 z-40 bg-black/30" />
+			<Dialog.Overlay class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" />
 		{/if}
 		<Dialog.Content
 			bind:ref={content}
-			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-on-surface shadow-lg xl:static xl:max-h-[70dvh] xl:rounded-xl xl:p-4 xl:pb-4 xl:shadow-none"
+			class="fixed inset-x-0 bottom-0 z-50 max-h-[78dvh] overflow-y-auto rounded-t-2xl border border-outline-variant/80 bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-on-surface shadow-2xl xl:static xl:max-h-[calc(100dvh-6rem)] xl:rounded-2xl xl:p-5 xl:pb-5 xl:shadow-sm"
 			aria-label={label}
 			trapFocus={!desktop.current}
 			preventScroll={!desktop.current}
@@ -67,6 +67,10 @@
 			preventBodyPointerEvents={false}
 			onCloseAutoFocus={handleCloseAutoFocus}
 		>
+			<div
+				class="mx-auto mb-3 h-1 w-10 rounded-full bg-outline-variant xl:hidden"
+				aria-hidden="true"
+			></div>
 			{@render children()}
 		</Dialog.Content>
 	</Dialog.Portal>
