@@ -6,6 +6,7 @@
 	import '#lib/nostr/rx-nostr.ts';
 	import UserSummary from '#lib/components/user/UserSummary.svelte';
 	import TagCardLayout from '#lib/components/tags/TagCardLayout.svelte';
+	import EventBody from '#lib/components/tags/e/EventBody.svelte';
 	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 
 	let {
@@ -36,6 +37,6 @@
 	{/snippet}
 
 	{#if $event$}
-		{$event$.content}
+		<EventBody event={$event$} />
 	{/if}
 </TagCardLayout>

@@ -52,6 +52,7 @@
 		"vitest-browser-svelte": "^3.1.0"
 	},
 	"dependencies": {
+		"@konemono/nostr-content-parser": "^0.8.2",
 		"@konemono/nostr-login": "^1.20.5",
 		"@konemono/svelte5-i18n": "^0.2.3",
 		"@lucide/svelte": "^1.96.0",
