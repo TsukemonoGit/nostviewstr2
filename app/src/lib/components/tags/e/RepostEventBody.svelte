@@ -4,5 +4,4 @@
 	let { event }: { event: NostrEvent } = $props();
 </script>
 
-{event.kind}
 {event.content}
