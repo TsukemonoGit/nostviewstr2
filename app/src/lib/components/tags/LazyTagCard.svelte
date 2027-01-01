@@ -4,14 +4,19 @@
 
 	let {
 		tag,
-		onmenuaction
+		onmenuaction,
+		placeholderHeight,
+		onheight
 	}: {
 		tag: string[];
 		onmenuaction?: (action: TagMenuAction, returnTo: HTMLElement | null) => void;
+		placeholderHeight?: number;
+		onheight?: (height: number) => void;
 	} = $props();
 
 	let container = $state<HTMLDivElement>();
 	let visibleTag = $state<string | null>(null);
+	let cardHeight = $state(0);
 	const needsFetch = $derived(['p', 'e', 'a'].includes(tag[0]));
 	const tagKey = $derived(JSON.stringify(tag));
 
@@ -29,12 +34,21 @@
 		observer.observe(node);
 		return () => observer.disconnect();
 	});
+
+	$effect(() => {
+		if (needsFetch && visibleTag === tagKey && cardHeight > 0) onheight?.(cardHeight);
+	});
 </script>
 
-<div bind:this={container}>
+<div bind:this={container} bind:clientHeight={cardHeight}>
 	{#if !needsFetch || visibleTag === tagKey}
 		<TagCard {tag} {onmenuaction} />
 	{:else}
-		<p class="min-h-10 truncate text-sm text-on-surface-variant">{tag[0]}: {tag[1]}</p>
+		<p
+			class="min-h-10 truncate text-sm text-on-surface-variant"
+			style:min-height={placeholderHeight ? `${placeholderHeight}px` : undefined}
+		>
+			{tag[0]}: {tag[1]}
+		</p>
 	{/if}
 </div>

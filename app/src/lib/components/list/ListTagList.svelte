@@ -3,6 +3,7 @@
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
 	import { tick, untrack } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import LazyTagCard from '#lib/components/tags/LazyTagCard.svelte';
 	import InsertionLine from '#lib/components/list/InsertionLine.svelte';
@@ -26,6 +27,7 @@
 	const moving = $derived(editor.moving);
 	let listElement = $state<HTMLUListElement>();
 	let scrollMargin = $state(0);
+	const cardHeights = new SvelteMap<number, number>();
 
 	const virtualizer = createWindowVirtualizer<HTMLLIElement, number>({
 		count: 0,
@@ -40,6 +42,18 @@
 			return entry?.uid === item.key ? [{ item, entry }] : [];
 		})
 	);
+
+	$effect(() => {
+		const draft = editor.draft;
+		const uids = new Set(
+			[...draft.publicTags, ...(draft.privateTags ?? [])].map((entry) => entry.uid)
+		);
+		untrack(() => {
+			for (const uid of cardHeights.keys()) {
+				if (!uids.has(uid)) cardHeights.delete(uid);
+			}
+		});
+	});
 
 	$effect(() => {
 		const uids = tags.map((entry) => entry.uid);
@@ -160,6 +174,10 @@
 				>
 					<LazyTagCard
 						tag={entry.tag}
+						placeholderHeight={cardHeights.get(entry.uid)}
+						onheight={(height: number) => {
+							if (cardHeights.get(entry.uid) !== height) cardHeights.set(entry.uid, height);
+						}}
 						onmenuaction={(action: TagMenuAction, returnTo: HTMLElement | null) => {
 							editor.openAction(action, returnTo);
 						}}

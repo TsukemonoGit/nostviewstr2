@@ -274,6 +274,14 @@ describe('ListDetail.svelte 複数選択', () => {
 						: -1;
 				})
 				.toBeGreaterThanOrEqual(0);
+			await new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+			);
+			const expandedHeight = firstRow!.getBoundingClientRect().height;
+			const firstBottom = window.scrollY + firstRow!.getBoundingClientRect().bottom;
+			const firstRequests = loader.mock.calls.filter(
+				([pointer]) => 'id' in pointer && pointer.id === ids[0]
+			).length;
 
 			window.scrollTo(0, document.documentElement.scrollHeight);
 			await expect
@@ -282,6 +290,22 @@ describe('ListDetail.svelte 複数選択', () => {
 				)
 				.toBe(true);
 			expect(loader.mock.calls.length).toBeLessThan(50);
+			await expect.poll(() => rows().some((row) => row.dataset.index === '0')).toBe(false);
+
+			window.scrollTo(0, firstBottom + 32);
+			await expect.poll(() => rows().some((row) => row.dataset.index === '0')).toBe(true);
+			const returnedRow = rows().find((row) => row.dataset.index === '0')!;
+			expect(returnedRow.getBoundingClientRect().bottom).toBeLessThan(0);
+			expect(returnedRow.querySelector('article')).toBeNull();
+			expect(Math.abs(returnedRow.getBoundingClientRect().height - expandedHeight)).toBeLessThan(2);
+			expect(
+				loader.mock.calls.filter(([pointer]) => 'id' in pointer && pointer.id === ids[0]).length
+			).toBe(firstRequests);
+
+			window.scrollTo(0, 0);
+			await expect
+				.poll(() => rows().find((row) => row.dataset.index === '0')?.textContent)
+				.toContain('long event content');
 		} finally {
 			eventStore.eventLoader = originalLoader;
 		}

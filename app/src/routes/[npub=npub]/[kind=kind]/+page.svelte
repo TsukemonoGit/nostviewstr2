@@ -89,7 +89,7 @@
 	/>
 {/snippet}
 
-<div class="mx-auto max-w-[82rem] px-4 py-4">
+<div class="mx-auto max-w-384 px-4 py-4">
 	<p>pubkey: {data.pubkey}</p>
 	<p>relays: {data.relays.join(', ')}</p>
 	<p>kind: {data.kind}</p>
