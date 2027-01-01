@@ -113,6 +113,18 @@ describe('publishDraft', () => {
 		vi.unstubAllGlobals();
 	});
 
+	it('存在確認後に書き込み先が変わった場合は署名しない', async () => {
+		const { signEvent } = setupWindow();
+		const { send } = setupRx(['wss://changed.example']);
+		await expect(
+			publishDraft(new ListDraft(makeSource()), {
+				checkedWriteRelays: ['wss://relay-a.example']
+			})
+		).rejects.toThrow('リレー設定が変更されました');
+		expect(signEvent).not.toHaveBeenCalled();
+		expect(send).not.toHaveBeenCalled();
+	});
+
 	it('公開側だけの編集では元のcontentを再利用し、1件以上OKなら成功する', async () => {
 		const { signEvent, encrypt } = setupWindow();
 		const { send, observers } = setupRx();
