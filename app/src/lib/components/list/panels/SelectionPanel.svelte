@@ -6,7 +6,7 @@
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 	import PanelFooter from '#lib/components/ui/PanelFooter.svelte';
-	import TagCard from '#lib/components/tags/TagCard.svelte';
+	import LazyTagCard from '#lib/components/tags/LazyTagCard.svelte';
 
 	let {
 		entries,
@@ -53,7 +53,7 @@
 					}}
 				/>
 				<div class="min-w-0 flex-1">
-					<TagCard tag={entry.tag} />
+					<LazyTagCard tag={entry.tag} />
 				</div>
 				<button
 					type="button"

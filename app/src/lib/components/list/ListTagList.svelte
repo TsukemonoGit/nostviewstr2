@@ -2,7 +2,9 @@
 <!-- 一覧本体。公開/プライベートのタブ切り替えで中身が変わる -->
 <script lang="ts">
 	import { t } from '@konemono/svelte5-i18n';
-	import TagCard from '#lib/components/tags/TagCard.svelte';
+	import { tick, untrack } from 'svelte';
+	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
+	import LazyTagCard from '#lib/components/tags/LazyTagCard.svelte';
 	import InsertionLine from '#lib/components/list/InsertionLine.svelte';
 	import TagRow from '#lib/components/list/TagRow.svelte';
 	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
@@ -22,6 +24,73 @@
 
 	const tags = $derived(editor.tags);
 	const moving = $derived(editor.moving);
+	let listElement = $state<HTMLUListElement>();
+	let scrollMargin = $state(0);
+
+	const virtualizer = createWindowVirtualizer<HTMLLIElement, number>({
+		count: 0,
+		estimateSize: () => 96,
+		overscan: 5,
+		gap: 8,
+		useAnimationFrameWithResizeObserver: true
+	});
+	const visibleRows = $derived(
+		$virtualizer.getVirtualItems().flatMap((item) => {
+			const entry = tags[item.index];
+			return entry?.uid === item.key ? [{ item, entry }] : [];
+		})
+	);
+
+	$effect(() => {
+		const uids = tags.map((entry) => entry.uid);
+		const margin = scrollMargin;
+		untrack(() =>
+			$virtualizer.setOptions({
+				count: uids.length,
+				scrollMargin: margin,
+				getItemKey: (index) => uids[index]
+			})
+		);
+	});
+
+	$effect(() => {
+		const node = listElement;
+		if (!node) return;
+		const update = () => {
+			scrollMargin = node.getBoundingClientRect().top + window.scrollY;
+		};
+		let frame = 0;
+		const scheduleUpdate = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(update);
+		};
+		update();
+		const observer = new ResizeObserver(scheduleUpdate);
+		observer.observe(document.body);
+		if (node.parentElement) observer.observe(node.parentElement);
+		window.addEventListener('resize', scheduleUpdate);
+		return () => {
+			observer.disconnect();
+			cancelAnimationFrame(frame);
+			window.removeEventListener('resize', scheduleUpdate);
+		};
+	});
+
+	function measureRow(node: HTMLLIElement) {
+		const instance = untrack(() => $virtualizer);
+		instance.measureElement(node);
+		return () => instance.measureElement(null);
+	}
+
+	export async function scrollToUid(uid: number): Promise<boolean> {
+		const index = tags.findIndex((entry) => entry.uid === uid);
+		if (index < 0) return false;
+		const reached = await new Promise<boolean>((resolve) => {
+			$virtualizer.scrollToIndex(index, { align: 'center', onSettled: resolve });
+		});
+		await tick();
+		return reached;
+	}
 </script>
 
 {#if editor.tab === 'private' && editor.privateState !== 'ready'}
@@ -57,22 +126,29 @@
 			</button>
 		</div>
 	{/if}
-	<ul class="mt-2 space-y-2">
-		{#each tags as entry, i (entry.uid)}
-			<li>
+	<ul
+		bind:this={listElement}
+		class="relative mt-2"
+		style:height={`${$virtualizer.getTotalSize()}px`}
+	>
+		{#each visibleRows as { item, entry } (item.key)}
+			<li
+				data-index={item.index}
+				aria-posinset={item.index + 1}
+				aria-setsize={tags.length}
+				{@attach measureRow}
+				{@attach rowAttachment(entry.uid)}
+				tabindex="-1"
+				class="absolute left-0 w-full rounded focus:outline-none {highlightUid === entry.uid
+					? 'outline-2 outline-offset-2 outline-primary'
+					: ''}"
+				style:top={`${item.start - scrollMargin}px`}
+			>
 				<InsertionLine
 					active={moving !== null}
 					label={$t('move.insertHere')}
-					oninsert={() => void editor.insertAt(i)}
+					oninsert={() => void editor.insertAt(item.index)}
 				/>
-			</li>
-			<li
-				{@attach rowAttachment(entry.uid)}
-				tabindex="-1"
-				class="rounded focus:outline-none {highlightUid === entry.uid
-					? 'outline-2 outline-offset-2 outline-primary'
-					: ''}"
-			>
 				<TagRow
 					tag={entry.tag}
 					selected={editor.draft.selected.has(entry.uid)}
@@ -82,7 +158,7 @@
 					onedit={() => void editor.openEdit(entry.uid)}
 					ondelete={() => void editor.deleteEntry(entry.uid)}
 				>
-					<TagCard
+					<LazyTagCard
 						tag={entry.tag}
 						onmenuaction={(action: TagMenuAction, returnTo: HTMLElement | null) => {
 							editor.openAction(action, returnTo);
@@ -91,14 +167,12 @@
 				</TagRow>
 			</li>
 		{/each}
-		<li>
-			<InsertionLine
-				active={moving !== null}
-				label={$t('move.insertAtEnd')}
-				oninsert={() => void editor.insertAt(tags.length)}
-			/>
-		</li>
 	</ul>
+	<InsertionLine
+		active={moving !== null}
+		label={$t('move.insertAtEnd')}
+		oninsert={() => void editor.insertAt(tags.length)}
+	/>
 	{#if tags.length === 0}
 		<p class="mt-4 text-sm text-on-surface-variant">{$t('list.empty')}</p>
 	{/if}
