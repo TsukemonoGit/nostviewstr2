@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function props(tag: string[]) {
-	return { tag, onmove: vi.fn(), ondelete: vi.fn() };
+	return { tag, onmove: vi.fn(), ondelete: vi.fn(), onedit: vi.fn() };
 }
 
 describe('CardMenu.svelte', () => {
@@ -48,5 +48,14 @@ describe('CardMenu.svelte', () => {
 		await page.getByRole('button', { name: 'メニュー' }).click();
 
 		await expect.element(page.getByRole('menuitem', { name: 'naddrをコピー' })).toBeEnabled();
+	});
+
+	it('編集メニューから編集操作を実行する', async () => {
+		const p = props(['t', 'nostr']);
+		await render(CardMenu, p);
+
+		await page.getByRole('button', { name: 'メニュー' }).click();
+		await page.getByRole('menuitem', { name: '編集' }).click();
+		expect(p.onedit).toHaveBeenCalledOnce();
 	});
 });

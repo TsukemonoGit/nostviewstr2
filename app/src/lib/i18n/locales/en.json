@@ -51,6 +51,13 @@
 		"delete": "Delete list",
 		"deleteSoon": "Delete list (coming soon)"
 	},
+	"createList": {
+		"title": "New list",
+		"duplicated": "A list with this identifier already exists",
+		"cancel": "Cancel",
+		"submit": "Create",
+		"sending": "Sending…"
+	},
 	"cardMenu": {
 		"title": "Menu",
 		"move": "Move",

@@ -51,6 +51,13 @@
 		"delete": "リストを削除",
 		"deleteSoon": "リストを削除（準備中）"
 	},
+	"createList": {
+		"title": "新しいリスト",
+		"duplicated": "同じidentifierのリストがあります",
+		"cancel": "キャンセル",
+		"submit": "作成",
+		"sending": "送信中…"
+	},
 	"cardMenu": {
 		"title": "メニュー",
 		"move": "移動",

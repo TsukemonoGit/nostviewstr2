@@ -12,7 +12,9 @@
 	import { t } from '@konemono/svelte5-i18n';
 	import type { PageProps } from './$types';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
-
+	import CreateListDialog from '#lib/components/list/CreateListDialog.svelte';
+	import { toast } from '#lib/components/ui/toast.svelte.ts';
+	import { auth } from '#lib/nostr/auth.svelte.ts';
 	let { data }: PageProps = $props();
 
 	const filter = $derived({ authors: [data.pubkey], kinds: [data.kind] });
@@ -56,6 +58,20 @@
 		sheetOpen = false;
 	}
 
+	let createOpen = $state(false);
+
+	function openCreate() {
+		if (auth.pubkey !== data.pubkey) {
+			toast.error($t(auth.pubkey ? 'editBlocked.notOwner' : 'editBlocked.notLoggedIn'), {
+				id: 'list-edit-blocked',
+				position: 'bottom-center'
+			});
+			return;
+		}
+		sheetOpen = false;
+		createOpen = true;
+	}
+
 	function handleDirtyChange(value: boolean) {
 		dirty = value;
 		// 編集中に新しいリストが届いても、表示中のリストが入れ替わらないように固定する
@@ -69,6 +85,7 @@
 		selectedId={selectedList?.id}
 		showCreate={(data.kind >= 30000 && data.kind < 40000) || lists.length === 0}
 		onselect={selectList}
+		oncreate={openCreate}
 	/>
 {/snippet}
 
@@ -117,5 +134,12 @@
 				{@render listNav()}
 			</SideDrawer>
 		{/if}
+		<CreateListDialog
+			bind:open={createOpen}
+			kind={data.kind}
+			pubkey={data.pubkey}
+			existing={lists.map((entry) => entry.identifier)}
+			oncreated={selectList}
+		/>
 	{/if}
 </div>

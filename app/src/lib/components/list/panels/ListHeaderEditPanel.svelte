@@ -8,6 +8,7 @@
 	import SidePanel from '#lib/components/ui/SidePanel.svelte';
 	import PanelHeader from '#lib/components/ui/PanelHeader.svelte';
 	import PanelFooter from '#lib/components/ui/PanelFooter.svelte';
+	import ListMetaFields from '#lib/components/list/ListMetaFields.svelte';
 
 	let { draft, onclose }: { draft: ListDraft; onclose: () => void } = $props();
 
@@ -28,31 +29,8 @@
 		kind {draft.kind}{#if draft.identifier}· identifier: {draft.identifier}{/if}
 	</p>
 
-	<div class="mt-3 space-y-2">
-		<label class="block text-xs">
-			{$t('listEdit.name')}
-			<input
-				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				bind:value={title}
-			/>
-		</label>
-		<label class="block text-xs">
-			{$t('listEdit.description')}
-			<textarea
-				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				rows="4"
-				bind:value={description}></textarea>
-		</label>
-		<label class="block text-xs">
-			{$t('listEdit.image')}
-			<input
-				class="mt-0.5 w-full rounded border border-outline-variant bg-surface px-2 py-1 text-sm text-on-surface"
-				bind:value={image}
-			/>
-		</label>
-		{#if image}
-			<img src={image} alt="" class="h-16 w-16 rounded object-cover" />
-		{/if}
+	<div class="mt-3">
+		<ListMetaFields bind:title bind:description bind:image />
 	</div>
 
 	<PanelFooter>
