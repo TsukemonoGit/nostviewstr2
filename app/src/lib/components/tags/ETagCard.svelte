@@ -27,24 +27,15 @@
 	{#snippet header()}
 		{#if $event$}
 			<UserSummary pubkey={$event$.pubkey} {relay} {onmenuaction} />
+			<p class="text-right text-xs text-on-surface-variant">kind {$event$.kind}</p>
 		{:else}
-			<p class="min-w-0 flex-1 truncate text-sm text-on-surface-variant">
+			<p class="min-w-0 flex-1 self-baseline truncate text-sm text-on-surface-variant">
 				{$t('tagCard.eventNotFound')}{id}
 			</p>
 		{/if}
 	{/snippet}
 
 	{#if $event$}
-		<!-- kindごとの表示。対応してないkindはとりあえずcontentをそのまま出す -->
-		{#if $event$.kind !== 1}
-			<p class="text-xs text-on-surface-variant">kind {$event$.kind}</p>
-		{/if}
-		<p>{$event$.content}</p>
+		{$event$.content}
 	{/if}
-
-	{#snippet detail()}
-		<p class="text-xs break-all text-on-surface-variant">id: {id}</p>
-		{#if relay}<p class="text-xs break-all text-on-surface-variant">relay: {relay}</p>{/if}
-		<p class="text-xs break-all text-on-surface-variant"><code>{tag.join(' / ')}</code></p>
-	{/snippet}
 </TagCardLayout>

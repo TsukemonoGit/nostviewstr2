@@ -50,6 +50,8 @@
 		"move": "Move",
 		"delete": "Delete",
 		"edit": "Edit",
+		"refetch": "Refetch event",
+		"refetchProfile": "Refetch profile",
 		"openIn": "Open in external viewer",
 		"rawJson": "View raw JSON",
 		"copied": "Copied",
@@ -141,7 +143,7 @@
 		"remove": "Remove"
 	},
 	"tagCard": {
-		"eventNotFound": "(event Not Found)"
+		"eventNotFound": "(Not Found)"
 	},
 	"tagRow": {
 		"select": "Select"

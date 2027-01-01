@@ -50,6 +50,8 @@
 		"move": "移動",
 		"delete": "削除",
 		"edit": "編集",
+		"refetch": "イベントを再取得",
+		"refetchProfile": "プロフィールを再取得",
 		"openIn": "外部ビューアで開く",
 		"rawJson": "生JSONを見る",
 		"copied": "コピーしました",
@@ -141,7 +143,7 @@
 		"remove": "削除"
 	},
 	"tagCard": {
-		"eventNotFound": "(event Not Found)"
+		"eventNotFound": "(Not Found)"
 	},
 	"tagRow": {
 		"select": "選択"

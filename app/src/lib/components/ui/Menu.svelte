@@ -60,7 +60,7 @@
 						<div
 							{...props}
 							transition:fade={{ duration: 120 }}
-							class="z-50 w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
+							class="z-50 w-max max-w-[calc(100vw-1rem)] min-w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
 						>
 							{#each sections as section, si (si)}
 								{#if si > 0}

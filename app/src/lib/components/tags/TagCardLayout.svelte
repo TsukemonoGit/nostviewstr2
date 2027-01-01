@@ -23,8 +23,6 @@
 	</div>
 
 	{#if children}
-		<div class="mt-2 text-sm {mainClass}">
-			{@render children()}
-		</div>
+		<div class="mt-2 text-sm {mainClass}">{@render children()}</div>
 	{/if}
 </article>

@@ -2,7 +2,15 @@
 <!-- カードの⋯メニューはタグ操作だけ。ユーザー操作はUserSummary側のメニュー -->
 <script lang="ts">
 	import { parseReplaceableAddress } from 'applesauce-core/helpers';
-	import { Braces, Copy, ExternalLink, FolderInput, Pencil, Trash } from '@lucide/svelte';
+	import {
+		Braces,
+		Copy,
+		ExternalLink,
+		FolderInput,
+		Pencil,
+		RefreshCw,
+		Trash
+	} from '@lucide/svelte';
 	import { t } from '@konemono/svelte5-i18n';
 	import type { MenuSection } from '../ui/menu';
 	import Menu from '../ui/Menu.svelte';
@@ -15,6 +23,7 @@
 		openInClient,
 		showRawJson
 	} from '#lib/list/cardActions.ts';
+	import { canRefetch, refetchEvent } from '#lib/list/refetch.ts';
 
 	let {
 		tag,
@@ -79,6 +88,9 @@
 		},
 		{
 			items: [
+				...(canRefetch(tag)
+					? [{ label: $t('cardMenu.refetch'), icon: RefreshCw, onclick: () => refetchEvent(tag) }]
+					: []),
 				...(copyItem
 					? [{ label: copyItem.label, icon: Copy, onclick: () => void handleCopy(copyItem) }]
 					: []),

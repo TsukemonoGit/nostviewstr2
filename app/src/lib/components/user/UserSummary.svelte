@@ -15,6 +15,7 @@
 	import type { TagMenuAction } from '#lib/components/list/tagMenuAction.ts';
 	import { toast } from '#lib/components/ui/toast.svelte.ts';
 	import { copyNpub, getOpenInUrl, openInClient } from '#lib/list/cardActions.ts';
+	import { refetchEvent } from '#lib/list/refetch.ts';
 
 	async function handleCopyNpub() {
 		try {
@@ -68,6 +69,10 @@
 						onmenuaction?.({ kind: 'userLists', pubkey }, returnTo)
 				},
 				{
+					label: $t('cardMenu.refetchProfile'),
+					onclick: () => refetchEvent(['p', pubkey, relay ?? ''])
+				},
+				{
 					label: $t('cardMenu.copyNpub'),
 					disabled: !npub,
 					onclick: () => void handleCopyNpub()
@@ -92,26 +97,33 @@
 <Menu label={`${$t('cardMenu.author')}: ${name ?? npub}`} {sections}>
 	{#snippet trigger()}
 		<span class="flex items-center gap-3">
-			{#if picture}
-				<img src={picture} alt="" class="h-10 w-10 shrink-0 rounded-full object-cover" />
-			{:else}
-				<span
-					class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant"
-				>
-					?
-				</span>
-			{/if}
-			<span class="min-w-0 flex-1">
-				<span class="block truncate font-semibold">
-					{$profile$ ? name : '（プロフィール未取得）'}
-					{@render children?.()}
-				</span>
-				{#if $profile$?.nip05}
-					<span class="block truncate text-xs text-on-surface-variant">
-						{$profile$?.nip05}
+			{#if $profile$}
+				{#if picture}
+					<img src={picture} alt="" class="h-10 w-10 shrink-0 rounded-full object-cover" />
+				{:else}
+					<span
+						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant"
+					>
+						?
 					</span>
 				{/if}
-			</span>
+				<span class="min-w-0 flex-1">
+					<span class="block truncate font-semibold">
+						{name}
+						{@render children?.()}
+					</span>
+					{#if $profile$?.nip05}
+						<span class="block truncate text-xs text-on-surface-variant">
+							{$profile$?.nip05}
+						</span>
+					{/if}
+				</span>
+			{:else}
+				<span class="block truncate text-sm text-neutral-500">
+					{$t('tagCard.eventNotFound')}
+					{npub}
+				</span>
+			{/if}
 		</span>
 	{/snippet}
 </Menu>
