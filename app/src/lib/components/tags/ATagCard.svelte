@@ -43,10 +43,4 @@
 		<p class="text-xs text-on-surface-variant">kind {$event$.kind}</p>
 		<p>{$event$.content}</p>
 	{/if}
-
-	{#snippet detail()}
-		<p class="text-xs break-all text-on-surface-variant">address: {address}</p>
-		{#if relay}<p class="text-xs break-all text-on-surface-variant">relay: {relay}</p>{/if}
-		<p class="text-xs break-all text-on-surface-variant"><code>{tag.join(' / ')}</code></p>
-	{/snippet}
 </TagCardLayout>

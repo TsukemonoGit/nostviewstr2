@@ -36,6 +36,8 @@ export interface PublishOptions {
 	timeoutMs?: number;
 	// 応答が届くたびに現在のリレー一覧を通知する
 	onProgress?: (relays: RelayPublishResult[]) => void;
+	// 新規作成で存在確認した書き込み先。確認後に設定が変わった場合は発行しない
+	checkedWriteRelays?: string[];
 }
 
 // 応答待ちの既定時間。rx-nostr 既定の30秒だと長すぎるためここで区切る
@@ -120,6 +122,14 @@ export async function publishDraft(
 	const writableRelays = Object.keys(rxNostr.getDefaultRelays({ filter: 'write-all' }));
 	if (writableRelays.length === 0) {
 		throw new Error('書き込み先のリレーが設定されていません');
+	}
+	const checkedWriteRelays = options.checkedWriteRelays;
+	if (
+		checkedWriteRelays &&
+		(writableRelays.length !== checkedWriteRelays.length ||
+			writableRelays.some((relay) => !checkedWriteRelays.includes(relay)))
+	) {
+		throw new Error('リレー設定が変更されました。もう一度お試しください');
 	}
 
 	const snapshot = snapshotDraft(draft);

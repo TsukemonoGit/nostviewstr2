@@ -2,6 +2,15 @@
 <!-- カードの⋯メニューはタグ操作だけ。ユーザー操作はUserSummary側のメニュー -->
 <script lang="ts">
 	import { parseReplaceableAddress } from 'applesauce-core/helpers';
+	import {
+		Braces,
+		Copy,
+		ExternalLink,
+		FolderInput,
+		Pencil,
+		RefreshCw,
+		Trash
+	} from '@lucide/svelte';
 	import { t } from '@konemono/svelte5-i18n';
 	import type { MenuSection } from '../ui/menu';
 	import Menu from '../ui/Menu.svelte';
@@ -14,15 +23,18 @@
 		openInClient,
 		showRawJson
 	} from '#lib/list/cardActions.ts';
+	import { canRefetch, refetchEvent } from '#lib/list/refetch.ts';
 
 	let {
 		tag,
 		onmove,
-		ondelete
+		ondelete,
+		onedit
 	}: {
 		tag: string[];
 		onmove: (returnTo: HTMLElement) => void;
 		ondelete: () => void;
+		onedit: () => void;
 	} = $props();
 
 	type CopyItem = { label: string; run: () => Promise<void> };
@@ -69,19 +81,26 @@
 	const sections = $derived<MenuSection[]>([
 		{
 			items: [
-				{ label: $t('cardMenu.move'), onclick: onmove },
-				{ label: $t('cardMenu.delete'), onclick: () => ondelete() }
+				{ label: $t('cardMenu.edit'), icon: Pencil, onclick: onedit },
+				{ label: $t('cardMenu.move'), icon: FolderInput, onclick: onmove },
+				{ label: $t('cardMenu.delete'), icon: Trash, onclick: () => ondelete() }
 			]
 		},
 		{
 			items: [
-				...(copyItem ? [{ label: copyItem.label, onclick: () => void handleCopy(copyItem) }] : []),
+				...(canRefetch(tag)
+					? [{ label: $t('cardMenu.refetch'), icon: RefreshCw, onclick: () => refetchEvent(tag) }]
+					: []),
+				...(copyItem
+					? [{ label: copyItem.label, icon: Copy, onclick: () => void handleCopy(copyItem) }]
+					: []),
 				{
 					label: $t('cardMenu.openIn'),
 					disabled: getOpenInUrl(tag) === null,
-					onclick: () => openInClient(tag)
+					onclick: () => openInClient(tag),
+					icon: ExternalLink
 				},
-				{ label: $t('cardMenu.rawJson'), onclick: () => showRawJson(tag) }
+				{ label: $t('cardMenu.rawJson'), icon: Braces, onclick: () => showRawJson(tag) }
 			]
 		}
 	]);

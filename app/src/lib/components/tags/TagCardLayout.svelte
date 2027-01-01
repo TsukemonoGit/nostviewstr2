@@ -4,51 +4,25 @@
      画像など文字でないものが入っても、折り返し指定は文字にしか効かない -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { t } from '@konemono/svelte5-i18n';
 
 	let {
 		header,
 		children,
-		detail,
-		mainClass = 'text-body',
-		detailClass = 'text-body'
+		mainClass = 'text-body'
 	}: {
 		header: Snippet;
 		children?: Snippet;
-		detail?: Snippet;
 		// 本文（children）の文字まわり。デフォルトはtext-body、呼び出し側で上書きできる
 		mainClass?: string;
-		// 展開エリア（detail）の文字まわり。同上
-		detailClass?: string;
 	} = $props();
-
-	let expanded = $state(false);
 </script>
 
-<article class="rounded-lg border border-outline-variant bg-surface p-3">
+<article>
 	<div class="flex items-center gap-3">
 		{@render header()}
-		{#if detail}
-			<button
-				type="button"
-				class="shrink-0 rounded border border-outline-variant bg-surface px-2 py-1 text-xs text-on-surface hover:bg-surface-container"
-				aria-expanded={expanded}
-				onclick={() => (expanded = !expanded)}
-			>
-				{expanded ? $t('tagCard.collapse') : $t('tagCard.expand')}
-			</button>
-		{/if}
 	</div>
 
 	{#if children}
-		<div class="mt-2 text-sm {mainClass}">
-			{@render children()}
-		</div>
-	{/if}
-
-	{#if expanded && detail}
-		<div class="mt-3 space-y-1 text-sm {detailClass}">
-			{@render detail()}
-		</div>
+		<div class="mt-2 text-sm {mainClass}">{@render children()}</div>
 	{/if}
 </article>

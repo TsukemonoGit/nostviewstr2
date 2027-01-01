@@ -2,17 +2,19 @@
 <!-- kindページはその場でリストを切り替えて表示する。
      identifierページは共有用URLで、ここからの移動先ではない（旧版と同じ） -->
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import { PanelLeft } from '@lucide/svelte';
 	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
-	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
-	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import ListNav from '#lib/components/list/ListNav.svelte';
+	import SideDrawer from '#lib/components/ui/SideDrawer.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 	import { t } from '@konemono/svelte5-i18n';
 	import type { PageProps } from './$types';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
-
+	import CreateListDialog from '#lib/components/list/CreateListDialog.svelte';
+	import { toast } from '#lib/components/ui/toast.svelte.ts';
+	import { auth } from '#lib/nostr/auth.svelte.ts';
 	let { data }: PageProps = $props();
 
 	const filter = $derived({ authors: [data.pubkey], kinds: [data.kind] });
@@ -56,6 +58,20 @@
 		sheetOpen = false;
 	}
 
+	let createOpen = $state(false);
+
+	function openCreate() {
+		if (auth.pubkey !== data.pubkey) {
+			toast.error($t(auth.pubkey ? 'editBlocked.notOwner' : 'editBlocked.notLoggedIn'), {
+				id: 'list-edit-blocked',
+				position: 'bottom-center'
+			});
+			return;
+		}
+		sheetOpen = false;
+		createOpen = true;
+	}
+
 	function handleDirtyChange(value: boolean) {
 		dirty = value;
 		// 編集中に新しいリストが届いても、表示中のリストが入れ替わらないように固定する
@@ -64,21 +80,13 @@
 </script>
 
 {#snippet listNav()}
-	<p>{lists.length}件</p>
-	<ul class="space-y-2">
-		{#each lists as { identifier, list } (identifier)}
-			<li>
-				<button
-					type="button"
-					class="w-full text-left"
-					aria-pressed={selectedList?.id === list.id}
-					onclick={() => selectList(identifier)}
-				>
-					<ListSummaryCard {list} />
-				</button>
-			</li>
-		{/each}
-	</ul>
+	<ListNav
+		{lists}
+		selectedId={selectedList?.id}
+		showCreate={(data.kind >= 30000 && data.kind < 40000) || lists.length === 0}
+		onselect={selectList}
+		oncreate={openCreate}
+	/>
 {/snippet}
 
 <div class="mx-auto max-w-[82rem] px-4 py-4">
@@ -88,8 +96,6 @@
 
 	{#if $lists$ === undefined}
 		<p>読み込み中…</p>
-	{:else if lists.length === 0}
-		<p>まだ何も届いてない</p>
 	{:else}
 		<div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
 			<nav
@@ -100,20 +106,20 @@
 			</nav>
 
 			<div class="min-w-0">
-				{#if lists.length > 1 && selectedList}
-					<button
-						type="button"
-						class="mb-2 w-full text-left lg:hidden"
-						aria-haspopup="dialog"
-						onclick={() => (sheetOpen = true)}
-					>
-						<span class="inline-flex items-center gap-1 text-sm text-on-surface-variant">
-							リストを切り替える<ChevronDown size={14} />
-						</span>
-						<ListSummaryCard list={selectedList} />
-					</button>
-				{/if}
+				<button
+					type="button"
+					class="sticky top-2 z-10 mb-2 rounded border border-outline-variant bg-surface p-2 lg:hidden"
+					aria-label="リスト一覧を開く"
+					aria-haspopup="dialog"
+					aria-expanded={sheetOpen}
+					onclick={() => (sheetOpen = true)}
+				>
+					<PanelLeft size={20} />
+				</button>
 
+				{#if lists.length === 0}
+					<p>まだ何も届いてない</p>
+				{/if}
 				{#if selectedList}
 					<!-- リストごとに作り直す。未保存の下書きが前のリストに残らないように -->
 					{#key selectedList.pubkey + selectedList.kind + (getReplaceableIdentifier(selectedList) ?? '')}
@@ -123,10 +129,17 @@
 			</div>
 		</div>
 
-		{#if sheetOpen && !desktop.current}
-			<SidePanel label="リスト一覧" onclose={() => (sheetOpen = false)}>
+		{#if !desktop.current}
+			<SideDrawer bind:open={sheetOpen} label="リスト一覧">
 				{@render listNav()}
-			</SidePanel>
+			</SideDrawer>
 		{/if}
+		<CreateListDialog
+			bind:open={createOpen}
+			kind={data.kind}
+			pubkey={data.pubkey}
+			existing={lists.map((entry) => entry.identifier)}
+			oncreated={selectList}
+		/>
 	{/if}
 </div>

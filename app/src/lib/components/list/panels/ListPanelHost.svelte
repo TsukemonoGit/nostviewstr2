@@ -79,6 +79,7 @@
 
 		{#if panel?.kind === 'profile'}
 			<ProfilePanel
+				pubkey={panel.pubkey}
 				profile={panel.profile}
 				returnTo={panel.returnTo}
 				onclose={() => editor.closePanel()}

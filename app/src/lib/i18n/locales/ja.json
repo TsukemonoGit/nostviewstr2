@@ -45,10 +45,26 @@
 		"imageUrl": "image URL",
 		"serverUrl": "server URL"
 	},
+	"listNav": {
+		"create": "新しいリスト",
+		"createSoon": "新しいリスト（準備中）",
+		"delete": "リストを削除",
+		"deleteSoon": "リストを削除（準備中）"
+	},
+	"createList": {
+		"title": "新しいリスト",
+		"duplicated": "同じidentifierのリストがあります",
+		"cancel": "キャンセル",
+		"submit": "作成",
+		"sending": "送信中…"
+	},
 	"cardMenu": {
 		"title": "メニュー",
 		"move": "移動",
 		"delete": "削除",
+		"edit": "編集",
+		"refetch": "イベントを再取得",
+		"refetchProfile": "プロフィールを再取得",
 		"openIn": "外部ビューアで開く",
 		"rawJson": "生JSONを見る",
 		"copied": "コピーしました",
@@ -140,9 +156,7 @@
 		"remove": "削除"
 	},
 	"tagCard": {
-		"expand": "開く",
-		"collapse": "閉じる",
-		"eventNotFound": "（イベント未取得）"
+		"eventNotFound": "(Not Found)"
 	},
 	"tagRow": {
 		"select": "選択"

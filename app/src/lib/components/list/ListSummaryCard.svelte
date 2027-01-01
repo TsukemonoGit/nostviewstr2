@@ -1,9 +1,10 @@
 <!-- src/lib/components/list/ListSummaryCard.svelte -->
 <script lang="ts">
 	import { getReplaceableIdentifier, getTagValue } from 'applesauce-core/helpers';
-	import { t } from '@konemono/svelte5-i18n';
+	import { locale, t } from '@konemono/svelte5-i18n';
 	import type { Event as NostrEvent } from 'nostr-tools';
 	import { isMetadataTag } from '#lib/list/draft.svelte.ts';
+	import { formatCreatedAt } from '#lib/nostr/time.ts';
 
 	let { list, href }: { list: NostrEvent; href?: string } = $props();
 
@@ -33,10 +34,10 @@
 				<p class="line-clamp-2 text-sm text-on-surface-variant">{description}</p>
 			{/if}
 			<p class="truncate text-xs text-on-surface-variant">
-				{#if identifier}identifier: {identifier} ·
+				{#if identifier}id: {identifier} ·
 				{/if}
 				{$t('list.tagCount', { count: tagCount })} ·
-				{new Date(list.created_at * 1000).toLocaleString('ja-JP')}
+				{formatCreatedAt(list.created_at, $locale)}
 			</p>
 		</div>
 	</div>

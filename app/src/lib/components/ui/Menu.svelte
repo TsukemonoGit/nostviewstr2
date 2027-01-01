@@ -9,8 +9,15 @@
 
 	import type { MenuItem, MenuSection } from '#lib/components/ui/menu.ts';
 
-	let { label, sections, trigger }: { label: string; sections: MenuSection[]; trigger?: Snippet } =
-		$props();
+	let {
+		label,
+		sections,
+		trigger
+	}: {
+		label: string;
+		sections: MenuSection[];
+		trigger?: Snippet;
+	} = $props();
 
 	let button = $state<HTMLButtonElement | null>(null);
 
@@ -53,7 +60,7 @@
 						<div
 							{...props}
 							transition:fade={{ duration: 120 }}
-							class="z-50 w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
+							class="z-50 w-max max-w-[calc(100vw-1rem)] min-w-40 rounded border border-outline-variant bg-surface p-1 text-on-surface shadow-lg"
 						>
 							{#each sections as section, si (si)}
 								{#if si > 0}
@@ -67,10 +74,13 @@
 									{/if}
 									{#each section.items as item (item.label)}
 										<DropdownMenu.Item
-											class="block w-full cursor-pointer rounded px-2 py-1 text-left text-sm select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-surface-container"
+											class="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1 text-left text-sm select-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-surface-container"
 											disabled={item.disabled}
 											onSelect={() => choose(item)}
 										>
+											{#if item.icon}
+												<item.icon size={16} class="shrink-0" />
+											{/if}
 											{item.label}
 										</DropdownMenu.Item>
 									{/each}

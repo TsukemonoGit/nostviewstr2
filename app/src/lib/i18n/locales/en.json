@@ -45,10 +45,26 @@
 		"imageUrl": "image URL",
 		"serverUrl": "server URL"
 	},
+	"listNav": {
+		"create": "New list",
+		"createSoon": "New list (coming soon)",
+		"delete": "Delete list",
+		"deleteSoon": "Delete list (coming soon)"
+	},
+	"createList": {
+		"title": "New list",
+		"duplicated": "A list with this identifier already exists",
+		"cancel": "Cancel",
+		"submit": "Create",
+		"sending": "Sending…"
+	},
 	"cardMenu": {
 		"title": "Menu",
 		"move": "Move",
 		"delete": "Delete",
+		"edit": "Edit",
+		"refetch": "Refetch event",
+		"refetchProfile": "Refetch profile",
 		"openIn": "Open in external viewer",
 		"rawJson": "View raw JSON",
 		"copied": "Copied",
@@ -140,9 +156,7 @@
 		"remove": "Remove"
 	},
 	"tagCard": {
-		"expand": "Open",
-		"collapse": "Close",
-		"eventNotFound": "(Event not fetched) "
+		"eventNotFound": "(Not Found)"
 	},
 	"tagRow": {
 		"select": "Select"
