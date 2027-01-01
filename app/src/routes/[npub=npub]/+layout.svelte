@@ -1,8 +1,10 @@
 <!-- app/src/routes/[npub=npub]/+layout.svelte -->
 <script lang="ts">
+	import { locale } from '@konemono/svelte5-i18n';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	//  import { search10002Relays } from '#lib/nostr/relays.ts';
 	import { getRxNostr, watchRelayList } from '#lib/nostr/rx-nostr.ts';
+	import { formatCreatedAt } from '#lib/nostr/time.ts';
 	import { testRelays } from '#lib/vitest-examples/constants.ts';
 	import type { LayoutProps } from './$types';
 
@@ -26,7 +28,7 @@
 		<p>event id: <code>{$relayList$.id}</code></p>
 		<p>
 			created_at: {$relayList$.created_at}
-			({new Date($relayList$.created_at * 1000).toLocaleString('ja-JP')})
+			({formatCreatedAt($relayList$.created_at, $locale)})
 		</p>
 
 		<h3>rタグ</h3>
