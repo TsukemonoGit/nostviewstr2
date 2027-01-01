@@ -1,5 +1,5 @@
 <!-- src/lib/components/ui/SidePanel.svelte -->
-<!-- 汎用パネル外側。PC（lg以上）では右カラム内の非モーダル表示、それ未満では下シート。
+<!-- 汎用パネル外側。PC（xl以上）では右カラム内の非モーダル表示、それ未満では下シート。
      フォーカス管理・Escape・外側クリックは Bits UI の Dialog に任せる。中身は呼び出し側 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -59,7 +59,7 @@
 		{/if}
 		<Dialog.Content
 			bind:ref={content}
-			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-on-surface shadow-lg xl:static xl:max-h-[70dvh] xl:rounded-xl xl:p-4 xl:pb-4 xl:shadow-none"
+			class="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-on-surface shadow-lg sm:mx-auto sm:w-[calc(100%-2rem)] sm:max-w-xl xl:static xl:mx-0 xl:max-h-[70dvh] xl:w-auto xl:max-w-none xl:rounded-xl xl:p-4 xl:pb-4 xl:shadow-none"
 			aria-label={label}
 			trapFocus={!desktop.current}
 			preventScroll={!desktop.current}
