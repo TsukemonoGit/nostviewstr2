@@ -5,7 +5,7 @@
 	import { PanelLeft } from '@lucide/svelte';
 	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
-	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
+	import ListNav from '#lib/components/list/ListNav.svelte';
 	import SideDrawer from '#lib/components/ui/SideDrawer.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
@@ -64,21 +64,12 @@
 </script>
 
 {#snippet listNav()}
-	<p>{lists.length}件</p>
-	<ul class="space-y-2">
-		{#each lists as { identifier, list } (identifier)}
-			<li>
-				<button
-					type="button"
-					class="w-full text-left"
-					aria-pressed={selectedList?.id === list.id}
-					onclick={() => selectList(identifier)}
-				>
-					<ListSummaryCard {list} />
-				</button>
-			</li>
-		{/each}
-	</ul>
+	<ListNav
+		{lists}
+		selectedId={selectedList?.id}
+		showCreate={(data.kind >= 30000 && data.kind < 40000) || lists.length === 0}
+		onselect={selectList}
+	/>
 {/snippet}
 
 <div class="mx-auto max-w-[82rem] px-4 py-4">
@@ -88,8 +79,6 @@
 
 	{#if $lists$ === undefined}
 		<p>読み込み中…</p>
-	{:else if lists.length === 0}
-		<p>まだ何も届いてない</p>
 	{:else}
 		<div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
 			<nav
@@ -111,6 +100,9 @@
 					<PanelLeft size={20} />
 				</button>
 
+				{#if lists.length === 0}
+					<p>まだ何も届いてない</p>
+				{/if}
 				{#if selectedList}
 					<!-- リストごとに作り直す。未保存の下書きが前のリストに残らないように -->
 					{#key selectedList.pubkey + selectedList.kind + (getReplaceableIdentifier(selectedList) ?? '')}

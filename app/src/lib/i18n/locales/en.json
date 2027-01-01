@@ -45,6 +45,12 @@
 		"imageUrl": "image URL",
 		"serverUrl": "server URL"
 	},
+	"listNav": {
+		"create": "New list",
+		"createSoon": "New list (coming soon)",
+		"delete": "Delete list",
+		"deleteSoon": "Delete list (coming soon)"
+	},
 	"cardMenu": {
 		"title": "Menu",
 		"move": "Move",
