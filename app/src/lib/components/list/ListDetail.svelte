@@ -62,6 +62,7 @@
 
 	// 行のDOM参照。ジャンプ時のスクロール・フォーカスに使う
 	const rowEls = new SvelteMap<number, HTMLElement>();
+	let tagList = $state<{ scrollToUid: (uid: number) => Promise<boolean> }>();
 
 	const dockVisible = $derived(editor.dockVisible);
 
@@ -240,6 +241,7 @@
 		editor.closePanel();
 		// パネルを閉じる時のフォーカス復帰より後に、対象行へフォーカスを移す
 		await tick();
+		if (!rowEls.has(uid) && !(await tagList?.scrollToUid(uid))) return;
 		const el = rowEls.get(uid);
 		if (!el) return;
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +268,7 @@
 				onchange={(next: 'public' | 'private') => editor.changeTab(next)}
 			/>
 
-			<ListTagList {editor} {highlightUid} {rowAttachment} />
+			<ListTagList bind:this={tagList} {editor} {highlightUid} {rowAttachment} />
 		</div>
 
 		<ListPanelHost {editor} onjump={(uid: number) => void jumpTo(uid)} />

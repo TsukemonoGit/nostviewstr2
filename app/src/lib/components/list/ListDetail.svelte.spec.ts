@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { Event as NostrEvent } from 'nostr-tools';
+import { finalizeEvent, generateSecretKey, type Event as NostrEvent } from 'nostr-tools';
 import { setupJaLocale } from '#lib/i18n/testLocale.ts';
 import { auth } from '#lib/nostr/auth.svelte.ts';
 import { eventStore } from '#lib/nostr/eventStore.ts';
@@ -9,6 +9,7 @@ import { PublishFailedError } from '#lib/list/publish.ts';
 import Toast from '#lib/components/ui/Toast.svelte';
 import { clearToasts } from '#lib/components/ui/toast.svelte.ts';
 import ListDetail from './ListDetail.svelte';
+import '../../../routes/layout.css';
 
 const publishMock = vi.hoisted(() => ({
 	publishDraft: vi.fn()
@@ -210,6 +211,104 @@ describe('ListDetail.svelte 複数選択', () => {
 		await page.getByRole('tab', { name: 'プライベート' }).click();
 		await page.getByRole('tab', { name: 'パブリック' }).click();
 		await expect.poll(() => document.querySelector('li.outline-primary')).toBeNull();
+	});
+
+	it('長いリストを仮想表示し、画面外の選択行へジャンプできる', async () => {
+		await render(ListDetail, {
+			list: makeList(...Array.from({ length: 200 }, (_, index) => `item${index}`))
+		});
+		await expect.poll(() => rowWords()).toContain('item0');
+		expect(rows().length).toBeLessThan(40);
+		checkbox(0).click();
+		await expect.poll(() => dockText()).toContain('1件選択中');
+
+		window.scrollTo(0, document.documentElement.scrollHeight);
+		await expect.poll(() => rowWords()).toContain('item199');
+		expect(rows().length).toBeLessThan(40);
+		expect(rowWords()).not.toContain('item0');
+
+		await page.getByRole('button', { name: '実行' }).click();
+		buttonByLabel(dialogElement()!, 'リストで表示').click();
+		await expect.poll(() => document.activeElement?.textContent).toContain('item0');
+		expect(document.activeElement?.className).toContain('outline-primary');
+		expect(dockText()).toContain('1件選択中');
+	});
+
+	it('長いリストでは画面内のイベントだけ取得し、スクロール後に続きを取得する', async () => {
+		const ids = Array.from({ length: 200 }, (_, index) =>
+			(10000 + index).toString(16).padStart(64, '0')
+		);
+		const expandedEvent = finalizeEvent(
+			{ kind: 1, created_at: 1, tags: [], content: 'long event content\n'.repeat(30) },
+			generateSecretKey()
+		);
+		ids[0] = expandedEvent.id;
+		const originalLoader = eventStore.eventLoader;
+		const loader = vi.fn<NonNullable<typeof eventStore.eventLoader>>().mockResolvedValue(undefined);
+		eventStore.eventLoader = loader;
+		try {
+			await render(ListDetail, {
+				list: { ...makeList(), tags: [['d', 'mylist'], ...ids.map((id) => ['e', id])] }
+			});
+			await expect.poll(() => loader.mock.calls.length).toBeGreaterThan(0);
+			expect(loader.mock.calls.length).toBeLessThan(30);
+			expect(
+				loader.mock.calls.some(([pointer]) => 'id' in pointer && pointer.id === ids[199])
+			).toBe(false);
+			await expect
+				.poll(() => loader.mock.calls.some(([pointer]) => 'id' in pointer && pointer.id === ids[0]))
+				.toBe(true);
+
+			const firstRow = rows().find((row) => row.dataset.index === '0');
+			expect(firstRow).toBeDefined();
+			const initialHeight = firstRow!.getBoundingClientRect().height;
+			expect(eventStore.add(expandedEvent)).not.toBeNull();
+			await expect
+				.poll(() => firstRow!.getBoundingClientRect().height)
+				.toBeGreaterThan(initialHeight);
+			await expect
+				.poll(() => {
+					const secondRow = rows().find((row) => row.dataset.index === '1');
+					return secondRow
+						? secondRow.getBoundingClientRect().top - firstRow!.getBoundingClientRect().bottom
+						: -1;
+				})
+				.toBeGreaterThanOrEqual(0);
+			await new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+			);
+			const expandedHeight = firstRow!.getBoundingClientRect().height;
+			const firstBottom = window.scrollY + firstRow!.getBoundingClientRect().bottom;
+			const firstRequests = loader.mock.calls.filter(
+				([pointer]) => 'id' in pointer && pointer.id === ids[0]
+			).length;
+
+			window.scrollTo(0, document.documentElement.scrollHeight);
+			await expect
+				.poll(() =>
+					loader.mock.calls.some(([pointer]) => 'id' in pointer && pointer.id === ids[199])
+				)
+				.toBe(true);
+			expect(loader.mock.calls.length).toBeLessThan(50);
+			await expect.poll(() => rows().some((row) => row.dataset.index === '0')).toBe(false);
+
+			window.scrollTo(0, firstBottom + 32);
+			await expect.poll(() => rows().some((row) => row.dataset.index === '0')).toBe(true);
+			const returnedRow = rows().find((row) => row.dataset.index === '0')!;
+			expect(returnedRow.getBoundingClientRect().bottom).toBeLessThan(0);
+			expect(returnedRow.querySelector('article')).toBeNull();
+			expect(Math.abs(returnedRow.getBoundingClientRect().height - expandedHeight)).toBeLessThan(2);
+			expect(
+				loader.mock.calls.filter(([pointer]) => 'id' in pointer && pointer.id === ids[0]).length
+			).toBe(firstRequests);
+
+			window.scrollTo(0, 0);
+			await expect
+				.poll(() => rows().find((row) => row.dataset.index === '0')?.textContent)
+				.toContain('long event content');
+		} finally {
+			eventStore.eventLoader = originalLoader;
+		}
 	});
 
 	it('タブを切り替えると選択はリセットされる', async () => {
