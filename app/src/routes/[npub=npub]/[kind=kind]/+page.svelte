@@ -2,11 +2,11 @@
 <!-- kindページはその場でリストを切り替えて表示する。
      identifierページは共有用URLで、ここからの移動先ではない（旧版と同じ） -->
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import { PanelLeft } from '@lucide/svelte';
 	import { getReplaceableIdentifier } from 'applesauce-core/helpers';
 	import ListDetail from '#lib/components/list/ListDetail.svelte';
 	import ListSummaryCard from '#lib/components/list/ListSummaryCard.svelte';
-	import SidePanel from '#lib/components/ui/SidePanel.svelte';
+	import SideDrawer from '#lib/components/ui/SideDrawer.svelte';
 	import { eventStore } from '#lib/nostr/eventStore.ts';
 	import { subscribeForward } from '#lib/nostr/rx-nostr.ts';
 	import { t } from '@konemono/svelte5-i18n';
@@ -100,19 +100,16 @@
 			</nav>
 
 			<div class="min-w-0">
-				{#if lists.length > 1 && selectedList}
-					<button
-						type="button"
-						class="mb-2 w-full text-left lg:hidden"
-						aria-haspopup="dialog"
-						onclick={() => (sheetOpen = true)}
-					>
-						<span class="inline-flex items-center gap-1 text-sm text-on-surface-variant">
-							リストを切り替える<ChevronDown size={14} />
-						</span>
-						<ListSummaryCard list={selectedList} />
-					</button>
-				{/if}
+				<button
+					type="button"
+					class="sticky top-2 z-10 mb-2 rounded border border-outline-variant bg-surface p-2 lg:hidden"
+					aria-label="リスト一覧を開く"
+					aria-haspopup="dialog"
+					aria-expanded={sheetOpen}
+					onclick={() => (sheetOpen = true)}
+				>
+					<PanelLeft size={20} />
+				</button>
 
 				{#if selectedList}
 					<!-- リストごとに作り直す。未保存の下書きが前のリストに残らないように -->
@@ -123,10 +120,10 @@
 			</div>
 		</div>
 
-		{#if sheetOpen && !desktop.current}
-			<SidePanel label="リスト一覧" onclose={() => (sheetOpen = false)}>
+		{#if !desktop.current}
+			<SideDrawer bind:open={sheetOpen} label="リスト一覧">
 				{@render listNav()}
-			</SidePanel>
+			</SideDrawer>
 		{/if}
 	{/if}
 </div>
